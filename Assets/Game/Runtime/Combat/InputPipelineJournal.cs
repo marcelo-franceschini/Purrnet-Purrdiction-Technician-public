@@ -122,7 +122,9 @@ namespace CapsuleGame.Combat
 
         public static void Rejected(CombatFailure failure, ulong tick)
         {
-            if (_hasContext) Command(9, _contextActor, _contextCommand, tick, (byte)(32 + (byte)failure));
+            if (_hasContext && CombatWorld.Current && CombatWorld.Current.predictionManager &&
+                CombatWorld.Current.predictionManager.isServer)
+                Command(9, _contextActor, _contextCommand, tick, (byte)(32 + (byte)failure));
         }
 
         public static Report Snapshot()

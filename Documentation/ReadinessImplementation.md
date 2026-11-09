@@ -44,3 +44,15 @@ O observer retém até 2.097.152 eventos no servidor e 65.536 por cliente. O run
 O teste das ferramentas agora tem 31 controles aprovados, incluindo observação sem captura, collector com perda e payload congelado alterado. O controle de perda da carga usa 99 aceitações válidas para 100 emissões: o perfil Qualification deve rejeitá-lo. Também há uma suíte Editor adicional com quatro casos para a desserialização de pastas opcionais do ParrelSync; os oito grupos de gameplay/SDK permanecem intactos.
 
 As verificações com processos e a avaliação do overhead da observação ainda estão em execução/preparação. Não foi atribuída causa às dez perdas históricas nem declarada uma correção de entrega.
+
+## Incremento 3: gates de capacidade e retomada funcional
+
+Na revisão `3bdbdfb`, os nove XMLs registram 1.770 casos aprovados e as quatro variantes foram produzidas com manifesto completo, mesmo runId `4bc94ec1d4194c34b43aa1028c851b1a` e digest `eed0385de821987415b58ed53a41cc25db827b64c0ede69e154510105a9339bb`. O wrapper terminou FAIL por um defeito próprio de leitura de XML: no PowerShell, o atributo `name` ocultava a propriedade `Name` do elemento. O acesso foi corrigido para `PSBase.Name` e o controle positivo agora inclui um atributo `name`. A tentativa falha permanece registrada.
+
+Os players daquela revisão passaram na inspeção das assemblies comuns, movimento com dois clientes separados, negação de protocolo/configuração/conteúdo, limpeza e reconexão, e combate baseline com seis aceitações por cliente. Recibos locais: `TestResults/Standalone/7a9a485c3020426591223434356dd158` e `TestResults/CombatStandalone/631c37e138fa41fb80db542efe32f3b3`, dentro do checkout independente. Isso ainda não é a execução completa da fonte posterior.
+
+`Invoke-CapacityQualification.ps1` executa progressão, matriz repetida e soak sequencialmente. Cada tentativa entra no ledger antes de iniciar e qualquer falha impede a etapa seguinte. `Test-LoadQualification.ps1` aplica os orçamentos fixos, exige fonte correspondente, coorte completa, cobertura temporal, métricas de CPU da máquina inteira e entrega integral. Um relatório Diagnostic, Recovery ou com observação ligada não substitui qualificação sem observação.
+
+`Compare-InputObservation.ps1` compara cargas equivalentes com observer desligado/ligado e recusa overhead acima do limite ou coleta incompleta. Os controles das ferramentas foram ampliados para **45 casos aprovados**, incluindo excesso de CPU/latência, falta de amostras, RAM abaixo do piso, duração insuficiente, outra fonte e perda da coorte observada. São verificações das ferramentas; overhead e capacidade reais continuam pendentes.
+
+A consulta real ao GitHub retornou **zero runners cadastrados**. O workflow agora separa a qualificação longa em um job opcional de até 360 minutos, depois do job funcional. Preparar YAML não equivale a executar CI; não foi instalado serviço persistente, alterado plano nem modificada a visibilidade do repositório.

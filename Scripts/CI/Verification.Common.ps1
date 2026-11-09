@@ -178,7 +178,7 @@ function Assert-VerificationJUnit([string]$Path, [datetime]$NotBefore) {
         throw "Missing/stale regression report: $Path"
     }
     [xml]$report = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
-    if ($report.DocumentElement.Name -ne 'testsuite' -or -not $report.DocumentElement.HasAttribute('tests') -or
+    if ($report.DocumentElement.PSBase.Name -ne 'testsuite' -or -not $report.DocumentElement.HasAttribute('tests') -or
         -not $report.DocumentElement.HasAttribute('failures')) { throw "Invalid JUnit schema: $Path" }
     $tests = Get-VerificationUInt64 $report.DocumentElement.GetAttribute('tests') 'JUnit tests'
     $failures = Get-VerificationUInt64 $report.DocumentElement.GetAttribute('failures') 'JUnit failures'

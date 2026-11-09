@@ -237,7 +237,7 @@ Test-Case 'changed player assembly' $false { Assert-VerificationArtifact $reposi
 Test-Case 'unmanifested player file' $false { Assert-VerificationArtifact $repository $artifact 'client' $true $digest }
 
 $junitPath = Join-Path $outputRoot 'fixture.xml'
-[IO.File]::WriteAllText($junitPath, '<testsuite tests="1" failures="0"><testcase name="valid" /></testsuite>')
+[IO.File]::WriteAllText($junitPath, '<testsuite name="RealNamedSuite" tests="1" failures="0"><testcase name="valid" /></testsuite>')
 Test-Case 'valid JUnit case' $true { Assert-VerificationJUnit $junitPath ([datetime]::MinValue) }
 [IO.File]::WriteAllText($junitPath, '<testsuite tests="1" failures="0"><testcase name="hidden failure"><failure>failed</failure></testcase></testsuite>')
 Test-Case 'JUnit hidden failure node' $false { Assert-VerificationJUnit $junitPath ([datetime]::MinValue) }
@@ -273,6 +273,76 @@ foreach ($pipelineCase in @('valid pipeline', 'pipeline missing capture', 'pipel
     }
     Test-Case $pipelineCase ($pipelineCase -eq 'valid pipeline') {
         & (Join-Path $projectRoot 'Scripts/CI/Analyze-InputPipeline.ps1') -ReportRoot $fixture
+    }
+}
+
+$qualificationTemplate = Join-Path $outputRoot 'qualification-template'
+[void][IO.Directory]::CreateDirectory($qualificationTemplate)
+$qualificationDigest = Get-VerificationSourceDigest $repository
+Write-FixtureJson (Join-Path $qualificationTemplate 'result.json') @{
+    passed = $true; status = 'PASS'; qualification = $true; profile = 'Qualification'
+    sourceDigest = $qualificationDigest; configuration = $configuration; clients = 2; seconds = 120
+    latency = 0; jitter = 0; loss = 0; mode = 'burst'; recovery = $false; inputTrace = $false
+    clientFrameRate = 15; sampleSeconds = 2
+}
+Write-FixtureJson (Join-Path $qualificationTemplate 'metrics.json') @{
+    serverTickRateMean = 60; minimumFreePhysicalMiB = 1024; machineCpuPercentMean = 40
+    steadySamples = 54; sampledSteadySeconds = 106; serverForward = @{ count = 7200; p99 = 2 }
+    serverManagedGrowthMiB = 1; serverNativeGrowthMiB = 1; serverPrivateGrowthMiB = 1
+    serverPayloadSentBytesPerSecond = 10000; serverPayloadReceivedBytesPerSecond = 10000
+    clients = @(@{ role = 'client1'; attempted = 10; accepted = 10; finalPoseError = 0 },
+        @{ role = 'client2'; attempted = 10; accepted = 10; finalPoseError = 0 })
+}
+Write-FixtureJson (Join-Path $qualificationTemplate 'action-reliability.json') @{
+    passed = $true; qualification = $true; status = 'PASS'; attemptedUnique = 20; acceptedUnique = 20
+    unacceptedUnique = 0; localEmissionToServerAcceptanceMs = @{ p95 = 50 }
+}
+$qualificationMutations = [ordered]@{
+    'valid capacity budgets' = { param($r, $m, $a) }
+    'capacity CPU budget exceeded' = { param($r, $m, $a) $m.machineCpuPercentMean = 86 }
+    'capacity memory floor violated' = { param($r, $m, $a) $m.minimumFreePhysicalMiB = 767 }
+    'capacity latency budget exceeded' = { param($r, $m, $a) $a.localEmissionToServerAcceptanceMs.p95 = 201 }
+    'capacity missing CPU measurement' = { param($r, $m, $a) $m.PSObject.Properties.Remove('machineCpuPercentMean') }
+    'capacity missing forward samples' = { param($r, $m, $a) $m.serverForward.count = 0 }
+    'capacity partial duration' = { param($r, $m, $a) $m.sampledSteadySeconds = 30 }
+    'capacity traced run' = { param($r, $m, $a) $r.inputTrace = $true }
+    'capacity missing legal command' = { param($r, $m, $a) $a.acceptedUnique = 19; $a.unacceptedUnique = 1 }
+    'capacity other source' = { param($r, $m, $a) $r.sourceDigest = 'f' * 64 }
+}
+$index = 0
+foreach ($entry in $qualificationMutations.GetEnumerator()) {
+    $index++
+    $fixture = Join-Path $outputRoot ('qualification-' + $index)
+    [void][IO.Directory]::CreateDirectory($fixture)
+    $r = Get-Content -LiteralPath (Join-Path $qualificationTemplate 'result.json') -Raw | ConvertFrom-Json
+    $m = Get-Content -LiteralPath (Join-Path $qualificationTemplate 'metrics.json') -Raw | ConvertFrom-Json
+    $a = Get-Content -LiteralPath (Join-Path $qualificationTemplate 'action-reliability.json') -Raw | ConvertFrom-Json
+    & $entry.Value $r $m $a
+    Write-FixtureJson (Join-Path $fixture 'result.json') $r
+    Write-FixtureJson (Join-Path $fixture 'metrics.json') $m
+    Write-FixtureJson (Join-Path $fixture 'action-reliability.json') $a
+    Test-Case $entry.Key ($entry.Key -eq 'valid capacity budgets') {
+        & (Join-Path $projectRoot 'Scripts/CI/Test-LoadQualification.ps1') -ReportRoot $fixture -ProjectPath $repository
+    }
+}
+foreach ($comparisonCase in @('valid observer comparison', 'observer overhead exceeded', 'observer workload mismatch', 'observer missing cohort')) {
+    $fixture = Join-Path $outputRoot ($comparisonCase.Replace(' ', '-'))
+    $offRoot = Join-Path $fixture 'off'; $onRoot = Join-Path $fixture 'on'
+    [void][IO.Directory]::CreateDirectory($offRoot); [void][IO.Directory]::CreateDirectory($onRoot)
+    $r = Get-Content -LiteralPath (Join-Path $qualificationTemplate 'result.json') -Raw | ConvertFrom-Json
+    Write-FixtureJson (Join-Path $offRoot 'result.json') $r
+    $r.inputTrace = $true
+    if ($comparisonCase -eq 'observer workload mismatch') { $r.clients = 8 }
+    Write-FixtureJson (Join-Path $onRoot 'result.json') $r
+    Write-FixtureJson (Join-Path $offRoot 'server.performance.json') @{ forward = @{ totalMs = @{ mean = 1; count = 7200 } } }
+    $mean = if ($comparisonCase -eq 'observer overhead exceeded') { 1.1 } else { 1.02 }
+    Write-FixtureJson (Join-Path $onRoot 'server.performance.json') @{ forward = @{ totalMs = @{ mean = $mean; count = 7200 } } }
+    Write-FixtureJson (Join-Path $onRoot 'input-pipeline-analysis.json') @{
+        analysisCompleted = $true; cohort = 20; accepted = if ($comparisonCase -eq 'observer missing cohort') { 19 } else { 20 }
+        journals = @(@{ role = 'server' }, @{ role = 'client1' }, @{ role = 'client2' })
+    }
+    Test-Case $comparisonCase ($comparisonCase -eq 'valid observer comparison') {
+        & (Join-Path $projectRoot 'Scripts/CI/Compare-InputObservation.ps1') -ControlRoot $offRoot -ObservedRoot $onRoot
     }
 }
 
