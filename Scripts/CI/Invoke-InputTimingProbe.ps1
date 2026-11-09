@@ -1,10 +1,11 @@
 param([string]$ProjectPath=(Join-Path $PSScriptRoot '..\..'),[string]$Release='0.2.0.7',[ValidateRange(15,120)][int]$ClientFps=30,[int]$Latency=0,[int]$Jitter=0,[int]$Loss=0,[int[]]$Stalls=@(0,0,25,50,75,100,125,150,200,250,350,0),[switch]$Production=$true)
 $ErrorActionPreference='Stop'
+$ProjectPath=(Resolve-Path -LiteralPath $ProjectPath).Path
 if(-not $Production){throw 'This runner supports the shipping SDK timing fixture only.'}
 $build=Join-Path $ProjectPath ('Build\V'+$Release+'\smoke')
 $one=Get-Content -LiteralPath (Join-Path $build 'client\build-manifest.json') -Raw|ConvertFrom-Json
 $two=Get-Content -LiteralPath (Join-Path $build 'server\build-manifest.json') -Raw|ConvertFrom-Json
-if($one.status -ne 'completed' -or $two.status -ne 'completed' -or $one.sourceDigest -ne $two.sourceDigest -or $one.configuration -ne $two.configuration){throw 'Two completed matching diagnostic endpoints required'}
+if($one.status -ne 'completed' -or $two.status -ne 'completed' -or -not $one.smokeHooks -or -not $two.smokeHooks -or $one.sourceDigest -ne $two.sourceDigest -or $one.configuration -ne $two.configuration){throw 'Two completed matching diagnostic endpoints required'}
 $root=Join-Path $ProjectPath ('TestResults\InputFix\Controlled\'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory -Path $root -Force|Out-Null
 $socket=[Net.Sockets.UdpClient]::new([Net.IPEndPoint]::new([Net.IPAddress]::Loopback,0));try{$port=$socket.Client.LocalEndPoint.Port}finally{$socket.Dispose()}
 $peers=@{};$failure=$null;$trials=[Collections.Generic.List[object]]::new()

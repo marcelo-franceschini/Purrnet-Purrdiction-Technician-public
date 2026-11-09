@@ -1,5 +1,6 @@
 param([string]$ProjectPath=(Join-Path $PSScriptRoot '..\..'),[string]$Release='0.2.0.7',[switch]$ImpairedFirst,[switch]$Production=$true)
 $ErrorActionPreference='Stop'
+$ProjectPath=(Resolve-Path -LiteralPath $ProjectPath).Path
 if(-not $Production){throw 'This runner supports the shipping SDK timing fixture only.'}
 $summary=[Collections.Generic.List[object]]::new()
 $dense=@(0,0,25,50,75,90,100,110,125,140,150,175,200,250,350,500,750,1000,0)
