@@ -14,7 +14,10 @@ namespace PurrNet.Prediction
             PredictedComponentID component, BitPacker bits, int origin, int length);
 
         public static event Observer observed;
-        public static ulong callbackFailures { get; private set; }
+        public static ulong callbackFailures
+        {
+            get; private set;
+        }
         public static bool enabled => observed != null;
 
         public static void Reset()
@@ -27,8 +30,12 @@ namespace PurrNet.Prediction
             PlayerID owner, ulong tick, ulong firstTick, uint tickCount,
             PredictedComponentID component = default, BitPacker bits = null, int origin = 0, int length = 0)
         {
-            if (observed == null) return;
-            try { observed(manager, stage, decision, owner.id.value, tick, firstTick, tickCount, component, bits, origin, length); }
+            if (observed == null)
+                return;
+            try
+            {
+                observed(manager, stage, decision, owner.id.value, tick, firstTick, tickCount, component, bits, origin, length);
+            }
             catch { callbackFailures++; }
         }
     }
@@ -38,7 +45,8 @@ namespace PurrNet.Prediction
         void ObserveInputSpans(byte stage, byte decision, PlayerID owner, ulong tick,
             ulong firstTick, uint tickCount, BitPacker bits, List<InputHistorySpan> spans)
         {
-            if (!InputPipelineDiagnostics.enabled || spans == null) return;
+            if (!InputPipelineDiagnostics.enabled || spans == null)
+                return;
             foreach (var span in spans)
                 InputPipelineDiagnostics.Emit(this, stage, decision, owner, tick, firstTick,
                     tickCount, span.id, bits, span.bitOrigin, span.bitLength);
@@ -46,10 +54,12 @@ namespace PurrNet.Prediction
 
         void ObservePrunedInput(InputQueue queue, ulong tick, InputQueueValue entry)
         {
-            if (!InputPipelineDiagnostics.enabled) return;
+            if (!InputPipelineDiagnostics.enabled)
+                return;
             foreach (var pair in _clientTicks)
             {
-                if (!ReferenceEquals(pair.Value, queue)) continue;
+                if (!ReferenceEquals(pair.Value, queue))
+                    continue;
                 ObserveInputSpans(7, 4, pair.Key, tick, tick, 1, entry.inputPacket, entry.spans);
                 return;
             }

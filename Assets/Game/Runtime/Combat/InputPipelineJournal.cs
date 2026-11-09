@@ -21,7 +21,8 @@ namespace CapsuleGame.Combat
             public UnityEngine.Vector3 point;
         }
 
-        [Serializable] public struct Report
+        [Serializable]
+        public struct Report
         {
             public bool enabled;
             public string runId;
@@ -49,17 +50,24 @@ namespace CapsuleGame.Combat
             _entries = null;
             _count = _dropped = _faults = 0;
             _hasContext = false;
-            if (CapsuleSmokeAgent.Argument("-capsuleInputTrace") != "1") return;
+            if (CapsuleSmokeAgent.Argument("-capsuleInputTrace") != "1")
+                return;
             _runId = Path.GetFileName(directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-            using (var process = System.Diagnostics.Process.GetCurrentProcess()) _processId = process.Id;
+            using (var process = System.Diagnostics.Process.GetCurrentProcess())
+                _processId = process.Id;
             _entries = new Entry[role == "server" ? ServerCapacity : ClientCapacity];
             InputPipelineDiagnostics.observed += Observe;
         }
 
         static void Append(Entry entry)
         {
-            if (_entries == null) return;
-            if (_count == _entries.Length) { _dropped++; return; }
+            if (_entries == null)
+                return;
+            if (_count == _entries.Length)
+            {
+                _dropped++;
+                return;
+            }
             entry.counter = SmokeMonotonicClock.Timestamp();
             _entries[_count++] = entry;
         }
@@ -70,17 +78,27 @@ namespace CapsuleGame.Combat
         {
             if (bits == null)
             {
-                Append(new Entry { stage = stage, decision = decision, owner = owner, tick = tick,
-                    firstTick = firstTick, tickCount = tickCount, simulationTick = manager.localTickInContext });
+                Append(new Entry
+                {
+                    stage = stage,
+                    decision = decision,
+                    owner = owner,
+                    tick = tick,
+                    firstTick = firstTick,
+                    tickCount = tickCount,
+                    simulationTick = manager.localTickInContext
+                });
                 return;
             }
-            if (!component.TryGetIdentity(manager, out CapsuleMotor motor)) return;
+            if (!component.TryGetIdentity(manager, out CapsuleMotor motor))
+                return;
             try
             {
                 using var copy = BitPackerPool.Get();
                 copy.WriteBitDataWithoutConsumingIt(new BitData(bits, origin, length));
                 copy.ResetPositionAndMode(true);
-                if (!Packer<bool>.Read(copy)) return;
+                if (!Packer<bool>.Read(copy))
+                    return;
                 var input = Packer<CapsuleMotor.MoveInput>.Read(copy);
                 Commands(stage, (uint)component.objectId, input, tick, decision, owner,
                     firstTick, tickCount, manager.localTickInContext);
@@ -92,7 +110,8 @@ namespace CapsuleGame.Combat
             ulong tick, byte decision = 1, ulong owner = 0, ulong firstTick = 0,
             uint tickCount = 1, ulong simulationTick = 0)
         {
-            if (!Enabled) return;
+            if (!Enabled)
+                return;
             for (int i = 0; i < Math.Min((int)input.combat.count, CombatContract.MaxCommands); i++)
                 Command(stage, actor, input.combat.Get(i), tick, decision, owner, firstTick, tickCount, simulationTick);
         }
@@ -103,19 +122,33 @@ namespace CapsuleGame.Combat
         {
             Append(new Entry
             {
-                stage = stage, decision = decision, command = 1, actor = actor,
-                life = command.life, sequence = command.sequence, originalTick = command.tick,
-                ability = (byte)command.ability, modifier = (byte)command.modifier,
-                trigger = (byte)command.trigger, validAim = command.validAim ? (byte)1 : (byte)0,
-                point = command.point, owner = owner, tick = tick, firstTick = firstTick,
-                tickCount = tickCount, simulationTick = simulationTick
+                stage = stage,
+                decision = decision,
+                command = 1,
+                actor = actor,
+                life = command.life,
+                sequence = command.sequence,
+                originalTick = command.tick,
+                ability = (byte)command.ability,
+                modifier = (byte)command.modifier,
+                trigger = (byte)command.trigger,
+                validAim = command.validAim ? (byte)1 : (byte)0,
+                point = command.point,
+                owner = owner,
+                tick = tick,
+                firstTick = firstTick,
+                tickCount = tickCount,
+                simulationTick = simulationTick
             });
         }
 
         public static void BeginCommand(uint actor, in CombatCommand command)
         {
-            if (!Enabled) return;
-            _contextActor = actor; _contextCommand = command; _hasContext = true;
+            if (!Enabled)
+                return;
+            _contextActor = actor;
+            _contextCommand = command;
+            _hasContext = true;
         }
 
         public static void ClearCommand() => _hasContext = false;
@@ -132,8 +165,13 @@ namespace CapsuleGame.Combat
             int bytes = Marshal.SizeOf<Entry>();
             return new Report
             {
-                enabled = Enabled, runId = _runId, records = _count, capacity = _entries?.Length ?? 0,
-                dropped = _dropped, faults = _faults, recordBytes = bytes,
+                enabled = Enabled,
+                runId = _runId,
+                records = _count,
+                capacity = _entries?.Length ?? 0,
+                dropped = _dropped,
+                faults = _faults,
+                recordBytes = bytes,
                 residentBytes = (long)(_entries?.Length ?? 0) * bytes,
                 processId = _processId,
                 nativeCallbackFailures = InputPipelineDiagnostics.callbackFailures
@@ -142,7 +180,8 @@ namespace CapsuleGame.Combat
 
         public static void Save(string directory, string role)
         {
-            if (!Enabled) return;
+            if (!Enabled)
+                return;
             InputPipelineDiagnostics.observed -= Observe;
             using var writer = new StreamWriter(Path.Combine(directory, role + ".input-pipeline.csv"));
             writer.WriteLine("event,stage,decision,command,owner,actor,life,sequence,originalTick,outerTick,simulationTick,firstTick,tickCount,counter,ability,modifier,trigger,validAim,aimX,aimY,aimZ");
@@ -154,7 +193,10 @@ namespace CapsuleGame.Combat
             File.WriteAllText(Path.Combine(directory, role + ".input-pipeline.json"),
                 Newtonsoft.Json.JsonConvert.SerializeObject(new
                 {
-                    schemaVersion = 1, role, report = Snapshot(), frequency = SmokeMonotonicClock.Frequency,
+                    schemaVersion = 1,
+                    role,
+                    report = Snapshot(),
+                    frequency = SmokeMonotonicClock.Frequency,
                     scope = "All owners observed in this process; window headers are not physical packet identities. Stages 0-9; decisions 1=observed/accepted,2=inserted/resend,3=duplicate,4=old/pruned,5=future,6=no-needed-ticks,7=invalid-window,32+failure=rejected."
                 }, Newtonsoft.Json.Formatting.Indented));
         }
