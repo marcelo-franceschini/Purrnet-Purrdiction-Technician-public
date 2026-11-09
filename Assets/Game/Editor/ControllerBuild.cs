@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -208,23 +209,34 @@ public static class ControllerBuild
             RequireBuildPath(directory);
             var previous = directory + ".previous-" + Guid.NewGuid().ToString("N");
             RequireBuildPath(previous);
-            Directory.Move(directory, previous);
-            // Unity can retain a directory handle to the server output after
-            // BuildPlayer returns. Copy from the fresh staging tree instead of
-            // renaming that open directory; publish the manifest only after all
-            // destination files have been verified against the staged inventory.
+            // A Windows directory handle can survive both a build and a prior
+            // inspection. Keep the destination directory in place. Its manifest
+            // is already invalid; no runner may use a partially published tree.
+            var inventory = new HashSet<string>(state.files.Select(file => file.path), StringComparer.OrdinalIgnoreCase);
             Directory.CreateDirectory(directory);
+            foreach (var oldFile in Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
+            {
+                var relative = oldFile.Substring(directory.Length + 1).Replace('\\', '/');
+                if (relative == "build-manifest.json" || inventory.Contains(relative))
+                    continue;
+                var retained = Path.Combine(previous, relative);
+                RequireBuildPath(retained);
+                Directory.CreateDirectory(Path.GetDirectoryName(retained));
+                File.Move(oldFile, retained);
+            }
             foreach (var file in state.files)
             {
                 var target = Path.Combine(directory, file.path);
                 Directory.CreateDirectory(Path.GetDirectoryName(target));
-                File.Copy(Path.Combine(staging, file.path), target, false);
+                File.Copy(Path.Combine(staging, file.path), target, true);
                 using var hash = SHA256.Create();
                 using var copied = File.OpenRead(target);
                 var digest = BitConverter.ToString(hash.ComputeHash(copied)).Replace("-", "").ToLowerInvariant();
                 if (copied.Length != file.bytes || digest != file.sha256)
                     throw new InvalidOperationException("Published player file differs from staging: " + file.path);
             }
+            if (Directory.GetFiles(directory, "*", SearchOption.AllDirectories).Length != state.files.Length + 1)
+                throw new InvalidOperationException("Published player inventory contains unexpected files.");
             WriteArtifactState(state, directory);
         }
         catch (Exception error)
