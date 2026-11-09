@@ -41,7 +41,7 @@ Runtime files are under `Assets/Game/Runtime`; regression/build code is under `A
 
 ## Validation and its meaning
 
-All1,766 regression assertions passed. The final clean artifacts accepted43/43 controlled timing requests, including recorded one-second client pauses and simulated latency/loss. Each identity joined to server validation and activated once. The rendered before/after device-input comparison independently reproduced the old failure and passed with the candidate correction. Lifecycle, hostile-client, six-skill and modifier suites were rerun; the [validation report](Input-Fix-ValidationV0.2.0.7.md) lists exact load/console results and evidence IDs.
+The historical migration recorded1,766 passing regression assertions and43/43 controlled timing requests, including one-second client pauses and simulated latency/loss. Each recorded identity joined to server validation and activated once. The historical rendered before/after device-input comparison reproduced the old stall failure and passed with its clock correction. Lifecycle, hostile-client, six-skill and modifier suites were rerun then; the [validation report](Input-Fix-ValidationV0.2.0.7.md) records that evidence. Current readiness changes require their own qualification; see [implementation and current limits](ReadinessImplementation.md).
 
 These tests establish the recorded scenarios. They do not prove every possible cheat, network condition, server overload, disconnect or arbitrarily long freeze. This remains a local training environment with public hosting/identity and production-scale qualification unfinished.
 
@@ -66,6 +66,6 @@ Move forward based on the exact validated profiles and acceptable gameplay feel.
 
 The local SDK patch needs maintenance during any PurrDiction upgrade. Its original locked Git revision, original/native hashes and exact delta are documented. Build identity now includes that source, so editing it invalidates the prior artifact identity.
 
-For rollback, use a coherent earlier Unity Version Control changeset and its matching manifest/lock, SDK and builds. V0.2.0.6 was changeset11. Do not mix old/new peers or only delete the new partial file: the corresponding integration points and compatibility contract belong to the same version. Stop both Play sessions before changing versions.
+For rollback in this Git project, use a coherent Git revision with its matching manifest/lock, embedded SDK and regenerated builds. V0.2.0.6 changeset11 belongs to the historical Unity Version Control workspace. Do not mix old/new peers or only delete the new partial file: the corresponding integration points and compatibility contract belong to the same version. Stop both Play sessions and close the affected Editors before switching revisions.
 
-Saving files is local persistence. A Unity Version Control check-in creates repository history. Check the actual history/receipt for publication; it is not automatic after each edit.
+Saving files is local persistence. A Git commit records local history; an explicit push publishes it to the configured private GitHub repository. Check the actual history and verification receipt; saving or committing does not automatically publish or qualify a change.

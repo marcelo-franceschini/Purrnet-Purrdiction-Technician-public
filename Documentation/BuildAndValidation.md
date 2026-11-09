@@ -5,12 +5,14 @@ Supported target: **Windows x64 Mono client and dedicated server**, Unity **6000
 ## Full maintained gate
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-ControllerVerification.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-ControllerVerification.ps1 -Full
 ```
 
 An alternate installation can be selected using `-EditorPath '<path to Unity.exe>'`. The script validates the repository/environment, runs the eight gameplay/SDK gates plus the Editor tooling regression, builds four variants, inspects ordinary release assemblies, and runs movement/admission and combat smoke scenarios using separate server/client processes. Exceptions and nonzero Editor exits fail the gate.
 
 Use `-Full` to include the independent authority scenarios, impaired combat, modifier matrices at baseline and 80/20/2 impairment, and the controlled timing matrix. The default remains the shorter regression/build/smoke scope. Both scopes produce a receipt under `TestResults/Verification`; neither qualifies capacity, ordinary-release interaction or another physical PC.
+
+Full verification also tests actual non-loopback admission denial using an active IPv4 address on the same machine. It does not contact another host. Without a suitable local interface it fails explicitly. Each attempt retains its own Editor log, source identity and last phase; `-EditorAllocationDiagnostics` enables native temporary-allocation callstacks for investigation.
 
 The script also runs the positive/negative verifier controls. Run these alone using `Scripts/Tests/Test-VerificationTools.ps1`. They reject inconsistent timing journals, malformed metadata, altered player files and incomplete JUnit evidence.
 
@@ -24,7 +26,7 @@ The gameplay/SDK suites are `motor`, `combat`, `training`, `shield`, `modifier`,
 
 Builds are written under `Build/V0.2.0.7/{smoke,release}/{client,server}`. Each directory contains `CapsuleLab.exe` and `build-manifest.json`. Reports are under `TestResults`; these outputs are ignored. Source changes invalidate the recorded digest, so rebuild matching endpoints after editing source or settings.
 
-New manifests use schema 2, with a shared build runId and a SHA-256 inventory of every player file. Generation uses staging and invalidates an earlier manifest before building. Standalone runners reject earlier manifest schemas, modified files, incompatible variants, and source drift. Previous outputs remain under quarantined `.previous-*` directories; they are not selected by the runners.
+New manifests use schema 2, with a shared build runId and a SHA-256 inventory of every player file. Generation uses fresh staging and invalidates an earlier manifest before building. Standalone runners reject earlier manifest schemas, modified files, incompatible variants, and source drift. Publication keeps the destination directory in place, verifies copied files and publishes the complete manifest last. Staging trees and quarantined obsolete files are retained; the runners select only the verified destination inventory.
 
 ## Additional multiplayer scenarios
 
@@ -42,9 +44,13 @@ Load defaults to `-Profile Qualification`, requiring all legal emitted commands 
 
 `Invoke-CombatLoad.ps1 -InputTrace` enables bounded native/application observation in smoke builds. Compare otherwise equivalent runs without/with the flag before using its evidence for diagnosis. The observer CSV is written only during controlled shutdown and analyzed by `Analyze-InputPipeline.ps1`; collector errors, drops and incomplete accepted-command paths invalidate the analysis. Ordinary assemblies must contain neither `InputPipelineJournal` nor `InputPipelineDiagnostics`. Do not use tracing for the long capacity qualification or infer physical packet identities from repeated window headers.
 
+Use `Compare-InputObservation.ps1 -ControlRoot '<off>' -ObservedRoot '<on>'` for the paired observer gate. The complete sequential capacity procedure is `Invoke-CapacityQualification.ps1 -ProjectPath .`; it fixes the progression, all repetitions and the two-hour soak from `qualification-profile.json`. Every run enters the ledger before launch. `Test-LoadQualification.ps1` requires the fixed budgets, full client/journal agreement and sufficient measurement coverage. A failed or incomplete stage stops the sequence.
+
 ## CI
 
 The GitHub source-check workflow validates the tracked source boundary and metadata without importing Unity or downloading evidence archives. The Windows Unity workflow is manually dispatched on a prepared self-hosted runner labelled `unity-6000.6.8f1`. It requires the exact licensed Editor and server module; configure that runner before expecting remote builds. Historical desktop/input-capture helpers are not advertised as headless CI gates.
+
+The optional `run_capacity` input adds a separate sequential capacity job with a 360-minute timeout after functional verification. It is disabled by default; a passing functional job does not imply that capacity ran.
 
 Configure repository branch protections in GitHub after the desired checks have run. Local migration results and a static CI check do not imply that a remote Unity runner has been configured.
 

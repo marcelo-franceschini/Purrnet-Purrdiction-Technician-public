@@ -4,6 +4,8 @@ Revisão documental: 2026-11-09. Investigação do legado concluída no escopo d
 
 ## O que estamos construindo
 
+O [plano de prontidão](ProductionReadinessPlan.md) foi aprovado pelo usuário após a avaliação inicial. Sua implementação está em andamento; consulte [resultados e pendências atuais](ReadinessImplementation.md) antes de usar os números históricos abaixo como referência. A revisão nova ainda não foi declarada pronta para produção. A autorização posterior inclui publicar a branch de revisão no mesmo repositório privado e executar o CI.
+
 Um RPG de ação online PvPvE, organizado em expedições por mapas instanciados, com cidades seguras, exploração, coleta e extração. A entrada nos mapas deve ocorrer por portal ou NPC, com matchmaking e limite de poder. Mapas gerados fazem parte da intenção recuperada. Algoritmo, economia, persistência e regras completas de perda/extração ainda precisam de especificação. [Visão e decisões de origem](ProductVision.md).
 
 O laboratório atual fornece movimento e combate com autoridade do servidor e previsão do cliente. Não implementa ainda o jogo completo. A faixa de 20–50 jogadores por mapa era uma hipótese inicial; o limite configurado de 30 não comprova capacidade de produção.

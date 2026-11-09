@@ -20,6 +20,8 @@ Este diretório faz parte do código-fonte compartilhado. A documentação descr
 
 ## Validação e dependências
 
+- [Plano de prontidão aprovado](ProductionReadinessPlan.md).
+- [Implementação e resultados atuais da prontidão](ReadinessImplementation.md): distinguir gates concluídos, falhas e qualificações pendentes.
 - [Correção de entrada V0.2.0.7 e limites conhecidos](Input-Fix-ValidationV0.2.0.7.md).
 - [Patch local do PurrDiction e manutenção](PurrDiction-Clock-PatchV0.2.0.7.md).
 - [Índice de evidências V0.2.0.7](Evidence/V0.2.0.7/README.md).
