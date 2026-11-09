@@ -1,4 +1,4 @@
-param([string]$ProjectPath=(Join-Path $PSScriptRoot '..\..'), [string]$EditorPath, [switch]$ChecksOnly, [switch]$Full, [switch]$EditorAllocationDiagnostics)
+param([string]$ProjectPath=(Join-Path $PSScriptRoot '..\..'), [string]$EditorPath, [switch]$ChecksOnly, [switch]$Full, [switch]$EditorAllocationDiagnostics, [string]$NonLoopbackAddress)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Verification.Common.ps1')
 if ($ChecksOnly -and $Full) { throw 'ChecksOnly and Full are separate verification scopes.' }
@@ -25,6 +25,20 @@ $phase = 'verification-tools'
     ConvertTo-Json | Set-Content -LiteralPath $receiptPath -Encoding UTF8
 Push-Location -LiteralPath $projectRoot
 try {
+    if ($Full) {
+        $phase = 'local-network-address-discovery'
+        $localAddresses = @([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() |
+            Where-Object OperationalStatus -eq 'Up' | ForEach-Object { $_.GetIPProperties().UnicastAddresses } |
+            ForEach-Object Address | Where-Object {
+                $_.AddressFamily -eq [Net.Sockets.AddressFamily]::InterNetwork -and
+                -not [Net.IPAddress]::IsLoopback($_) -and $_.ToString() -notlike '169.254.*'
+            } | ForEach-Object ToString | Sort-Object -Unique)
+        if (-not $NonLoopbackAddress -and $localAddresses.Count) { $NonLoopbackAddress = $localAddresses[0] }
+        if (-not $NonLoopbackAddress -or $NonLoopbackAddress -notin $localAddresses) {
+            throw 'Full verification requires an active non-loopback IPv4 address belonging to this machine; no remote host is probed.'
+        }
+    }
+    $phase = 'verification-tools'
     & (Join-Path $projectRoot 'Scripts/Tests/Test-VerificationTools.ps1') -ProjectPath $projectRoot | Out-Host
     # Use a separate checkout with no Editor open. The CLI is optional for partners.
     $method = if ($ChecksOnly) { 'ControllerBuild.RunChecksBatch' } else { 'ControllerBuild.RunBatch' }
@@ -51,7 +65,7 @@ try {
         & (Join-Path $projectRoot 'Scripts\CI\Invoke-CombatSmoke.ps1') -ProjectPath $projectRoot
         if ($Full) {
             $phase = 'authority'
-            & (Join-Path $projectRoot 'Scripts/CI/Invoke-AuthoritySmoke.ps1') -ProjectPath $projectRoot
+            & (Join-Path $projectRoot 'Scripts/CI/Invoke-AuthoritySmoke.ps1') -ProjectPath $projectRoot -NonLoopbackAddress $NonLoopbackAddress
             $phase = 'combat-impaired'
             & (Join-Path $projectRoot 'Scripts/CI/Invoke-CombatSmoke.ps1') -ProjectPath $projectRoot -Latency 80 -Jitter 20 -Loss 2
             $phase = 'modifiers-baseline'
@@ -85,6 +99,7 @@ finally {
         runId = $runId; utc = [datetime]::UtcNow.ToString('O'); passed = $passed
         sourceCommit = $sourceCommit; sourceDigest = $sourceDigest; phase = $phase; editorLog = $editorLogPath
         editorAllocationDiagnostics = [bool]$EditorAllocationDiagnostics
+        nonLoopbackAddress = $NonLoopbackAddress
         status = if ($passed) { 'PASS' } else { 'FAIL' }
         scope = if ($ChecksOnly) { 'regression' } elseif ($Full) { 'functional-build-authority-modifiers-timing' } else { 'regression-build-smoke' }
         capacityQualified = $false; ordinaryReleaseInteractionQualified = $false; secondPhysicalPcQualified = $false
