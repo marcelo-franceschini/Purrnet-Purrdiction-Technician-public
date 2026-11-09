@@ -26,13 +26,20 @@ jobs:
         with:
           lfs: false
           persist-credentials: false
+      - name: Prepare a short independent Unity checkout
+        shell: powershell
+        run: |
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          $root = Join-Path (Split-Path $env:RUNNER_TEMP) ('qualified/' + $env:GITHUB_RUN_ID + '-' + $env:GITHUB_RUN_ATTEMPT + '-verify')
+          $prepared = & "$env:GITHUB_WORKSPACE/Scripts/CI/New-VerificationCheckout.ps1" -SourcePath $env:GITHUB_WORKSPACE -DestinationPath $root -Revision $env:GITHUB_SHA
+          "CAPSULE_PROJECT_PATH=$($prepared.projectPath)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Build, inspect and run independent peers
         shell: powershell
-        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-ControllerVerification.ps1 -ProjectPath $env:GITHUB_WORKSPACE -Full
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:CAPSULE_PROJECT_PATH/Scripts/CI/Invoke-ControllerVerification.ps1" -ProjectPath $env:CAPSULE_PROJECT_PATH -Full
       - name: Verify the checkout stayed clean
         shell: powershell
         run: |
-          $changes = @(git status --porcelain)
+          $changes = @(git -C $env:CAPSULE_PROJECT_PATH status --porcelain)
           if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the checkout after verification.' }
           if ($changes.Count) { throw ('Verification changed source: ' + ($changes -join '; ')) }
       - name: Preserve verification reports
@@ -41,15 +48,15 @@ jobs:
         with:
           name: windows-verification
           path: |
-            TestResults/*checks.xml
-            TestResults/Release/
-            TestResults/Standalone/
-            TestResults/CombatStandalone/
-            TestResults/AuthorityStandalone/
-            TestResults/InputFix/
-            TestResults/Verification/
-            TestResults/VerificationTools/
-            !TestResults/**/*.log
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/*checks.xml
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Release/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Standalone/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/CombatStandalone/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/AuthorityStandalone/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/InputFix/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Verification/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/VerificationTools/
+            !${{ env.CAPSULE_PROJECT_PATH }}/TestResults/**/*.log
           retention-days: 30
 
   capacity:
@@ -64,19 +71,26 @@ jobs:
         with:
           lfs: false
           persist-credentials: false
+      - name: Prepare a short independent Unity checkout
+        shell: powershell
+        run: |
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          $root = Join-Path (Split-Path $env:RUNNER_TEMP) ('qualified/' + $env:GITHUB_RUN_ID + '-' + $env:GITHUB_RUN_ATTEMPT + '-capacity')
+          $prepared = & "$env:GITHUB_WORKSPACE/Scripts/CI/New-VerificationCheckout.ps1" -SourcePath $env:GITHUB_WORKSPACE -DestinationPath $root -Revision $env:GITHUB_SHA
+          "CAPSULE_PROJECT_PATH=$($prepared.projectPath)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Produce this job's verified players
         shell: powershell
-        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-ControllerVerification.ps1 -ProjectPath $env:GITHUB_WORKSPACE -Full
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:CAPSULE_PROJECT_PATH/Scripts/CI/Invoke-ControllerVerification.ps1" -ProjectPath $env:CAPSULE_PROJECT_PATH -Full
       - name: Run fixed capacity gates sequentially
         shell: powershell
-        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-CapacityQualification.ps1 -ProjectPath $env:GITHUB_WORKSPACE
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:CAPSULE_PROJECT_PATH/Scripts/CI/Invoke-CapacityQualification.ps1" -ProjectPath $env:CAPSULE_PROJECT_PATH
       - name: Preserve every capacity attempt
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: windows-capacity-qualification
           path: |
-            TestResults/CapacityQualification/
-            TestResults/Verification/
-            !TestResults/**/*.log
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/CapacityQualification/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Verification/
+            !${{ env.CAPSULE_PROJECT_PATH }}/TestResults/**/*.log
           retention-days: 30

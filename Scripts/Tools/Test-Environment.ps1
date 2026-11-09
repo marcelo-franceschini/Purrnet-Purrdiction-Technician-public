@@ -2,6 +2,9 @@ param([string]$ProjectPath = (Join-Path $PSScriptRoot '..\..'), [string]$EditorP
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $ProjectPath).Path
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) { throw 'This project currently qualifies Windows x64 client/server builds only.' }
+if ($root.Length -gt 97) {
+    throw "Unity Mono import/build paths require a shorter checkout for these pinned packages: project root is $($root.Length) characters; maximum 97. Use a fresh short checkout instead of changing Windows-wide path settings."
+}
 if ($PSVersionTable.PSVersion -lt [version]'5.1') { throw 'PowerShell 5.1 or newer is required.' }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Install Git and add it to PATH before launching Unity.' }
 $versionLine = Select-String -LiteralPath (Join-Path $root 'ProjectSettings/ProjectVersion.txt') -Pattern '^m_EditorVersion: (.+)$'

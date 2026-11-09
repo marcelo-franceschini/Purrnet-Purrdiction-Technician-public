@@ -2,6 +2,8 @@
 
 Supported target: **Windows x64 Mono client and dedicated server**, Unity **6000.6.8f1** with Windows Dedicated Server Build Support. Keep the tested checkout closed in Unity. All paths are relative to the repository; supply `-ProjectPath` when invoking a script from another directory.
 
+Use a resolved project path of at most 97 characters. The pinned Unity Mono import/build APIs fail on required package/player paths beyond the Windows path limit. CI prepares an independent short checkout of the exact commit using `New-VerificationCheckout.ps1`; it shares only Git objects and inherits no Library or builds. Existing verification attempts are preserved.
+
 ## Full maintained gate
 
 ```powershell
