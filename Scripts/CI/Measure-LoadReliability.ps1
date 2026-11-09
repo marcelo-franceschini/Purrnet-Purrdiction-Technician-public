@@ -23,7 +23,7 @@ $ingressRows = @(Read-VerificationCsv (Join-Path $ReportRoot 'server.ingress.csv
 foreach($entry in $ingressRows){$key=Get-VerificationCommandKey $entry;if($ingress.ContainsKey($key)){throw 'Duplicate unique server ingress identity'};$ingress[$key]=$entry}
 if ($ingressRows.Count -ne (Get-VerificationUInt64 $server.ingress.commandsUnique 'ingress commandsUnique') -or
     (Get-VerificationUInt64 $server.acceptanceAudit.dropped 'acceptance dropped') -ne 0) { throw 'Incomplete/overflowed authoritative journals.' }
-if($server.ingress.commandOverflow -gt 0 -or $server.ingress.conflictingCommands -gt 0){$problems.Add('Server ingress journal overflow or conflicting command identity')}
+if((Get-VerificationUInt64 $server.ingress.commandOverflow 'commandOverflow') -gt 0 -or (Get-VerificationUInt64 $server.ingress.conflictingCommands 'conflictingCommands') -gt 0){$problems.Add('Server ingress journal overflow or conflicting command identity')}
 foreach($file in Get-ChildItem -LiteralPath $ReportRoot -Filter '*.requests.csv' -File -Recurse){foreach($request in @(Read-VerificationCsv $file.FullName @('actor','life','sequence','tick','ability','modifier','emittedCounter'))){
     if(-not $request.actor -or -not $request.emittedCounter){throw 'Request journal schema mismatch'}
     $key=Get-VerificationCommandKey $request

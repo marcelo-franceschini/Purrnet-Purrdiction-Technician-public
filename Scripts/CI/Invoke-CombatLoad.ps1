@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$ProjectPath,[string]$Release='0.2.0.7',[ValidateRange(2,30)][int]$Clients=30,[ValidateRange(30,7200)][int]$Seconds=600,[int]$Latency=0,[int]$Jitter=0,[int]$Loss=0,[ValidateSet('mixed','burst')][string]$Mode='mixed',[int]$ClientFps=30,[ValidateRange(1,10)][int]$SampleSeconds=2,[ValidateRange(1,60)][int]$RampSeconds=30,[switch]$Recovery,[switch]$SkipFullAdmission,[ValidateSet('Qualification','Diagnostic')][string]$Profile='Qualification')
+param([Parameter(Mandatory=$true)][string]$ProjectPath,[string]$Release='0.2.0.7',[ValidateRange(2,30)][int]$Clients=30,[ValidateRange(30,7200)][int]$Seconds=600,[int]$Latency=0,[int]$Jitter=0,[int]$Loss=0,[ValidateSet('mixed','burst')][string]$Mode='mixed',[int]$ClientFps=30,[ValidateRange(1,10)][int]$SampleSeconds=2,[ValidateRange(1,60)][int]$RampSeconds=30,[switch]$Recovery,[switch]$SkipFullAdmission,[ValidateSet('Qualification','Diagnostic')][string]$Profile='Qualification',[switch]$InputTrace)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Verification.Common.ps1')
 $projectRoot=(Resolve-Path -LiteralPath $ProjectPath).Path
@@ -29,6 +29,7 @@ function Event([string]$kind,$detail){$events.Add([pscustomobject]@{utc=[datetim
 function Start-Peer([string]$role){
     $kind=if($role -eq 'server'){'server'}else{'client'}
     $args=@('-batchmode','-nographics','-job-worker-count','1','-capsuleSmoke',$role,'-capsuleLoad','1','-capsuleLoadMode',$Mode,'-capsuleClientFps',$ClientFps,'-capsuleSoakSeconds',$Seconds,'-capsulePort',$port,'-capsuleReports',(Quote $reportRoot),'-capsuleLatency',$Latency,'-capsuleJitter',$Jitter,'-capsuleLoss',$Loss,'-capsuleTrace','0','-logFile',(Quote (Join-Path $reportRoot "$role.log")))
+    $args += @('-capsuleInputTrace', [int]$InputTrace)
     $startCounter=[Diagnostics.Stopwatch]::GetTimestamp();$process=Start-Process -FilePath (Join-Path $buildRoot "$kind\CapsuleLab.exe") -ArgumentList $args -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru
     $previous.Remove($role)
     $peers[$role]=[pscustomobject]@{role=$role;process=$process;startCounter=$startCounter};Event 'process-start' @{role=$role;pid=$process.Id}
@@ -50,7 +51,8 @@ function Wait-Population{
 }
 function Stop-Peer([string]$role){
     $peer=$peers[$role];if(-not $peer){return};New-Item -ItemType File -Path (Join-Path $reportRoot ($role+'.quit')) -Force|Out-Null
-    $cleanupFailure = Stop-VerificationPeer $peer.process (Join-Path $reportRoot ($role + '.quit'))
+    $cleanupTimeout = if ($InputTrace) { 60000 } else { 8000 }
+    $cleanupFailure = Stop-VerificationPeer $peer.process (Join-Path $reportRoot ($role + '.quit')) $cleanupTimeout
     if ($cleanupFailure) { throw $cleanupFailure }
     Event 'process-stop' @{role=$role;code=$peer.process.ExitCode};$peers.Remove($role)
 }
@@ -61,9 +63,18 @@ function Observe([string]$phase,[double]$elapsed,[bool]$strict=$true){
     if($server.combat.duplicateHits -gt 0 -or $server.combat.overflows -gt 0 -or $server.combat.bolts -gt $server.maxBolts -or $server.combat.areas -gt $server.maxAreas -or @($server.combat.actors).Count -gt $server.maxActors){throw 'Duplicate, overflow or instance bound violation'}
     if($server.acceptanceAudit.dropped -gt 0){throw 'Authoritative acceptance journal overflowed'}
     $memory=[LoadMachineMemory]::Read();$rows=[Collections.Generic.List[object]]::new()
+    [long]$observerBytes = 0
     foreach($role in @('server')+@(1..$Clients|ForEach-Object{"client$_"})){
         if(-not $peers.ContainsKey($role)){continue};$sample=if($role -eq 'server'){$server}else{Read-Sample $role};if(-not $sample){if($strict){throw "Missing sample $role"}else{continue}}
         $stamp=[datetime]::Parse($sample.utc).ToUniversalTime();$age=([datetime]::UtcNow-$stamp).TotalSeconds;if($strict -and $age -gt 6){throw "Stale sample ${role}: ${age}s"}
+        if ($InputTrace) {
+            Assert-VerificationFields $sample.inputPipeline @('enabled', 'runId', 'residentBytes', 'dropped', 'faults', 'nativeCallbackFailures') 'input pipeline'
+            if (-not $sample.inputPipeline.enabled -or $sample.inputPipeline.runId -ne (Split-Path $reportRoot -Leaf) -or
+                $sample.inputPipeline.dropped -ne 0 -or $sample.inputPipeline.faults -ne 0 -or $sample.inputPipeline.nativeCallbackFailures -ne 0) {
+                throw "Incomplete/faulted input observation: $role"
+            }
+            $observerBytes += [long]$sample.inputPipeline.residentBytes
+        }
         if($strict -and $role -ne 'server' -and (@($sample.pawns|Where-Object mine).Count -ne 1 -or $sample.players -ne $expectedPlayers)){throw "Client ownership/population mismatch $role"}
         $peer=$peers[$role];$peer.process.Refresh();$cpu=$peer.process.TotalProcessorTime.TotalMilliseconds;$cpuCore=0;$hz=0
         if($sample.clockFrequency -ne [Diagnostics.Stopwatch]::Frequency -or [long]$sample.clockCounter -lt $peer.startCounter -or [long]$sample.clockCounter -gt [Diagnostics.Stopwatch]::GetTimestamp()){throw "Monotonic clock domain check failed $role"}
@@ -81,6 +92,7 @@ function Observe([string]$phase,[double]$elapsed,[bool]$strict=$true){
         $rows.Add($row);$hist.Add($row)
         $csv.WriteLine((@($row.psobject.Properties|ForEach-Object{if($_.Value -is [IFormattable]){$_.Value.ToString($null,[Globalization.CultureInfo]::InvariantCulture)}else{[string]$_.Value}})-join ','))
     }
+    if ($observerBytes -gt 512MB) { throw 'Input observer memory budget exceeded 512 MiB across the observed peers.' }
     $json.WriteLine((@($rows)|ConvertTo-Json -Compress -Depth 6));$csv.Flush();$json.Flush();$script:sampleIndex++
 }
 function Hold([int]$seconds,[string]$phase,[bool]$strict=$true){$until=[datetime]::UtcNow.AddSeconds($seconds);$started=[datetime]::UtcNow;while([datetime]::UtcNow -lt $until){Observe $phase ([datetime]::UtcNow-$started).TotalSeconds $strict;Start-Sleep -Seconds $SampleSeconds}}
@@ -164,6 +176,10 @@ finally{
     if($metrics){$metrics|ConvertTo-Json -Depth 9|Set-Content -LiteralPath (Join-Path $reportRoot 'metrics.json') -Encoding UTF8}
     try { & (Join-Path $PSScriptRoot 'Measure-LoadReliability.ps1') -ReportRoot $reportRoot -AllowUnaccepted:$Recovery -Profile $Profile }
     catch { if (-not $failure) { $failure = $_.Exception.ToString() }; Event 'journal-validation-failure' $_.Exception.Message }
+    if ($InputTrace) {
+        try { & (Join-Path $PSScriptRoot 'Analyze-InputPipeline.ps1') -ReportRoot $reportRoot }
+        catch { if (-not $failure) { $failure = $_.Exception.ToString() }; Event 'pipeline-validation-failure' $_.Exception.Message }
+    }
     $status = if ($failure -match 'memory pressure|Missing|Incomplete|Timeout|forced termination') { 'INCOMPLETE' } elseif ($failure) { 'FAIL' } elseif ($Recovery -or $Profile -eq 'Diagnostic') { 'DIAGNOSTIC' } else { 'PASS' }
     [ordered]@{release=$Release;utc=[datetime]::UtcNow.ToString('O');passed=($null -eq $failure);status=$status;profile=$Profile;qualification=($status -eq 'PASS');sourceDigest=$manifest.sourceDigest;configuration=$manifest.configuration;clients=$Clients;seconds=$Seconds;latency=$Latency;jitter=$Jitter;loss=$Loss;mode=$Mode;recovery=[bool]$Recovery;clientFrameRate=$ClientFps;failure=$failure;artifacts=$reportRoot}|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $reportRoot 'result.json') -Encoding UTF8
 }

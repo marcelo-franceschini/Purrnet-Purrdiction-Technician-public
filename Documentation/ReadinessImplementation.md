@@ -30,3 +30,17 @@ Os journals de smoke têm armazenamento fixo para os ensaios longos: até 8.192 
 Preparar o checkout independente; executar os gates e os players; localizar a perda com observação limitada; aplicar a correção demonstrada; completar a matriz e o soak; testar o release comum renderizado; verificar logs por fase. A reprodução em segundo PC físico depende daquele ambiente e ainda não foi executada. O CI remoto ainda precisa de execução real; a limitação do plano GitHub para proteção permanece.
 
 Nenhum campo pendente desta seção deve ser interpretado como PASS. Os próximos incrementos devem registrar a revisão e os digests realmente ensaiados, incluindo falhas e tentativas incompletas.
+
+## Incremento 2: observação limitada e primeira execução independente
+
+O checkout independente `candidate-baseline`, revisão `6647ef2`, foi criado sem Library ou players herdados. Seus oito XMLs registram novamente 1.766 casos e zero falhas. O gate completo terminou FAIL antes dos cenários multiplayer: a publicação do servidor encontrou um handle de diretório mantido pelo Windows/Unity e não conseguiu renomear o staging. O manifesto foi marcado failed. Essa tentativa permanece preservada; não qualifica os quatro players ou o multiplayer.
+
+A correção de publicação mantém staging novo, copia e confere cada arquivo, e publica o manifesto completo por último. O diretório aberto pelo Editor não precisa ser renomeado. A nova fonte exige nova geração dos quatro players.
+
+A observação `-InputTrace` é opcional e exclusiva de smoke. Ela coleta geração/captura, serialização, janelas submetidas/recebidas, decisão da fila, consumo/descarte, sanitização e aceitação/rejeição. O SDK expõe callbacks locais somente com CAPSULE_SMOKE_TESTS. Não há campo novo no wire, RPC novo ou mudança na decisão de validade. A aplicação copia os bits antes de decodificar; falha do observer é contada e invalida a coleta.
+
+O observer retém até 2.097.152 eventos no servidor e 65.536 por cliente. O runner confere tamanho real do registro, memória total ≤512 MiB, sessão, drops e falhas de callback. A gravação ocorre durante o encerramento controlado, fora da simulação. O analisador lê os CSVs por streaming, mantém toda a coorte e distingue decisão observada de intervalo não localizado. Relação de cabeçalho de janela não é identidade de pacote físico.
+
+O teste das ferramentas agora tem 31 controles aprovados, incluindo observação sem captura, collector com perda e payload congelado alterado. O controle de perda da carga usa 99 aceitações válidas para 100 emissões: o perfil Qualification deve rejeitá-lo. Também há uma suíte Editor adicional com quatro casos para a desserialização de pastas opcionais do ParrelSync; os oito grupos de gameplay/SDK permanecem intactos.
+
+As verificações com processos e a avaliação do overhead da observação ainda estão em execução/preparação. Não foi atribuída causa às dez perdas históricas nem declarada uma correção de entrega.

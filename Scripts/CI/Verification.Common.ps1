@@ -119,13 +119,13 @@ function Assert-VerificationArtifact([string]$ProjectPath, [string]$Directory, [
     [bool]$Smoke, [string]$ExpectedDigest = '') {
     $manifest = Read-VerificationJson (Join-Path $Directory 'build-manifest.json') @(
         'status', 'kind', 'release', 'configuration', 'sourceDigest', 'smokeHooks', 'diagnosticHooks',
-        'schemaVersion', 'runId', 'files', 'unity', 'provenanceScope'
+        'schemaVersion', 'runId', 'sourceCommit', 'files', 'unity', 'provenanceScope'
     )
     if ($manifest.schemaVersion -ne 2 -or $manifest.status -ne 'completed' -or $manifest.kind -ne $Kind -or
         $manifest.smokeHooks -isnot [bool] -or $manifest.smokeHooks -ne $Smoke -or
         $manifest.diagnosticHooks -isnot [bool] -or $manifest.diagnosticHooks -ne $Smoke -or
         $manifest.sourceDigest -notmatch '^[0-9a-f]{64}$' -or $manifest.configuration -notmatch '^[0-9a-f]{64}$' -or
-        $manifest.runId -notmatch '^[0-9a-f]{32}$' -or
+        $manifest.runId -notmatch '^[0-9a-f]{32}$' -or $manifest.sourceCommit -notmatch '^[0-9a-f]{40}$' -or
         $manifest.provenanceScope -ne 'all-assets+scripts+project-settings+embedded-sdk-v4') {
         throw "Invalid/incomplete artifact manifest: $Directory"
     }

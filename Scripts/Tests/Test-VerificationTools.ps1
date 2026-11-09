@@ -178,12 +178,23 @@ foreach ($loadCase in @('valid load', 'one missing command', 'missing ingress jo
     [void][IO.Directory]::CreateDirectory($fixture)
     Get-ChildItem -LiteralPath $template -File | Copy-Item -Destination $fixture
     if ($loadCase -eq 'one missing command') {
-        $requestFile = Join-Path $fixture 'client1.requests.csv'
-        $request = Import-Csv -LiteralPath $requestFile
-        $extra = [pscustomobject]@{
-            actor = 3; life = 1; sequence = 2; tick = 120; ability = 'Bolt'; modifier = 'None'; emittedCounter = 100200
-        }
-        @($request, $extra) | Export-Csv -LiteralPath $requestFile -NoTypeInformation
+        $emissions = @(foreach ($sequence in 1..100) {
+            [pscustomobject]@{ actor = 3; life = 1; sequence = $sequence; tick = 100 + 20 * $sequence
+                ability = 'Bolt'; modifier = 'None'; emittedCounter = 100000 + 1000 * $sequence }
+        })
+        $emissions | Export-Csv -LiteralPath (Join-Path $fixture 'client1.requests.csv') -NoTypeInformation
+        $emissions | ForEach-Object {
+            [pscustomobject]@{ actor = $_.actor; life = $_.life; sequence = $_.sequence; requestTick = $_.tick
+                simulationTick = $_.tick + 1; ability = $_.ability; trigger = 'Press'; modifier = $_.modifier; counter = [long]$_.emittedCounter + 50 }
+        } | Export-Csv -LiteralPath (Join-Path $fixture 'server.ingress.csv') -NoTypeInformation
+        $emissions | Select-Object -First 99 | ForEach-Object {
+            [pscustomobject]@{ actor = $_.actor; life = $_.life; sequence = $_.sequence; activation = $_.sequence
+                requestTick = $_.tick; serverTick = $_.tick + 1; ability = $_.ability; modifier = $_.modifier; acceptedCounter = [long]$_.emittedCounter + 100 }
+        } | Export-Csv -LiteralPath (Join-Path $fixture 'server.acceptances.csv') -NoTypeInformation
+        $file = Join-Path $fixture 'server-final.json'
+        $value = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+        $value.ingress.commandsUnique = 100; $value.acceptanceAudit.records = 99; $value.clockCounter = 300000
+        Write-FixtureJson $file $value
     } elseif ($loadCase -eq 'missing ingress journal') {
         # Rename only this owned fixture file; do not touch a real run journal.
         Rename-Item -LiteralPath (Join-Path $fixture 'server.ingress.csv') -NewName 'missing-ingress.csv'
@@ -208,7 +219,7 @@ $inventory = @(foreach ($relative in $artifactFiles) {
 })
 [IO.File]::WriteAllText((Join-Path $repository 'ProjectSettings/ProjectVersion.txt'), 'm_EditorVersion: 6000.6.8f1')
 $artifactManifest = @{
-    schemaVersion = 2; status = 'completed'; kind = 'client'; release = '0.2.0.7'; configuration = $configuration
+    schemaVersion = 2; status = 'completed'; kind = 'client'; release = '0.2.0.7'; configuration = $configuration; sourceCommit = 'e' * 40
     sourceDigest = $digest; smokeHooks = $true; diagnosticHooks = $true; runId = 'c' * 32
     unity = '6000.6.8f1'; provenanceScope = 'all-assets+scripts+project-settings+embedded-sdk-v4'; files = $inventory
 }
@@ -232,6 +243,38 @@ Test-Case 'valid JUnit case' $true { Assert-VerificationJUnit $junitPath ([datet
 Test-Case 'JUnit hidden failure node' $false { Assert-VerificationJUnit $junitPath ([datetime]::MinValue) }
 [IO.File]::WriteAllText($junitPath, '<testsuite tests="2" failures="0"><testcase name="missing sibling" /></testsuite>')
 Test-Case 'JUnit missing case nodes' $false { Assert-VerificationJUnit $junitPath ([datetime]::MinValue) }
+
+$pipelineHeader = 'event,stage,decision,command,owner,actor,life,sequence,originalTick,outerTick,simulationTick,firstTick,tickCount,counter,ability,modifier,trigger,validAim,aimX,aimY,aimZ'
+foreach ($pipelineCase in @('valid pipeline', 'pipeline missing capture', 'pipeline collector drop', 'pipeline frozen payload changed')) {
+    $fixture = Join-Path $outputRoot ($pipelineCase.Replace(' ', '-'))
+    [void][IO.Directory]::CreateDirectory($fixture)
+    Copy-Item -LiteralPath (Join-Path $template 'client1.requests.csv') -Destination $fixture
+    foreach ($role in @('client1', 'server')) {
+        $rows = [Collections.Generic.List[string]]::new()
+        $rows.Add($pipelineHeader)
+        $stages = if ($role -eq 'server') { @(5, 6, 7, 8, 9) } else { @(0, 1, 2) }
+        $eventNumber = 0
+        foreach ($stage in $stages) {
+            if ($pipelineCase -eq 'pipeline missing capture' -and $stage -eq 0) { continue }
+            $eventNumber++
+            $aimX = if ($pipelineCase -eq 'pipeline frozen payload changed' -and $stage -eq 5) { 1 } else { 0 }
+            $decision = if ($stage -eq 6) { 2 } else { 1 }
+            $rows.Add("$eventNumber,$stage,$decision,1,1,3,1,1,100,100,101,100,1,100100,2,0,0,1,$aimX,0,0")
+        }
+        [IO.File]::WriteAllLines((Join-Path $fixture ($role + '.input-pipeline.csv')), $rows)
+        Write-FixtureJson (Join-Path $fixture ($role + '.input-pipeline.json')) @{
+            schemaVersion = 1; role = $role; frequency = $frequency
+            report = @{
+                enabled = $true; runId = (Split-Path $fixture -Leaf); records = $eventNumber; capacity = 100
+                dropped = if ($pipelineCase -eq 'pipeline collector drop') { 1 } else { 0 }
+                faults = 0; nativeCallbackFailures = 0; processId = $PID
+            }
+        }
+    }
+    Test-Case $pipelineCase ($pipelineCase -eq 'valid pipeline') {
+        & (Join-Path $projectRoot 'Scripts/CI/Analyze-InputPipeline.ps1') -ReportRoot $fixture
+    }
+}
 
 $failures = @($cases | Where-Object { -not $_.passed })
 $xml = [Xml.XmlWriter]::Create((Join-Path $outputRoot 'verification-tools.xml'), [Xml.XmlWriterSettings]@{ Indent = $true })

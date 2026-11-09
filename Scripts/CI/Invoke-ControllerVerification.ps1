@@ -13,6 +13,7 @@ $env:CAPSULE_BUILD_RUN_ID = $runId
 $passed = $false
 $failure = $null
 $suites = [Collections.Generic.List[object]]::new()
+$requiredSuites = @('motor','combat','training','shield','modifier','authority','input-timing','input-clock-sdk','tooling')
 $receiptPath = Join-Path $projectRoot ('TestResults/Verification/' + $runId + '.json')
 [void][IO.Directory]::CreateDirectory((Split-Path $receiptPath))
 Push-Location -LiteralPath $projectRoot
@@ -24,7 +25,7 @@ try {
         '-logFile', (Join-Path $projectRoot 'TestResults\batch-editor.log'))
     & $environment.editorPath @editorArguments | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Unity batch verification failed: $LASTEXITCODE" }
-    foreach($suite in @('motor','combat','training','shield','modifier','authority','input-timing','input-clock-sdk')){
+    foreach($suite in $requiredSuites){
         $xmlPath=Join-Path $projectRoot ("TestResults\$suite-checks.xml")
         if (-not (Test-Path -LiteralPath $xmlPath) -or (Get-Item -LiteralPath $xmlPath).LastWriteTimeUtc -lt $started) { throw "Missing/stale $suite regression report." }
         $suites.Add((Assert-VerificationJUnit $xmlPath $started))
@@ -45,6 +46,17 @@ try {
 }
 catch { $failure = $_.Exception.ToString(); throw }
 finally {
+    if ($suites.Count -eq 0) {
+        # A later build can fail after the Editor wrote passing regression XML.
+        # Preserve those fresh results while keeping the overall run failed.
+        foreach ($suite in $requiredSuites) {
+            $xmlPath = Join-Path $projectRoot ("TestResults/$suite-checks.xml")
+            if ((Test-Path -LiteralPath $xmlPath) -and (Get-Item -LiteralPath $xmlPath).LastWriteTimeUtc -ge $started) {
+                try { $suites.Add((Assert-VerificationJUnit $xmlPath $started)) }
+                catch { $suites.Add([pscustomobject]@{ suite = $suite; passed = $false; status = 'FAIL'; error = $_.Exception.Message }) }
+            } else { $suites.Add([pscustomobject]@{ suite = $suite; passed = $false; status = 'NOT RUN' }) }
+        }
+    }
     [ordered]@{
         runId = $runId; utc = [datetime]::UtcNow.ToString('O'); passed = $passed
         status = if ($passed) { 'PASS' } else { 'FAIL' }

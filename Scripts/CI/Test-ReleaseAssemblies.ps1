@@ -7,6 +7,7 @@ if($cecil.Count -ne 1){throw 'One installed Cecil package required'}
 [void][Reflection.Assembly]::LoadFrom($cecil[0])
 $rows=[Collections.Generic.List[object]]::new()
 $forbidden=@('InputTimingProbe','InputPipelineTrace','InputPipelineDiagnosticHooks','HardwareTimingFixture','CapsuleSmokeAgent','CombatSmokeScenario','ModifierSmokeScenario','AuthorityAttackScenario','AuthorityIngressAudit','AuthorityAcceptanceAudit','CombatLoadScenario','SmokeMonotonicClock','CombatDebugView','CombatTraceHub','CombatTracePacket','CombatTraceRecord','CombatPhaseProbe')
+$forbidden += @('InputPipelineDiagnostics', 'InputPipelineJournal')
 foreach($kind in @('client','server')){
  $directory=Join-Path $ProjectPath "Build\V$Release\release\$kind"
  $manifest = Assert-VerificationArtifact $ProjectPath $directory $kind $false $expectedDigest
@@ -27,7 +28,7 @@ foreach($kind in @('client','server')){
   foreach($type in $types){foreach($method in $type.Methods){if(-not $method.HasBody){continue};foreach($instruction in $method.Body.Instructions){if($null -eq $instruction.Operand){continue};if($instruction.Operand -is [Mono.Cecil.MethodReference]){foreach($name in $forbidden){if($instruction.Operand.DeclaringType.Name -eq $name){throw "Forbidden ordinary gameplay reference $name"}}}}}}
   $sdkFile=Join-Path $managed 'PurrNet.Prediction.dll';$sdk=[Mono.Cecil.AssemblyDefinition]::ReadAssembly($sdkFile)
   try{
-   if(@($sdk.MainModule.Types|Where-Object Name -eq 'InputPipelineDiagnosticHooks').Count){throw 'Native SDK observer present in ordinary build'}
+   if(@($sdk.MainModule.Types|Where-Object {$_.Name -in @('InputPipelineDiagnosticHooks', 'InputPipelineDiagnostics')}).Count){throw 'Native SDK observer present in ordinary build'}
    $world=@($sdk.MainModule.Types|Where-Object FullName -eq 'PurrNet.Prediction.PredictionManager')[0]
    foreach($name in @('RecoverSkippedInputClock','RememberInputClockFrame','ResetInputClock')){
     $method=@($world.Methods|Where-Object Name -eq $name)[0]

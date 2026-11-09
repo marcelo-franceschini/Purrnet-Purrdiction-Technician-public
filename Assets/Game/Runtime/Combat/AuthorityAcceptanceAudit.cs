@@ -25,6 +25,7 @@ namespace CapsuleGame.Combat
         public static void BeginServer(){_entries=new Entry[Capacity];_count=_dropped=0;}
         public static void Observe(uint actor,CombatState state,CombatCommand command,ulong tick)
         {
+            InputPipelineJournal.Command(9, actor, command, tick);
             if(_entries==null)return;
             if(_count>=_entries.Length){_dropped++;return;}
             _entries[_count++]=new Entry{actor=actor,life=state.life,sequence=command.sequence,activation=state.activations,requestTick=command.tick,serverTick=tick,acceptedCounter=SmokeMonotonicClock.Timestamp(),ability=command.ability,modifier=state.castModifier};

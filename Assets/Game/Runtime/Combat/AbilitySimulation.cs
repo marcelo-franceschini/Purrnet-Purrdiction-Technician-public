@@ -10,6 +10,7 @@ namespace CapsuleGame.Combat
             s.rejections++;s.lastFailure=reason;
 #if CAPSULE_SMOKE_TESTS
             AuthorityIngressAudit.Rejected(reason);
+            InputPipelineJournal.Rejected(reason, CombatWorld.Current && CombatWorld.Current.predictionManager ? CombatWorld.Current.predictionManager.localTickInContext : 0);
 #endif
         }
         public static void Cancel(ref CombatState s,ulong tick,bool recovery=true)
@@ -22,6 +23,9 @@ namespace CapsuleGame.Combat
         public static void Begin(ref CombatState s,CombatInput input,bool hasSample,ulong tick,Vector3 position,
             bool jump,bool dash,bool activeDash,double lagTick,uint actorId=0)
         {
+#if CAPSULE_SMOKE_TESTS
+            InputPipelineJournal.ClearCommand();
+#endif
             if(!s.initialized)s=CombatState.Initial();
             if(s.lifeStart==0)s.lifeStart=tick;
             s.pending=false;
@@ -63,6 +67,9 @@ namespace CapsuleGame.Combat
                 for(int i=0;i<input.count;i++)
                 {
                     var c=input.Get(i);
+#if CAPSULE_SMOKE_TESTS
+                    InputPipelineJournal.BeginCommand(actorId, c);
+#endif
                     bool modifierCommand=c.trigger==TriggerKind.SetModifier;
                     if((int)c.trigger>3||!CombatContract.KnownModifier(c.modifier)||
                         (modifierCommand?c.ability!=AbilityId.None:!CombatContract.Known(c.ability))){Reject(ref s,CombatFailure.Malformed);continue;}
@@ -96,6 +103,10 @@ namespace CapsuleGame.Combat
                 }
             }
             // A press/release captured in one input tick is shorter than minimum charge.
+#if CAPSULE_SMOKE_TESTS
+            InputPipelineJournal.ClearCommand();
+            if (selected) InputPipelineJournal.BeginCommand(actorId, command);
+#endif
             if(selected&&released&&command.ability==AbilityId.Charge)
             {selected=false;Reject(ref s,CombatFailure.Cancelled);}
             if(selected)
@@ -126,6 +137,9 @@ namespace CapsuleGame.Combat
                 }
             }
             if(s.phase==CastPhase.Charging&&hasSample&&!input.chargeHeld&&!released)Cancel(ref s,tick,false);
+#if CAPSULE_SMOKE_TESTS
+            InputPipelineJournal.ClearCommand();
+#endif
             if(s.phase==CastPhase.Channel)
             {
                 if(tick-s.startTick>=(ulong)CombatContract.Get(AbilityId.Channel).duration)Cancel(ref s,tick);
@@ -149,6 +163,9 @@ namespace CapsuleGame.Combat
         }
         static bool Start(ref CombatState s,CombatCommand c,ulong tick,Vector3 position,double lagTick,uint actorId)
         {
+#if CAPSULE_SMOKE_TESTS
+            InputPipelineJournal.BeginCommand(actorId, c);
+#endif
             if(CombatContract.Spell(c.ability)&&tick<s.silenceUntil){Reject(ref s,CombatFailure.Silenced);return false;}
             if(c.ability!=s.equipped){Reject(ref s,CombatFailure.NotEquipped);return false;}
             var spec=CombatContract.Get(c.ability);

@@ -39,6 +39,8 @@ namespace CapsuleGame.Combat
         static void Press(ref CapsuleMotor.MoveInput input,CombatState s,ulong tick,AbilityId ability,Vector3 point)
         {
             var c=Command(ability,s,tick,TriggerKind.Press);c.point=point;input.combat.Set(input.combat.count++,c);_attempted++;
+            InputPipelineJournal.Command(0, CapsuleMotor.Local.GetComponent<CombatActor>().ObjectId, c, tick,
+                owner: CapsuleMotor.Local.owner?.id.value ?? 0);
             if(_recorded<Requests.Length)Requests[_recorded++]=new Request{actor=CapsuleMotor.Local.GetComponent<CombatActor>().ObjectId,sequence=c.sequence,life=c.life,tick=c.tick,emittedCounter=SmokeMonotonicClock.Timestamp(),ability=c.ability,modifier=s.selectedModifier};else _overflow=true;
             InputTimingProbe.Captured(c,CapsuleMotor.Local.GetComponent<CombatActor>().ObjectId);
         }

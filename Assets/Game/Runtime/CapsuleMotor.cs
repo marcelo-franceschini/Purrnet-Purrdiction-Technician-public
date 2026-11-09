@@ -53,11 +53,21 @@ namespace CapsuleGame
         protected override MoveState GetInitialState() => new MoveState { spawn = transform.position, facing = Vector3.forward, combat=CombatState.Initial(true) };
         protected override MoveState Interpolate(MoveState from, MoveState to, float t) => to;
         protected override void UpdateInput(ref MoveInput input) => _input.Capture(currentState);
-        protected override void GetFinalInput(ref MoveInput input) => input = _input.Read(currentState);
+        protected override void GetFinalInput(ref MoveInput input)
+        {
+            input = _input.Read(currentState);
+#if CAPSULE_SMOKE_TESTS
+            InputPipelineJournal.Commands(1, _actor ? _actor.ObjectId : 0, input, predictionManager.localTick,
+                owner: owner?.id.value ?? 0);
+#endif
+        }
         protected override void SanitizeInput(ref MoveInput input)
         {
 #if CAPSULE_SMOKE_TESTS
             if(predictionManager&&predictionManager.isServer)AuthorityIngressAudit.Observe(_actor?_actor.ObjectId:0,input);
+            if (predictionManager && predictionManager.isServer)
+                InputPipelineJournal.Commands(8, _actor ? _actor.ObjectId : 0, input, predictionManager.localTickInContext,
+                    owner: owner?.id.value ?? 0, simulationTick: predictionManager.localTickInContext);
 #endif
             input=Validate(input);
         }

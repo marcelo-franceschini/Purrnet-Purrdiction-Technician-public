@@ -171,8 +171,23 @@ public static class ControllerBuild
             var previous = directory + ".previous-" + Guid.NewGuid().ToString("N");
             RequireBuildPath(previous);
             Directory.Move(directory, previous);
-            Directory.Move(staging, directory);
-            Write(state);
+            // Unity can retain a directory handle to the server output after
+            // BuildPlayer returns. Copy from the fresh staging tree instead of
+            // renaming that open directory; publish the manifest only after all
+            // destination files have been verified against the staged inventory.
+            Directory.CreateDirectory(directory);
+            foreach (var file in state.files)
+            {
+                var target = Path.Combine(directory, file.path);
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                File.Copy(Path.Combine(staging, file.path), target, false);
+                using var hash = SHA256.Create();
+                using var copied = File.OpenRead(target);
+                var digest = BitConverter.ToString(hash.ComputeHash(copied)).Replace("-", "").ToLowerInvariant();
+                if (copied.Length != file.bytes || digest != file.sha256)
+                    throw new InvalidOperationException("Published player file differs from staging: " + file.path);
+            }
+            WriteArtifactState(state, directory);
         }
         catch (Exception error)
         {
@@ -229,6 +244,7 @@ public static class ControllerBuild
         AuthorityChecks.Run();
         InputTimingChecks.Run();
         InputClockSdkChecks.Run();
+        ToolingChecks.Run();
     }
     public static void RunBatch()
     {
