@@ -17,12 +17,12 @@ public static class ControllerBuild
         // Unity can enable Connect during the first player build. The lab has
         // optional cloud startup disabled; persist that same setting before every
         // digest and after BuildPipeline so all artifact identities stay stable.
-        var settings=Type.GetType("UnityEngine.Connect.UnityConnectSettings, UnityEngine.UnityConnectModule",false)
+        var settings = Type.GetType("UnityEngine.Connect.UnityConnectSettings, UnityEngine.UnityConnectModule", false)
             ?? throw new InvalidOperationException("Unity Connect settings API unavailable.");
-        var enabled=settings.GetProperty("enabled",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic)
+        var enabled = settings.GetProperty("enabled", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("Unity Connect enabled property unavailable.");
-        enabled.SetValue(null,false);
-        PlayerSettings.bundleVersion=ControllerContract.Release;
+        enabled.SetValue(null, false);
+        PlayerSettings.bundleVersion = ControllerContract.Release;
         // SRP serializes a stripped runtime settings list while building a player.
         // Its OnBeforeSerialize clears that derived list outside a build. Persist
         // the Editor representation before hashing and after BuildPipeline returns;
@@ -36,36 +36,40 @@ public static class ControllerBuild
             EditorUtility.SetDirty(AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GUIDToAssetPath(guid)));
         AssetDatabase.SaveAssets();
     }
-    [Serializable] public sealed class BuildState
+    [Serializable]
+    public sealed class BuildState
     {
-        public string status, kind, artifact, release, configuration, sourceDigest, unity, utc, error,provenanceScope;
+        public string status, kind, artifact, release, configuration, sourceDigest, unity, utc, error, provenanceScope;
         public bool smokeHooks;
         public bool diagnosticHooks;
         public int schemaVersion = 2;
         public string runId, sourceCommit;
         public BuildFile[] files = Array.Empty<BuildFile>();
     }
-    [Serializable] public sealed class BuildFile
+    [Serializable]
+    public sealed class BuildFile
     {
         public string path, sha256;
         public long bytes;
     }
     static readonly string BuildRunId = Environment.GetEnvironmentVariable("CAPSULE_BUILD_RUN_ID") ?? Guid.NewGuid().ToString("N");
     public static string StatusFile => Path.GetFullPath("TestResults/build-status.json");
-    static string[] SourceFiles()=>Directory.GetFiles("Assets","*",SearchOption.AllDirectories)
-        .Concat(Directory.GetFiles("Scripts","*",SearchOption.AllDirectories))
-        .Concat(Directory.GetFiles("ProjectSettings","*",SearchOption.AllDirectories))
-        .Concat(new[]{"Packages/manifest.json","Packages/packages-lock.json"})
-        .Concat(Directory.GetFiles("Packages/dev.purrnet.purrdiction","*",SearchOption.AllDirectories))
-        .OrderBy(p=>p.Replace('\\','/'),StringComparer.Ordinal).ToArray();
-    static string[] SourceFileHashes()=>SourceFiles().Select(path=>{
-        using var hash=SHA256.Create();
-        return path.Replace('\\','/')+"\t"+BitConverter.ToString(hash.ComputeHash(File.ReadAllBytes(path))).Replace("-","").ToLowerInvariant();
+    static string[] SourceFiles() => Directory.GetFiles("Assets", "*", SearchOption.AllDirectories)
+        .Concat(Directory.GetFiles("Scripts", "*", SearchOption.AllDirectories))
+        .Concat(Directory.GetFiles("ProjectSettings", "*", SearchOption.AllDirectories))
+        .Concat(new[] { "Packages/manifest.json", "Packages/packages-lock.json" })
+        .Concat(Directory.GetFiles("Packages/dev.purrnet.purrdiction", "*", SearchOption.AllDirectories))
+        .OrderBy(p => p.Replace('\\', '/'), StringComparer.Ordinal).ToArray();
+    static string[] SourceFileHashes() => SourceFiles().Select(path =>
+    {
+        using var hash = SHA256.Create();
+        return path.Replace('\\', '/') + "\t" + BitConverter.ToString(hash.ComputeHash(File.ReadAllBytes(path))).Replace("-", "").ToLowerInvariant();
     }).ToArray();
 
     static void Preflight(string kind)
     {
-        if (kind != "client" && kind != "server") throw new ArgumentException("Build kind must be client or server.");
+        if (kind != "client" && kind != "server")
+            throw new ArgumentException("Build kind must be client or server.");
         if (EditorApplication.isPlaying || SceneManager.GetActiveScene().isDirty || UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage() != null)
             throw new InvalidOperationException("Stop play, close prefab editing, and save the lab before building.");
         ControllerContractValidator.ValidateLab();
@@ -85,7 +89,16 @@ public static class ControllerBuild
         var paths = SourceFiles();
         using var bytes = new MemoryStream();
         using (var writer = new BinaryWriter(bytes, System.Text.Encoding.UTF8, true))
-        {writer.Write("all-assets+scripts+project-settings+embedded-sdk-v4");foreach (var path in paths) { writer.Write(path.Replace('\\', '/')); var content = File.ReadAllBytes(path); writer.Write(content.Length); writer.Write(content); }}
+        {
+            writer.Write("all-assets+scripts+project-settings+embedded-sdk-v4");
+            foreach (var path in paths)
+            {
+                writer.Write(path.Replace('\\', '/'));
+                var content = File.ReadAllBytes(path);
+                writer.Write(content.Length);
+                writer.Write(content);
+            }
+        }
         return BitConverter.ToString(sha.ComputeHash(bytes.ToArray())).Replace("-", "").ToLowerInvariant();
     }
     public static string Build(string kind, bool smoke)
@@ -98,9 +111,20 @@ public static class ControllerBuild
         NormalizeBuildSettings();
         var directory = Path.GetFullPath($"Build/V{ControllerContract.Release}/{(smoke ? "smoke" : "release")}/{kind}");
         Directory.CreateDirectory(directory);
-        var state = new BuildState { status = "building", kind = kind, release = ControllerContract.Release,
-            configuration = ControllerContract.Fingerprint, sourceDigest = SourceDigest(), unity = Application.unityVersion,
-            utc = DateTime.UtcNow.ToString("O"), smokeHooks = smoke, diagnosticHooks=smoke,provenanceScope="all-assets+scripts+project-settings+embedded-sdk-v4", artifact = Path.Combine(directory, "CapsuleLab.exe") };
+        var state = new BuildState
+        {
+            status = "building",
+            kind = kind,
+            release = ControllerContract.Release,
+            configuration = ControllerContract.Fingerprint,
+            sourceDigest = SourceDigest(),
+            unity = Application.unityVersion,
+            utc = DateTime.UtcNow.ToString("O"),
+            smokeHooks = smoke,
+            diagnosticHooks = smoke,
+            provenanceScope = "all-assets+scripts+project-settings+embedded-sdk-v4",
+            artifact = Path.Combine(directory, "CapsuleLab.exe")
+        };
         state.runId = BuildRunId;
         state.sourceCommit = SourceCommit();
         // Invalidate an older successful artifact before invoking any build work.
@@ -108,23 +132,35 @@ public static class ControllerBuild
         var staging = Path.GetFullPath($"Build/V{ControllerContract.Release}/.staging/{Guid.NewGuid():N}/{kind}");
         RequireBuildPath(staging);
         Directory.CreateDirectory(staging);
-        var sourceFilesBefore=SourceFileHashes();
+        var sourceFilesBefore = SourceFileHashes();
         var originalSubtarget = EditorUserBuildSettings.standaloneBuildSubtarget;
         BuildReport report;
         try
         {
-            report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ControllerSceneBuilder.ScenePath },
+            report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ControllerSceneBuilder.ScenePath },
                 target = BuildTarget.StandaloneWindows64,
                 subtarget = (int)(kind == "server" ? StandaloneBuildSubtarget.Server : StandaloneBuildSubtarget.Player),
-                locationPathName = Path.Combine(staging, "CapsuleLab.exe"), options = smoke ? BuildOptions.Development : BuildOptions.None,
-                extraScriptingDefines = smoke ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>() });
+                locationPathName = Path.Combine(staging, "CapsuleLab.exe"),
+                options = smoke ? BuildOptions.Development : BuildOptions.None,
+                extraScriptingDefines = smoke ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>()
+            });
         }
         catch (Exception e)
-        { state.status = "failed"; state.error = e.ToString(); WriteArtifactState(state, directory); throw; }
+        {
+            state.status = "failed";
+            state.error = e.ToString();
+            WriteArtifactState(state, directory);
+            throw;
+        }
         finally
         {
             EditorUserBuildSettings.standaloneBuildSubtarget = originalSubtarget;
-            try { NormalizeBuildSettings(); }
+            try
+            {
+                NormalizeBuildSettings();
+            }
             catch (Exception error)
             {
                 state.status = "failed";
@@ -133,16 +169,18 @@ public static class ControllerBuild
                 throw;
             }
         }
-        if(SourceDigest()!=state.sourceDigest)
+        if (SourceDigest() != state.sourceDigest)
         {
-            var sourceFilesAfter=SourceFileHashes();
-            File.WriteAllLines("TestResults/source-before-build.tsv",sourceFilesBefore);
-            File.WriteAllLines("TestResults/source-after-build.tsv",sourceFilesAfter);
-            var changed=sourceFilesBefore.Except(sourceFilesAfter).Select(p=>"BEFORE "+p)
-                .Concat(sourceFilesAfter.Except(sourceFilesBefore).Select(p=>"AFTER "+p)).ToArray();
-            File.WriteAllLines("TestResults/source-build-drift.txt",changed);
-            state.status="failed";state.error="Build changed qualified source/settings: "+string.Join("; ",changed)+"; rebuild from a stable workspace.";
-            WriteArtifactState(state, directory);throw new InvalidOperationException(state.error);
+            var sourceFilesAfter = SourceFileHashes();
+            File.WriteAllLines("TestResults/source-before-build.tsv", sourceFilesBefore);
+            File.WriteAllLines("TestResults/source-after-build.tsv", sourceFilesAfter);
+            var changed = sourceFilesBefore.Except(sourceFilesAfter).Select(p => "BEFORE " + p)
+                .Concat(sourceFilesAfter.Except(sourceFilesBefore).Select(p => "AFTER " + p)).ToArray();
+            File.WriteAllLines("TestResults/source-build-drift.txt", changed);
+            state.status = "failed";
+            state.error = "Build changed qualified source/settings: " + string.Join("; ", changed) + "; rebuild from a stable workspace.";
+            WriteArtifactState(state, directory);
+            throw new InvalidOperationException(state.error);
         }
         state.status = report.summary.result == BuildResult.Succeeded ? "completed" : "failed";
         state.error = report.summary.result == BuildResult.Succeeded ? null : $"{report.summary.result}: {report.summary.totalErrors} errors";
@@ -211,19 +249,27 @@ public static class ControllerBuild
         var target = Path.Combine(directory, "build-manifest.json");
         var temporary = target + ".tmp";
         File.WriteAllText(temporary, JsonUtility.ToJson(state, true));
-        if (File.Exists(target)) File.Replace(temporary, target, null);
-        else File.Move(temporary, target);
+        if (File.Exists(target))
+            File.Replace(temporary, target, null);
+        else
+            File.Move(temporary, target);
     }
     static string SourceCommit()
     {
         using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
         {
-            FileName = "git", Arguments = "rev-parse HEAD", WorkingDirectory = Path.GetFullPath("."),
-            RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true
+            FileName = "git",
+            Arguments = "rev-parse HEAD",
+            WorkingDirectory = Path.GetFullPath("."),
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
         });
         var revision = process.StandardOutput.ReadToEnd().Trim();
         process.WaitForExit();
-        if (process.ExitCode != 0 || revision.Length != 40) throw new InvalidOperationException("Git source revision unavailable.");
+        if (process.ExitCode != 0 || revision.Length != 40)
+            throw new InvalidOperationException("Git source revision unavailable.");
         return revision;
     }
     static void Write(BuildState state)
@@ -233,7 +279,8 @@ public static class ControllerBuild
     }
     public static void RunChecksBatch()
     {
-        if (!Application.isBatchMode) throw new InvalidOperationException("Use a separate batch workspace.");
+        if (!Application.isBatchMode)
+            throw new InvalidOperationException("Use a separate batch workspace.");
         NormalizeBuildSettings();
         EditorSceneManager.OpenScene(ControllerSceneBuilder.ScenePath);
         CapsuleMotorChecks.Run();

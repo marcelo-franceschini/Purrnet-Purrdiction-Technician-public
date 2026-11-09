@@ -27,12 +27,14 @@ public static class ToolingChecks
             {
                 xml.WriteStartElement("testcase");
                 xml.WriteAttributeString("name", item.name);
-                if (!item.pass) xml.WriteElementString("failure", item.name);
+                if (!item.pass)
+                    xml.WriteElementString("failure", item.name);
                 xml.WriteEndElement();
             }
             xml.WriteEndElement();
         }
-        if (cases.Any(item => !item.pass)) throw new InvalidOperationException("Editor tooling regression failed.");
+        if (cases.Any(item => !item.pass))
+            throw new InvalidOperationException("Editor tooling regression failed.");
         return $"{cases.Count} Editor tooling checks passed";
     }
 }
