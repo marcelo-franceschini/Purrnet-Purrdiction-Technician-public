@@ -10,6 +10,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-Controll
 
 An alternate installation can be selected using `-EditorPath '<path to Unity.exe>'`. The script validates the repository/environment, runs the eight Editor gates, builds four variants, inspects ordinary release assemblies, and runs movement/admission and combat smoke scenarios using separate server/client processes. Exceptions and nonzero Editor exits fail the gate.
 
+Use `-Full` to include the independent authority scenarios, impaired combat, modifier matrices at baseline and 80/20/2 impairment, and the controlled timing matrix. The default remains the shorter regression/build/smoke scope. Both scopes produce a receipt under `TestResults/Verification`; neither qualifies capacity, ordinary-release interaction or another physical PC.
+
+The script also runs the positive/negative verifier controls. Run these alone using `Scripts/Tests/Test-VerificationTools.ps1`. They reject inconsistent timing journals, malformed metadata, altered player files and incomplete JUnit evidence.
+
 For regression checks without player builds:
 
 ```powershell
@@ -19,6 +23,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-Controll
 The suites are `motor`, `combat`, `training`, `shield`, `modifier`, `authority`, `input-timing` and `input-clock-sdk`. They are existing custom gates with JUnit XML, not claims that Unity Test Runner automatically discovers every case. Their declared V0.2.0.7 total is 1,766 assertions; executed results for this migration are recorded in [Migration](Migration.md).
 
 Builds are written under `Build/V0.2.0.7/{smoke,release}/{client,server}`. Each directory contains `CapsuleLab.exe` and `build-manifest.json`. Reports are under `TestResults`; these outputs are ignored. Source changes invalidate the recorded digest, so rebuild matching endpoints after editing source or settings.
+
+New manifests use schema 2, with a shared build runId and a SHA-256 inventory of every player file. Generation uses staging and invalidates an earlier manifest before building. Standalone runners reject earlier manifest schemas, modified files, incompatible variants, and source drift. Previous outputs remain under quarantined `.previous-*` directories; they are not selected by the runners.
 
 ## Additional multiplayer scenarios
 
@@ -31,6 +37,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-InputTim
 ```
 
 The load runner is maintained for deliberate capacity work; its default 30-client/600-second profile is expensive. Do not interpret its mere presence as a passing result. Long, mixed, impaired and thirty-client lossless qualification remains subject to the limitations in [V0.2.0.7 validation](Input-Fix-ValidationV0.2.0.7.md).
+
+Load defaults to `-Profile Qualification`, requiring all legal emitted commands to be accounted for by valid acceptances. `-Profile Diagnostic` retains the historical 99% threshold and is explicitly labelled diagnostic. Recovery experiments may intentionally expire commands and do not qualify lossless delivery. Missing performance/journal evidence prevents PASS. The candidate profiles and resource budgets are committed in `Scripts/CI/qualification-profile.json`; see [implementation progress](ReadinessImplementation.md).
 
 ## CI
 

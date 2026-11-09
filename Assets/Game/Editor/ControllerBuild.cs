@@ -41,7 +41,16 @@ public static class ControllerBuild
         public string status, kind, artifact, release, configuration, sourceDigest, unity, utc, error,provenanceScope;
         public bool smokeHooks;
         public bool diagnosticHooks;
+        public int schemaVersion = 2;
+        public string runId, sourceCommit;
+        public BuildFile[] files = Array.Empty<BuildFile>();
     }
+    [Serializable] public sealed class BuildFile
+    {
+        public string path, sha256;
+        public long bytes;
+    }
+    static readonly string BuildRunId = Environment.GetEnvironmentVariable("CAPSULE_BUILD_RUN_ID") ?? Guid.NewGuid().ToString("N");
     public static string StatusFile => Path.GetFullPath("TestResults/build-status.json");
     static string[] SourceFiles()=>Directory.GetFiles("Assets","*",SearchOption.AllDirectories)
         .Concat(Directory.GetFiles("Scripts","*",SearchOption.AllDirectories))
@@ -92,7 +101,13 @@ public static class ControllerBuild
         var state = new BuildState { status = "building", kind = kind, release = ControllerContract.Release,
             configuration = ControllerContract.Fingerprint, sourceDigest = SourceDigest(), unity = Application.unityVersion,
             utc = DateTime.UtcNow.ToString("O"), smokeHooks = smoke, diagnosticHooks=smoke,provenanceScope="all-assets+scripts+project-settings+embedded-sdk-v4", artifact = Path.Combine(directory, "CapsuleLab.exe") };
-        Write(state);
+        state.runId = BuildRunId;
+        state.sourceCommit = SourceCommit();
+        // Invalidate an older successful artifact before invoking any build work.
+        WriteArtifactState(state, directory);
+        var staging = Path.GetFullPath($"Build/V{ControllerContract.Release}/.staging/{Guid.NewGuid():N}/{kind}");
+        RequireBuildPath(staging);
+        Directory.CreateDirectory(staging);
         var sourceFilesBefore=SourceFileHashes();
         var originalSubtarget = EditorUserBuildSettings.standaloneBuildSubtarget;
         BuildReport report;
@@ -101,15 +116,22 @@ public static class ControllerBuild
             report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ControllerSceneBuilder.ScenePath },
                 target = BuildTarget.StandaloneWindows64,
                 subtarget = (int)(kind == "server" ? StandaloneBuildSubtarget.Server : StandaloneBuildSubtarget.Player),
-                locationPathName = state.artifact, options = smoke ? BuildOptions.Development : BuildOptions.None,
+                locationPathName = Path.Combine(staging, "CapsuleLab.exe"), options = smoke ? BuildOptions.Development : BuildOptions.None,
                 extraScriptingDefines = smoke ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>() });
         }
         catch (Exception e)
-        { state.status = "failed"; state.error = e.ToString(); Write(state); throw; }
+        { state.status = "failed"; state.error = e.ToString(); WriteArtifactState(state, directory); throw; }
         finally
         {
             EditorUserBuildSettings.standaloneBuildSubtarget = originalSubtarget;
-            NormalizeBuildSettings();
+            try { NormalizeBuildSettings(); }
+            catch (Exception error)
+            {
+                state.status = "failed";
+                state.error = error.ToString();
+                WriteArtifactState(state, directory);
+                throw;
+            }
         }
         if(SourceDigest()!=state.sourceDigest)
         {
@@ -120,14 +142,74 @@ public static class ControllerBuild
                 .Concat(sourceFilesAfter.Except(sourceFilesBefore).Select(p=>"AFTER "+p)).ToArray();
             File.WriteAllLines("TestResults/source-build-drift.txt",changed);
             state.status="failed";state.error="Build changed qualified source/settings: "+string.Join("; ",changed)+"; rebuild from a stable workspace.";
-            Write(state);throw new InvalidOperationException(state.error);
+            WriteArtifactState(state, directory);throw new InvalidOperationException(state.error);
         }
         state.status = report.summary.result == BuildResult.Succeeded ? "completed" : "failed";
         state.error = report.summary.result == BuildResult.Succeeded ? null : $"{report.summary.result}: {report.summary.totalErrors} errors";
-        Write(state);
-        File.WriteAllText(Path.Combine(directory, "build-manifest.json"), JsonUtility.ToJson(state, true));
-        if (state.status != "completed") throw new InvalidOperationException(state.error);
+        if (state.status != "completed")
+        {
+            WriteArtifactState(state, directory);
+            throw new InvalidOperationException(state.error);
+        }
+        try
+        {
+            state.files = Directory.GetFiles(staging, "*", SearchOption.AllDirectories)
+                .OrderBy(path => path, StringComparer.Ordinal)
+                .Select(path =>
+                {
+                    using var hash = SHA256.Create();
+                    using var stream = File.OpenRead(path);
+                    return new BuildFile
+                    {
+                        path = path.Substring(staging.Length + 1).Replace('\\', '/'),
+                        bytes = stream.Length,
+                        sha256 = BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").ToLowerInvariant()
+                    };
+                }).ToArray();
+            WriteArtifactState(state, staging);
+            RequireBuildPath(directory);
+            var previous = directory + ".previous-" + Guid.NewGuid().ToString("N");
+            RequireBuildPath(previous);
+            Directory.Move(directory, previous);
+            Directory.Move(staging, directory);
+            Write(state);
+        }
+        catch (Exception error)
+        {
+            state.status = "failed";
+            state.error = error.ToString();
+            Directory.CreateDirectory(directory);
+            WriteArtifactState(state, directory);
+            throw;
+        }
         return state.artifact;
+    }
+    static void RequireBuildPath(string path)
+    {
+        var root = Path.GetFullPath("Build") + Path.DirectorySeparatorChar;
+        if (!Path.GetFullPath(path).StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Build publication must stay inside the project Build directory.");
+    }
+    static void WriteArtifactState(BuildState state, string directory)
+    {
+        Write(state);
+        var target = Path.Combine(directory, "build-manifest.json");
+        var temporary = target + ".tmp";
+        File.WriteAllText(temporary, JsonUtility.ToJson(state, true));
+        if (File.Exists(target)) File.Replace(temporary, target, null);
+        else File.Move(temporary, target);
+    }
+    static string SourceCommit()
+    {
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "git", Arguments = "rev-parse HEAD", WorkingDirectory = Path.GetFullPath("."),
+            RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true
+        });
+        var revision = process.StandardOutput.ReadToEnd().Trim();
+        process.WaitForExit();
+        if (process.ExitCode != 0 || revision.Length != 40) throw new InvalidOperationException("Git source revision unavailable.");
+        return revision;
     }
     static void Write(BuildState state)
     {

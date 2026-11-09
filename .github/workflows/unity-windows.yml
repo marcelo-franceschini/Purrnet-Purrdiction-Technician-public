@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Build, inspect and run independent peers
         shell: powershell
-        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-ControllerVerification.ps1 -ProjectPath $env:GITHUB_WORKSPACE
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-ControllerVerification.ps1 -ProjectPath $env:GITHUB_WORKSPACE -Full
       - name: Verify the checkout stayed clean
         shell: powershell
         run: |
@@ -36,5 +36,9 @@ jobs:
             TestResults/Release/
             TestResults/Standalone/
             TestResults/CombatStandalone/
+            TestResults/AuthorityStandalone/
+            TestResults/InputFix/
+            TestResults/Verification/
+            TestResults/VerificationTools/
             !TestResults/**/*.log
           retention-days: 30

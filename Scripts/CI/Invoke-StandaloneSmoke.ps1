@@ -1,8 +1,10 @@
-param([string]$ProjectPath = (Join-Path $PSScriptRoot '..\..'), [int]$TimeoutSeconds = 75, [int]$Port = 0, [string]$Release='')
+param([string]$ProjectPath = (Join-Path $PSScriptRoot '..\..'), [int]$TimeoutSeconds = 75, [int]$Port = 0, [string]$Release='0.2.0.7')
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Verification.Common.ps1')
 $projectRoot = (Resolve-Path -LiteralPath $ProjectPath).Path
 if(-not $Release){$versionFolder=Get-ChildItem -LiteralPath (Join-Path $projectRoot 'Build') -Directory -Filter 'V*' | Where-Object {$_.Name -match '^V\d+\.\d+\.\d+(\.\d+)?$'} | Sort-Object {[version]$_.Name.Substring(1)} -Descending | Select-Object -First 1; if(-not $versionFolder){throw 'No versioned builds found.'}; $Release=$versionFolder.Name.Substring(1)}
 $buildRoot = Join-Path $projectRoot ("Build\V$Release\smoke")
+Assert-VerificationPeers $projectRoot $buildRoot
 $clientPath = Join-Path $buildRoot 'client\CapsuleLab.exe'
 $serverPath = Join-Path $buildRoot 'server\CapsuleLab.exe'
 foreach ($artifact in @($clientPath,$serverPath)) { if (-not (Test-Path -LiteralPath $artifact)) { throw "Missing build: $artifact" } }
@@ -14,6 +16,7 @@ if (-not $clientManifest.smokeHooks -or -not $serverManifest.smokeHooks -or
 $reportRoot = Join-Path $projectRoot ('TestResults\Standalone\' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $reportRoot -Force | Out-Null
 $started = [Collections.Generic.List[Diagnostics.Process]]::new()
+$expectedExits = [Collections.Generic.HashSet[int]]::new()
 $checks = [Collections.Generic.List[string]]::new()
 if ($Port -eq 0) {
     $reservation=[Net.Sockets.UdpClient]::new([Net.IPEndPoint]::new([Net.IPAddress]::Loopback,0))
@@ -25,6 +28,7 @@ function Start-Peer([string]$path,[string]$role) {
     $peerArgs = @('-batchmode','-nographics','-capsuleSmoke',$role,'-capsulePort',$Port,'-capsuleReports',(Quote-Argument $reportRoot),'-logFile',(Quote-Argument (Join-Path $reportRoot ($role + '.log'))))
     $peer = Start-Process -FilePath $path -ArgumentList $peerArgs -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru
     $started.Add($peer)
+    if ($role -like 'reject-*') { [void]$expectedExits.Add($peer.Id) }
     return $peer
 }
 function Read-Sample([string]$role) {
@@ -35,7 +39,11 @@ function Read-Sample([string]$role) {
 function Wait-Until([scriptblock]$condition,[string]$description,[int]$seconds=$TimeoutSeconds) {
     $deadline = [DateTime]::UtcNow.AddSeconds($seconds)
     while ([DateTime]::UtcNow -lt $deadline) {
-        foreach ($process in $started) { if ($process.HasExited -and $process.ExitCode -ne 0) { throw "Peer $($process.Id) exited $($process.ExitCode): $description" } }
+        foreach ($process in $started) {
+            if ($process.HasExited -and ($process.ExitCode -ne 0 -or -not $expectedExits.Contains($process.Id))) {
+                throw "Unexpected peer exit $($process.Id), code $($process.ExitCode): $description"
+            }
+        }
         $errors = @(Get-ChildItem -LiteralPath $reportRoot -Filter '*.error.txt')
         if ($errors.Count) { throw ('Player runtime error: ' + $errors[0].FullName) }
         if (& $condition) { return }
@@ -78,6 +86,7 @@ try {
         if ((Read-Sample 'server').players -ne 2) { throw 'Denied client changed admitted player count.' }
         Remove-Item -LiteralPath (Join-Path $reportRoot 'expected-denial.txt')
     }
+    [void]$expectedExits.Add($client2.Id)
     New-Item -ItemType File -Path (Join-Path $reportRoot 'client2.quit') -Force | Out-Null
     Wait-Until { $s=Read-Sample 'server';$s.players -eq 1 -and @($s.pawns).Count -eq 1 } 'disconnected pawn removed'
     $client3=Start-Peer $clientPath 'client3'
@@ -88,6 +97,11 @@ catch { $failure=$_.Exception.ToString() }
 finally {
     foreach ($role in @('client1','client2','client3','server')) { New-Item -ItemType File -Path (Join-Path $reportRoot ($role+'.quit')) -Force | Out-Null }
     foreach ($process in $started) { if (-not $process.HasExited) { if (-not $process.WaitForExit(3000)) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue } } }
+    foreach ($process in $started) {
+        if ($process.HasExited -and $process.ExitCode -ne 0 -and -not $failure) { $failure = "Peer $($process.Id) failed during shutdown: $($process.ExitCode)" }
+    }
+    $lateError = Get-VerificationRuntimeError $reportRoot
+    if ($lateError -and -not $failure) { $failure = $lateError }
     $report=[ordered]@{ release=$clientManifest.release; utc=[DateTime]::UtcNow.ToString('O'); port=$Port; passed=($null -eq $failure); sourceDigest=$clientManifest.sourceDigest; configuration=$clientManifest.configuration; checks=@($checks); failure=$failure; artifacts=$reportRoot }
     $report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $reportRoot 'result.json') -Encoding UTF8
 }

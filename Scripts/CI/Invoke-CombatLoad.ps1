@@ -1,14 +1,16 @@
-param([Parameter(Mandatory=$true)][string]$ProjectPath,[string]$Release='0.2.0.7',[ValidateRange(2,30)][int]$Clients=30,[ValidateRange(30,1800)][int]$Seconds=600,[int]$Latency=0,[int]$Jitter=0,[int]$Loss=0,[ValidateSet('mixed','burst')][string]$Mode='mixed',[int]$ClientFps=30,[ValidateRange(1,10)][int]$SampleSeconds=2,[ValidateRange(1,60)][int]$RampSeconds=30,[switch]$Recovery,[switch]$SkipFullAdmission)
+param([Parameter(Mandatory=$true)][string]$ProjectPath,[string]$Release='0.2.0.7',[ValidateRange(2,30)][int]$Clients=30,[ValidateRange(30,7200)][int]$Seconds=600,[int]$Latency=0,[int]$Jitter=0,[int]$Loss=0,[ValidateSet('mixed','burst')][string]$Mode='mixed',[int]$ClientFps=30,[ValidateRange(1,10)][int]$SampleSeconds=2,[ValidateRange(1,60)][int]$RampSeconds=30,[switch]$Recovery,[switch]$SkipFullAdmission,[ValidateSet('Qualification','Diagnostic')][string]$Profile='Qualification')
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Verification.Common.ps1')
 $projectRoot=(Resolve-Path -LiteralPath $ProjectPath).Path
 $buildRoot=Join-Path $projectRoot "Build\V$Release\smoke"
+Assert-VerificationPeers $projectRoot $buildRoot
 $manifest=Get-Content -LiteralPath (Join-Path $buildRoot 'client\build-manifest.json') -Raw|ConvertFrom-Json
 $serverManifest=Get-Content -LiteralPath (Join-Path $buildRoot 'server\build-manifest.json') -Raw|ConvertFrom-Json
 if(-not $manifest.smokeHooks -or -not $serverManifest.smokeHooks -or $manifest.sourceDigest -ne $serverManifest.sourceDigest -or $manifest.configuration -ne $serverManifest.configuration){throw 'Matching smoke artifacts required'}
 $reportRoot=Join-Path $projectRoot ('TestResults\CombatLoad\'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $reportRoot -Force|Out-Null
 $reservation=[Net.Sockets.UdpClient]::new([Net.IPEndPoint]::new([Net.IPAddress]::Loopback,0));try{$port=([Net.IPEndPoint]$reservation.Client.LocalEndPoint).Port}finally{$reservation.Dispose()}
-Add-Type @'
+if (-not ('LoadMachineMemory' -as [type])) { Add-Type @'
 using System;
 using System.Runtime.InteropServices;
 public static class LoadMachineMemory {
@@ -17,6 +19,7 @@ public static class LoadMachineMemory {
  public static Status Read(){var status=new Status();if(!GlobalMemoryStatusEx(status))throw new InvalidOperationException("GlobalMemoryStatusEx failed");return status;}
 }
 '@
+}
 $hardware=[LoadMachineMemory]::Read();[ordered]@{utc=[datetime]::UtcNow.ToString('O');logicalProcessors=[Environment]::ProcessorCount;physicalBytes=$hardware.totalPhys;availableBytes=$hardware.availablePhys;platform=[Environment]::OSVersion.VersionString;clientFrameRate=$ClientFps;sampleSeconds=$SampleSeconds;jobWorkersPerProcess=1;concurrency='One dedicated server and separate full headless Unity client processes on the same PC; profiles run sequentially'}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $reportRoot 'machine.json') -Encoding UTF8
 $peers=@{};$previous=@{};$hist=[Collections.Generic.List[object]]::new();$events=[Collections.Generic.List[object]]::new();$failure=$null;$metrics=$null;$sampleIndex=0;$expectedPlayers=0
 $csv=[IO.StreamWriter]::new((Join-Path $reportRoot 'timeseries.csv'));$json=[IO.StreamWriter]::new((Join-Path $reportRoot 'timeseries.ndjson'))
@@ -47,7 +50,8 @@ function Wait-Population{
 }
 function Stop-Peer([string]$role){
     $peer=$peers[$role];if(-not $peer){return};New-Item -ItemType File -Path (Join-Path $reportRoot ($role+'.quit')) -Force|Out-Null
-    if(-not $peer.process.HasExited -and -not $peer.process.WaitForExit(8000)){Stop-Process -Id $peer.process.Id -Force -ErrorAction SilentlyContinue}
+    $cleanupFailure = Stop-VerificationPeer $peer.process (Join-Path $reportRoot ($role + '.quit'))
+    if ($cleanupFailure) { throw $cleanupFailure }
     Event 'process-stop' @{role=$role;code=$peer.process.ExitCode};$peers.Remove($role)
 }
 function Distance($a,$b){return [math]::Sqrt([math]::Pow($a.x-$b.x,2)+[math]::Pow($a.y-$b.y,2)+[math]::Pow($a.z-$b.z,2))}
@@ -112,7 +116,12 @@ try{
         $client=Read-Sample "client$i";$pawn=@($client.pawns|Where-Object mine)[0];$actor=@($server.combat.actors|Where-Object owner -eq $pawn.owner)[0];$authority=@($server.pawns|Where-Object owner -eq $pawn.owner)[0]
         if(-not $pawn -or -not $actor -or -not $authority -or $actor.casts -lt 2 -or $client.load.attempted -lt $actor.casts -or $client.load.requestOverflow -or (Distance $pawn.position $authority.position) -gt .08){throw "client$i did not contribute legal combat or settle"}
         if($Mode -eq 'mixed' -and -not $Recovery -and $Seconds -ge 120){foreach($skill in @('strike','bolt','ray','ground','channel','charge')){if($actor.accepted.$skill -lt 1){throw "client$i never used $skill"}};if($actor.dealt -lt 1){throw "client$i never dealt actual damage"}}
-        $rate=$actor.casts/[double]$client.load.attempted;if(-not $Recovery -and $rate -lt .99){throw "client$i legal request acceptance below99%: $rate"}
+        $client | ConvertTo-Json -Depth 16 | Set-Content -LiteralPath (Join-Path $reportRoot ("client$i-final.json")) -Encoding UTF8
+        $rate=$actor.casts/[double]$client.load.attempted
+        if (-not $Recovery -and $Profile -eq 'Qualification' -and $actor.casts -ne $client.load.attempted) {
+            throw "client$i has missing legal actions; qualification requires lossless delivery."
+        }
+        if (-not $Recovery -and $Profile -eq 'Diagnostic' -and $rate -lt .99) { throw "client$i diagnostic acceptance below 99%: $rate" }
         $samples=@($hist|Where-Object{$_.role -eq "client$i" -and $_.phase -in @('steady','recovery-after','outage-recovery','outage','recovery-before')});$rtt=@($samples.rttEstimateMs|Where-Object{$_ -gt 0})
         $perClient.Add([pscustomobject]@{role="client$i";owner=$pawn.owner;attempted=$client.load.attempted;accepted=$actor.casts;acceptanceRate=$rate;rejected=$actor.rejections;damage=$actor.dealt;hits=$actor.hits;acceptedBySkill=$actor.accepted;rttP50=Percentile $rtt .5;rttP95=Percentile $rtt .95;rttP99=Percentile $rtt .99;rttMax=($rtt|Measure-Object -Maximum).Maximum;finalPoseError=Distance $pawn.position $authority.position;starvationJumps=$client.starvationJumps;leadPauses=$client.leadPauses;rollbackBatches=$client.rollbackBatches})
     }
@@ -134,14 +143,30 @@ try{
 }
 catch{$failure=$_.Exception.ToString();Event 'failure' $failure}
 finally{
-    foreach($role in @($peers.Keys|Where-Object{$_ -ne 'server'})){Stop-Peer $role};Stop-Peer 'server'
+    foreach ($role in @($peers.Keys | Where-Object { $_ -ne 'server' }) + @('server')) {
+        try { Stop-Peer $role } catch {
+            if (-not $failure) { $failure = $_.Exception.ToString() }
+            Event 'cleanup-failure' $_.Exception.Message
+        }
+    }
     $csv.Dispose();$json.Dispose()
     if(-not $failure -and @(Get-ChildItem -LiteralPath $reportRoot -Filter '*.error.txt').Count){$failure='Runtime error recorded during cleanup; inspect retained logs'}
     $performancePath=Join-Path $reportRoot 'server.performance.json'
-    if(Test-Path -LiteralPath $performancePath){$performance=Get-Content -LiteralPath $performancePath -Raw|ConvertFrom-Json;if($metrics){$metrics.serverForward=$performance.forward.totalMs;$metrics.serverPredictionFrame=$performance.frameWorkMs;$metrics.percentileMethod=$performance.percentileMethod};if(-not $failure -and -not $Recovery -and $performance.forward.totalMs.p99 -ge (1000/60)){$failure='Steady forward simulation p99 exceeds16.67ms; see retained metrics'}}
+    try {
+        $performance = Read-VerificationJson $performancePath @('forward', 'frameWorkMs', 'percentileMethod')
+        Assert-VerificationFields $performance.forward @('totalMs') 'performance.forward'
+        Assert-VerificationFields $performance.forward.totalMs @('p99') 'performance.forward.totalMs'
+        $forwardP99 = Get-VerificationNumber $performance.forward.totalMs.p99 'forward p99'
+        if ($forwardP99 -le 0) { throw 'Missing positive forward performance samples.' }
+        if ($metrics) { $metrics.serverForward = $performance.forward.totalMs; $metrics.serverPredictionFrame = $performance.frameWorkMs; $metrics.percentileMethod = $performance.percentileMethod }
+        if (-not $Recovery -and $forwardP99 -ge (1000 / 60)) { throw 'Steady forward simulation p99 exceeds 16.67 ms.' }
+    } catch { if (-not $failure) { $failure = $_.Exception.ToString() } }
     if($metrics){$metrics|ConvertTo-Json -Depth 9|Set-Content -LiteralPath (Join-Path $reportRoot 'metrics.json') -Encoding UTF8}
-    if((Test-Path -LiteralPath (Join-Path $reportRoot 'server-final.json')) -and (Test-Path -LiteralPath (Join-Path $reportRoot 'server.acceptances.csv'))){try{& (Join-Path $PSScriptRoot 'Measure-LoadReliability.ps1') -ReportRoot $reportRoot -AllowUnaccepted:$Recovery}catch{if(-not $failure){$failure=$_.Exception.ToString()};Event 'journal-validation-failure' $_.Exception.Message}}
-    [ordered]@{release=$Release;utc=[datetime]::UtcNow.ToString('O');passed=($null -eq $failure);sourceDigest=$manifest.sourceDigest;configuration=$manifest.configuration;clients=$Clients;seconds=$Seconds;latency=$Latency;jitter=$Jitter;loss=$Loss;mode=$Mode;recovery=[bool]$Recovery;clientFrameRate=$ClientFps;failure=$failure;artifacts=$reportRoot}|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $reportRoot 'result.json') -Encoding UTF8
+    try { & (Join-Path $PSScriptRoot 'Measure-LoadReliability.ps1') -ReportRoot $reportRoot -AllowUnaccepted:$Recovery -Profile $Profile }
+    catch { if (-not $failure) { $failure = $_.Exception.ToString() }; Event 'journal-validation-failure' $_.Exception.Message }
+    $status = if ($failure -match 'memory pressure|Missing|Incomplete|Timeout|forced termination') { 'INCOMPLETE' } elseif ($failure) { 'FAIL' } elseif ($Recovery -or $Profile -eq 'Diagnostic') { 'DIAGNOSTIC' } else { 'PASS' }
+    [ordered]@{release=$Release;utc=[datetime]::UtcNow.ToString('O');passed=($null -eq $failure);status=$status;profile=$Profile;qualification=($status -eq 'PASS');sourceDigest=$manifest.sourceDigest;configuration=$manifest.configuration;clients=$Clients;seconds=$Seconds;latency=$Latency;jitter=$Jitter;loss=$Loss;mode=$Mode;recovery=[bool]$Recovery;clientFrameRate=$ClientFps;failure=$failure;artifacts=$reportRoot}|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $reportRoot 'result.json') -Encoding UTF8
 }
 if($failure){throw "Load run failed: $failure`n$reportRoot"}
 "PASS $Clients real clients,${Seconds}s,$Mode; latency/reliability evidence: $reportRoot"
+[pscustomobject]@{ reportRoot = $reportRoot; passed = $true; qualification = ($status -eq 'PASS') }

@@ -1,5 +1,7 @@
 param([string]$ProjectPath=(Join-Path $PSScriptRoot '..\..'),[string]$Release='0.2.0.7')
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Verification.Common.ps1')
+$expectedDigest = Get-VerificationSourceDigest $ProjectPath
 $cecil=@(Get-ChildItem -LiteralPath (Join-Path $ProjectPath 'Library\PackageCache') -Directory -Filter 'com.unity.nuget.mono-cecil@*'|ForEach-Object{Join-Path $_.FullName 'Mono.Cecil.dll'})
 if($cecil.Count -ne 1){throw 'One installed Cecil package required'}
 [void][Reflection.Assembly]::LoadFrom($cecil[0])
@@ -7,7 +9,7 @@ $rows=[Collections.Generic.List[object]]::new()
 $forbidden=@('InputTimingProbe','InputPipelineTrace','InputPipelineDiagnosticHooks','HardwareTimingFixture','CapsuleSmokeAgent','CombatSmokeScenario','ModifierSmokeScenario','AuthorityAttackScenario','AuthorityIngressAudit','AuthorityAcceptanceAudit','CombatLoadScenario','SmokeMonotonicClock','CombatDebugView','CombatTraceHub','CombatTracePacket','CombatTraceRecord','CombatPhaseProbe')
 foreach($kind in @('client','server')){
  $directory=Join-Path $ProjectPath "Build\V$Release\release\$kind"
- $manifest=Get-Content -LiteralPath (Join-Path $directory 'build-manifest.json') -Raw|ConvertFrom-Json
+ $manifest = Assert-VerificationArtifact $ProjectPath $directory $kind $false $expectedDigest
  if($manifest.smokeHooks -or $manifest.diagnosticHooks -or $manifest.status -ne 'completed'){throw 'Ordinary completed artifact required'}
  $managed=Join-Path $directory 'CapsuleLab_Data\Managed'
  if(Test-Path -LiteralPath (Join-Path $managed 'Unity.Pipeline.dll')){throw 'Runtime Pipeline endpoint in ordinary artifact'}

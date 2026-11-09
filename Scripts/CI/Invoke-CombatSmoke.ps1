@@ -1,7 +1,9 @@
 param([Parameter(Mandatory=$true)][string]$ProjectPath,[string]$Release='0.2.0.7',[int]$Latency=0,[int]$Jitter=0,[int]$Loss=0,[int]$SoakSeconds=0,[ValidateRange(1,30)][int]$Clients=2,[switch]$TraceOff,[switch]$ModifierMatrix)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Verification.Common.ps1')
 $projectRoot=(Resolve-Path -LiteralPath $ProjectPath).Path
 $buildRoot=Join-Path $projectRoot "Build\V$Release\smoke"
+Assert-VerificationPeers $projectRoot $buildRoot
 $manifest=Get-Content -LiteralPath (Join-Path $buildRoot 'client\build-manifest.json') -Raw | ConvertFrom-Json
 $serverManifest=Get-Content -LiteralPath (Join-Path $buildRoot 'server\build-manifest.json') -Raw | ConvertFrom-Json
 if(-not $manifest.smokeHooks -or -not $serverManifest.smokeHooks -or $manifest.sourceDigest -ne $serverManifest.sourceDigest -or $manifest.configuration -ne $serverManifest.configuration){throw 'Matching smoke artifacts required.'}
@@ -117,7 +119,12 @@ try{
 catch{$failure=$_.Exception.ToString()}
 finally{
     foreach($peer in $peers){New-Item -ItemType File -Path (Join-Path $reportRoot ($peer.role+'.quit')) -Force | Out-Null}
-    foreach($peer in $peers){if(-not $peer.process.HasExited -and -not $peer.process.WaitForExit(5000)){Stop-Process -Id $peer.process.Id -Force -ErrorAction SilentlyContinue}}
+    foreach ($peer in $peers) {
+        $cleanupFailure = Stop-VerificationPeer $peer.process (Join-Path $reportRoot ($peer.role + '.quit'))
+        if ($cleanupFailure -and -not $failure) { $failure = $cleanupFailure }
+    }
+    $lateError = Get-VerificationRuntimeError $reportRoot
+    if ($lateError -and -not $failure) { $failure = $lateError }
     [ordered]@{release=$Release;utc=[datetime]::UtcNow.ToString('O');passed=($null -eq $failure);sourceDigest=$manifest.sourceDigest;configuration=$manifest.configuration;clients=$Clients;latency=$Latency;jitter=$Jitter;loss=$Loss;soakSeconds=$SoakSeconds;modifierMatrix=[bool]$ModifierMatrix;traceEnabled=(-not $TraceOff);checks=@($checks);failure=$failure;artifacts=$reportRoot} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $reportRoot 'result.json') -Encoding UTF8
 }
 if($failure){throw "Combat standalone failed: $failure`n$reportRoot"}

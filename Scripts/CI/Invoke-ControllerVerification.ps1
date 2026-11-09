@@ -1,12 +1,23 @@
-param([string]$ProjectPath=(Join-Path $PSScriptRoot '..\..'), [string]$EditorPath, [switch]$ChecksOnly)
+param([string]$ProjectPath=(Join-Path $PSScriptRoot '..\..'), [string]$EditorPath, [switch]$ChecksOnly, [switch]$Full)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Verification.Common.ps1')
+if ($ChecksOnly -and $Full) { throw 'ChecksOnly and Full are separate verification scopes.' }
 $projectRoot=(Resolve-Path -LiteralPath $ProjectPath).Path
 & (Join-Path $projectRoot 'Scripts\Tools\Test-Repository.ps1') -ProjectPath $projectRoot | Out-Host
 $environment = & (Join-Path $projectRoot 'Scripts\Tools\Test-Environment.ps1') -ProjectPath $projectRoot -EditorPath $EditorPath
 New-Item -ItemType Directory -Path (Join-Path $projectRoot 'TestResults') -Force | Out-Null
 $started=[DateTime]::UtcNow
+$runId = [guid]::NewGuid().ToString('N')
+$previousRunId = $env:CAPSULE_BUILD_RUN_ID
+$env:CAPSULE_BUILD_RUN_ID = $runId
+$passed = $false
+$failure = $null
+$suites = [Collections.Generic.List[object]]::new()
+$receiptPath = Join-Path $projectRoot ('TestResults/Verification/' + $runId + '.json')
+[void][IO.Directory]::CreateDirectory((Split-Path $receiptPath))
 Push-Location -LiteralPath $projectRoot
 try {
+    & (Join-Path $projectRoot 'Scripts/Tests/Test-VerificationTools.ps1') -ProjectPath $projectRoot | Out-Host
     # Use a separate checkout with no Editor open. The CLI is optional for partners.
     $method = if ($ChecksOnly) { 'ControllerBuild.RunChecksBatch' } else { 'ControllerBuild.RunBatch' }
     $editorArguments = @('-batchmode', '-quit', '-projectPath', $projectRoot, '-executeMethod', $method,
@@ -16,13 +27,31 @@ try {
     foreach($suite in @('motor','combat','training','shield','modifier','authority','input-timing','input-clock-sdk')){
         $xmlPath=Join-Path $projectRoot ("TestResults\$suite-checks.xml")
         if (-not (Test-Path -LiteralPath $xmlPath) -or (Get-Item -LiteralPath $xmlPath).LastWriteTimeUtc -lt $started) { throw "Missing/stale $suite regression report." }
-        [xml]$report=Get-Content -LiteralPath $xmlPath -Raw
-        if ([int]$report.DocumentElement.GetAttribute("tests") -lt 1 -or [int]$report.DocumentElement.GetAttribute("failures") -gt 0 -or [int]$report.DocumentElement.GetAttribute("errors") -gt 0) { throw "$suite regression report failed/empty." }
+        $suites.Add((Assert-VerificationJUnit $xmlPath $started))
     }
     if (-not $ChecksOnly) {
         & (Join-Path $projectRoot 'Scripts\CI\Test-ReleaseAssemblies.ps1') -ProjectPath $projectRoot
         & (Join-Path $projectRoot 'Scripts\CI\Invoke-StandaloneSmoke.ps1') -ProjectPath $projectRoot
         & (Join-Path $projectRoot 'Scripts\CI\Invoke-CombatSmoke.ps1') -ProjectPath $projectRoot
+        if ($Full) {
+            & (Join-Path $projectRoot 'Scripts/CI/Invoke-AuthoritySmoke.ps1') -ProjectPath $projectRoot
+            & (Join-Path $projectRoot 'Scripts/CI/Invoke-CombatSmoke.ps1') -ProjectPath $projectRoot -Latency 80 -Jitter 20 -Loss 2
+            & (Join-Path $projectRoot 'Scripts/CI/Invoke-CombatSmoke.ps1') -ProjectPath $projectRoot -ModifierMatrix
+            & (Join-Path $projectRoot 'Scripts/CI/Invoke-CombatSmoke.ps1') -ProjectPath $projectRoot -ModifierMatrix -Latency 80 -Jitter 20 -Loss 2
+            & (Join-Path $projectRoot 'Scripts/CI/Invoke-InputTimingMatrix.ps1') -ProjectPath $projectRoot -ImpairedFirst
+        }
     }
+    $passed = $true
 }
-finally { Pop-Location }
+catch { $failure = $_.Exception.ToString(); throw }
+finally {
+    [ordered]@{
+        runId = $runId; utc = [datetime]::UtcNow.ToString('O'); passed = $passed
+        status = if ($passed) { 'PASS' } else { 'FAIL' }
+        scope = if ($ChecksOnly) { 'regression' } elseif ($Full) { 'functional-build-authority-modifiers-timing' } else { 'regression-build-smoke' }
+        capacityQualified = $false; ordinaryReleaseInteractionQualified = $false; secondPhysicalPcQualified = $false
+        suites = @($suites); failure = $failure
+    } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $receiptPath -Encoding UTF8
+    $env:CAPSULE_BUILD_RUN_ID = $previousRunId
+    Pop-Location
+}

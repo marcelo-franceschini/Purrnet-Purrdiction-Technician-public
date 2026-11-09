@@ -16,7 +16,9 @@ namespace CapsuleGame.Combat
             public bool ready,stopped,requestOverflow;
             public string mode;
         }
-        const int RequestCapacity=2048;
+        // Bounded diagnostic storage: a two-hour mixed profile generates at most
+        // 2,400 primary requests per client; retain headroom without per-tick I/O.
+        const int RequestCapacity=8192;
         static readonly Request[] Requests=new Request[RequestCapacity];
         static readonly AbilityId[] Skills={AbilityId.Bolt,AbilityId.Ray,AbilityId.GroundBox,AbilityId.Channel,AbilityId.Charge,AbilityId.Strike};
         static readonly CombatCommandDelivery Delivery=new CombatCommandDelivery();

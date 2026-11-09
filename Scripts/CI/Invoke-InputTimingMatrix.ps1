@@ -8,11 +8,14 @@ $profiles=@(@{fps=30;latency=0;jitter=0;loss=0;stalls=@(0,0,25,50,75,100,125,150
 if($ImpairedFirst){$profiles=@($profiles[2],$profiles[0],$profiles[1])}
 foreach($profile in $profiles){
  $started=[datetime]::UtcNow
- & (Join-Path $PSScriptRoot 'Invoke-InputTimingProbe.ps1') -ProjectPath $ProjectPath -Release $Release -ClientFps $profile.fps -Latency $profile.latency -Jitter $profile.jitter -Loss $profile.loss -Stalls $profile.stalls -Production:$Production
- $run=Get-ChildItem -LiteralPath (Join-Path $ProjectPath 'TestResults\InputFix\Controlled') -Directory|Where-Object {$_.CreationTimeUtc -ge $started.AddSeconds(-1)}|Sort-Object CreationTimeUtc|Select-Object -Last 1
+ $probeOutput = @(& (Join-Path $PSScriptRoot 'Invoke-InputTimingProbe.ps1') -ProjectPath $ProjectPath -Release $Release -ClientFps $profile.fps -Latency $profile.latency -Jitter $profile.jitter -Loss $profile.loss -Stalls $profile.stalls -Production:$Production)
+ $receipt = @($probeOutput | Where-Object { $_ -isnot [string] -and $_.reportRoot })
+ if ($receipt.Count -ne 1 -or -not $receipt[0].completed) { throw 'Missing exact timing-run receipt.' }
+ $run = Get-Item -LiteralPath $receipt[0].reportRoot
  if(-not $run){throw 'Missing timing run'}
  & (Join-Path $PSScriptRoot 'Analyze-InputTiming.ps1') -ReportRoot $run.FullName
  $analysis=Get-Content -LiteralPath (Join-Path $run.FullName 'pipeline-analysis.json') -Raw|ConvertFrom-Json
+ if (-not $analysis.analysisCompleted -or @($analysis.trials).Count -ne $profile.stalls.Count) { throw 'Incomplete timing analysis/cohort.' }
  $accepted=@($analysis.trials|Where-Object accepted -eq $true).Count
  $summary.Add([pscustomobject]@{fps=$profile.fps;latency=$profile.latency;jitter=$profile.jitter;loss=$profile.loss;attempted=$analysis.trials.Count;accepted=$accepted;passed=($accepted -eq $analysis.trials.Count);artifacts=$run.FullName;sourceDigest=$analysis.sourceDigest})
  $summary|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $ProjectPath 'TestResults\InputFix\timing-matrix.json') -Encoding UTF8
