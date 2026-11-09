@@ -308,6 +308,7 @@ $qualificationMutations = [ordered]@{
     'capacity traced run' = { param($r, $m, $a) $r.inputTrace = $true }
     'capacity missing legal command' = { param($r, $m, $a) $a.acceptedUnique = 19; $a.unacceptedUnique = 1 }
     'capacity other source' = { param($r, $m, $a) $r.sourceDigest = 'f' * 64 }
+    'capacity journal cohort omitted' = { param($r, $m, $a) $a.attemptedUnique = 10; $a.acceptedUnique = 10 }
 }
 $index = 0
 foreach ($entry in $qualificationMutations.GetEnumerator()) {

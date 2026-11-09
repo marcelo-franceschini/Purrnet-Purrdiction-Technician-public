@@ -204,7 +204,7 @@ finally{
         try { & (Join-Path $PSScriptRoot 'Analyze-InputPipeline.ps1') -ReportRoot $reportRoot }
         catch { if (-not $failure) { $failure = $_.Exception.ToString() }; Event 'pipeline-validation-failure' $_.Exception.Message }
     }
-    $status = if ($failure -match 'memory pressure|Missing|Incomplete|Timeout|forced termination') { 'INCOMPLETE' } elseif ($failure) { 'FAIL' } elseif ($Recovery -or $Profile -eq 'Diagnostic') { 'DIAGNOSTIC' } else { 'PASS' }
+    $status = if ($failure -match 'memory pressure|Missing evidence:|Missing journal:|Missing server sample|Missing sample |Missing positive forward|Incomplete/faulted|Timeout:|forced termination') { 'INCOMPLETE' } elseif ($failure) { 'FAIL' } elseif ($Recovery -or $Profile -eq 'Diagnostic') { 'DIAGNOSTIC' } else { 'PASS' }
     [ordered]@{
         release = $Release; utc = [datetime]::UtcNow.ToString('O')
         passed = ($null -eq $failure); status = $status; profile = $Profile

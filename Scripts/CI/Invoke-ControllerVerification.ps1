@@ -1,4 +1,4 @@
-param([string]$ProjectPath=(Join-Path $PSScriptRoot '..\..'), [string]$EditorPath, [switch]$ChecksOnly, [switch]$Full)
+param([string]$ProjectPath=(Join-Path $PSScriptRoot '..\..'), [string]$EditorPath, [switch]$ChecksOnly, [switch]$Full, [switch]$EditorAllocationDiagnostics)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Verification.Common.ps1')
 if ($ChecksOnly -and $Full) { throw 'ChecksOnly and Full are separate verification scopes.' }
@@ -16,37 +16,61 @@ $suites = [Collections.Generic.List[object]]::new()
 $requiredSuites = @('motor','combat','training','shield','modifier','authority','input-timing','input-clock-sdk','tooling')
 $receiptPath = Join-Path $projectRoot ('TestResults/Verification/' + $runId + '.json')
 [void][IO.Directory]::CreateDirectory((Split-Path $receiptPath))
+$editorLogPath = Join-Path $projectRoot ('TestResults/Verification/' + $runId + '.editor.log')
+$sourceDigest = Get-VerificationSourceDigest $projectRoot
+$sourceCommit = (& git -C $projectRoot rev-parse HEAD | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or $sourceCommit -notmatch '^[a-f0-9]{40}$') { throw 'Cannot determine verification source revision.' }
+$phase = 'verification-tools'
+@{ runId = $runId; status = 'INCOMPLETE'; passed = $false; sourceDigest = $sourceDigest; sourceCommit = $sourceCommit } |
+    ConvertTo-Json | Set-Content -LiteralPath $receiptPath -Encoding UTF8
 Push-Location -LiteralPath $projectRoot
 try {
     & (Join-Path $projectRoot 'Scripts/Tests/Test-VerificationTools.ps1') -ProjectPath $projectRoot | Out-Host
     # Use a separate checkout with no Editor open. The CLI is optional for partners.
     $method = if ($ChecksOnly) { 'ControllerBuild.RunChecksBatch' } else { 'ControllerBuild.RunBatch' }
+    $phase = 'unity-regression-and-build'
     $editorArguments = @('-batchmode', '-quit', '-projectPath', $projectRoot, '-executeMethod', $method,
-        '-logFile', (Join-Path $projectRoot 'TestResults\batch-editor.log'))
+        '-logFile', $editorLogPath)
+    if ($EditorAllocationDiagnostics) {
+        $editorArguments += @('-diag-temp-memory-leak-validation', '-diag-job-temp-memory-leak-validation')
+    }
     & $environment.editorPath @editorArguments | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Unity batch verification failed: $LASTEXITCODE" }
+    $phase = 'regression-report-validation'
     foreach($suite in $requiredSuites){
         $xmlPath=Join-Path $projectRoot ("TestResults\$suite-checks.xml")
         if (-not (Test-Path -LiteralPath $xmlPath) -or (Get-Item -LiteralPath $xmlPath).LastWriteTimeUtc -lt $started) { throw "Missing/stale $suite regression report." }
         $suites.Add((Assert-VerificationJUnit $xmlPath $started))
     }
     if (-not $ChecksOnly) {
+        $phase = 'release-assembly-inspection'
         & (Join-Path $projectRoot 'Scripts\CI\Test-ReleaseAssemblies.ps1') -ProjectPath $projectRoot
+        $phase = 'standalone-movement-and-lifecycle'
         & (Join-Path $projectRoot 'Scripts\CI\Invoke-StandaloneSmoke.ps1') -ProjectPath $projectRoot
+        $phase = 'combat-baseline'
         & (Join-Path $projectRoot 'Scripts\CI\Invoke-CombatSmoke.ps1') -ProjectPath $projectRoot
         if ($Full) {
+            $phase = 'authority'
             & (Join-Path $projectRoot 'Scripts/CI/Invoke-AuthoritySmoke.ps1') -ProjectPath $projectRoot
+            $phase = 'combat-impaired'
             & (Join-Path $projectRoot 'Scripts/CI/Invoke-CombatSmoke.ps1') -ProjectPath $projectRoot -Latency 80 -Jitter 20 -Loss 2
+            $phase = 'modifiers-baseline'
             & (Join-Path $projectRoot 'Scripts/CI/Invoke-CombatSmoke.ps1') -ProjectPath $projectRoot -ModifierMatrix
+            $phase = 'modifiers-impaired'
             & (Join-Path $projectRoot 'Scripts/CI/Invoke-CombatSmoke.ps1') -ProjectPath $projectRoot -ModifierMatrix -Latency 80 -Jitter 20 -Loss 2
+            $phase = 'input-timing-matrix'
             & (Join-Path $projectRoot 'Scripts/CI/Invoke-InputTimingMatrix.ps1') -ProjectPath $projectRoot -ImpairedFirst
         }
     }
+    $phase = 'final-source-integrity'
+    if ((Get-VerificationSourceDigest $projectRoot) -ne $sourceDigest) { throw 'Source changed during verification.' }
+    $phase = 'completed'
     $passed = $true
 }
 catch { $failure = $_.Exception.ToString(); throw }
 finally {
-    if ($suites.Count -eq 0) {
+    if ($suites.Count -lt $requiredSuites.Count) {
+        $suites.Clear()
         # A later build can fail after the Editor wrote passing regression XML.
         # Preserve those fresh results while keeping the overall run failed.
         foreach ($suite in $requiredSuites) {
@@ -59,6 +83,8 @@ finally {
     }
     [ordered]@{
         runId = $runId; utc = [datetime]::UtcNow.ToString('O'); passed = $passed
+        sourceCommit = $sourceCommit; sourceDigest = $sourceDigest; phase = $phase; editorLog = $editorLogPath
+        editorAllocationDiagnostics = [bool]$EditorAllocationDiagnostics
         status = if ($passed) { 'PASS' } else { 'FAIL' }
         scope = if ($ChecksOnly) { 'regression' } elseif ($Full) { 'functional-build-authority-modifiers-timing' } else { 'regression-build-smoke' }
         capacityQualified = $false; ordinaryReleaseInteractionQualified = $false; secondPhysicalPcQualified = $false

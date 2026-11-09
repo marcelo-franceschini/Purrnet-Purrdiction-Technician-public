@@ -53,6 +53,12 @@ try {
             throw 'Per-client action or settled-pose invariant failed.'
         }
     }
+    $expectedRoles = @(1..$result.clients | ForEach-Object { 'client' + $_ })
+    if (@($metrics.clients | Where-Object { $_.role -notin $expectedRoles }).Count -or
+        ($metrics.clients | Measure-Object attempted -Sum).Sum -ne $reliability.attemptedUnique -or
+        ($metrics.clients | Measure-Object accepted -Sum).Sum -ne $reliability.acceptedUnique) {
+        throw 'Request journals and the full per-client telemetry cohort disagree.'
+    }
     function Check-Bound($Value, [string]$Name, [double]$Limit, [switch]$Minimum, [switch]$Exclusive) {
         $number = Get-VerificationNumber $Value $Name
         $failed = if ($Minimum) { $number -lt $Limit } elseif ($Exclusive) { $number -ge $Limit } else { $number -gt $Limit }
