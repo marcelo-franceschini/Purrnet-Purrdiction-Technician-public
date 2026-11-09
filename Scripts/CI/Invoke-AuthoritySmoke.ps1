@@ -37,7 +37,8 @@ try{
     foreach($kind in $kinds){
         $before=Read-Sample 'server';$ownBefore=@($before.combat.actors|Where-Object owner -eq $attackerOwner)[0];$ownPawnBefore=@($before.pawns|Where-Object owner -eq $attackerOwner)[0];$innocentBefore=@($before.pawns|Where-Object owner -eq $innocentOwner)[0]
         if($kind -eq 'forged-server-frame'){New-Item -ItemType File -Path (Join-Path $reportRoot 'expected-forged-frame-denial.txt') -Force|Out-Null}
-        $requestId++;[ordered]@{id=$requestId;kind=$kind}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $reportRoot 'attack.json') -Encoding UTF8
+        $requestId++
+        Write-VerificationControl (Join-Path $reportRoot 'attack.json') ([ordered]@{id=$requestId;kind=$kind}|ConvertTo-Json)
         Wait-Until {$c=Read-Sample 'client2';if($c.authority.error){throw $c.authority.error};$c.authority.requestId -eq $requestId -and $c.authority.invoked} "attack invokes installed wire path: $kind"
         $invoked=Read-Sample 'client2';$wire=$invoked.authority
         if($kind -notin @('outer-overflow','outer-future','outer-window','local-state','local-delete-other','local-projectile','forged-server-frame')){
@@ -87,7 +88,7 @@ try{
     $warnings=Join-Path $reportRoot 'server.warnings.txt'
     if(-not (Test-Path -LiteralPath $warnings) -or -not (Select-String -LiteralPath $warnings -Pattern 'Input entry .* rejected from' -Quiet)){throw 'Actual wrong-owner/unknown-entity receiver rejection evidence missing'}
 }
-catch{$failure=$_.Exception.ToString()}
+catch{$failure=$_.Exception.ToString() + "`n" + $_.ScriptStackTrace + "`n" + $_.InvocationInfo.PositionMessage}
 finally{
     foreach($peer in $peers){New-Item -ItemType File -Path (Join-Path $reportRoot ($peer.role+'.quit')) -Force|Out-Null}
     foreach ($peer in $peers) {

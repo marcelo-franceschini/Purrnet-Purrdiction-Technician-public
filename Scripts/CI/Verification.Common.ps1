@@ -1,4 +1,37 @@
 # Shared evidence checks. No function in this file starts Unity or player processes.
+$script:VerificationToolsRoot = $PSScriptRoot
+
+function Assert-VerificationRunner([string]$ProjectPath) {
+    $expected = [IO.Path]::GetFullPath((Join-Path $ProjectPath 'Scripts/CI'))
+    $actual = [IO.Path]::GetFullPath($script:VerificationToolsRoot)
+    if (-not $actual.Equals($expected, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Qualification must run the verification tools from the same candidate checkout as the players.'
+    }
+}
+
+function Write-VerificationControl([string]$Path, [string]$Text) {
+    $target = [IO.Path]::GetFullPath($Path)
+    $temporary = Join-Path (Split-Path $target) ('.control-' + [guid]::NewGuid().ToString('N') + '.tmp')
+    try {
+        [IO.File]::WriteAllText($temporary, $Text, [Text.UTF8Encoding]::new($false))
+        for ($attempt = 0; $attempt -lt 40; $attempt++) {
+            try {
+                # Windows PowerShell 5.1 binds plain $null as an empty string
+                # here; File.Replace requires a genuine null backup path.
+                if ([IO.File]::Exists($target)) { [IO.File]::Replace($temporary, $target, [NullString]::Value) }
+                else { [IO.File]::Move($temporary, $target) }
+                return
+            } catch [IO.IOException] {
+                # The consumer briefly opens without delete sharing. Keep its
+                # previous complete command while waiting; never truncate it.
+                if ($attempt -eq 39) { throw }
+                Start-Sleep -Milliseconds 25
+            }
+        }
+    } finally {
+        if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) }
+    }
+}
 
 function Assert-VerificationFields($Value, [string[]]$Fields, [string]$Context) {
     if ($null -eq $Value) { throw "Missing $Context." }
@@ -165,6 +198,7 @@ function Assert-VerificationArtifact([string]$ProjectPath, [string]$Directory, [
 }
 
 function Assert-VerificationPeers([string]$ProjectPath, [string]$BuildRoot) {
+    Assert-VerificationRunner $ProjectPath
     $digest = Get-VerificationSourceDigest $ProjectPath
     $client = Assert-VerificationArtifact $ProjectPath (Join-Path $BuildRoot 'client') 'client' $true $digest
     $server = Assert-VerificationArtifact $ProjectPath (Join-Path $BuildRoot 'server') 'server' $true $digest

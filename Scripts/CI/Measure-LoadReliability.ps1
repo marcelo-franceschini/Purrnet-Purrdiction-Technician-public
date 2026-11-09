@@ -75,4 +75,4 @@ $joined|Export-Csv -LiteralPath (Join-Path $ReportRoot 'action-latency.csv') -No
 $unaccepted|Export-Csv -LiteralPath (Join-Path $ReportRoot 'unaccepted-requests.csv') -NoTypeInformation -Encoding UTF8
 $result|ConvertTo-Json -Depth 6|Set-Content -LiteralPath (Join-Path $ReportRoot 'action-reliability.json') -Encoding UTF8
 if($problems.Count){throw ($problems -join '; ')}
-"PASS exact request/acceptance identities: $($accepted.Count)/$($requests.Count)"
+"$($result.status) unique request/acceptance identities: $($accepted.Count)/$($requests.Count)"

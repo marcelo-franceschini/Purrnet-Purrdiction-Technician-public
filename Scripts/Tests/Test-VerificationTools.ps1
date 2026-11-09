@@ -76,6 +76,13 @@ $timingMutations = [ordered]@{
         $row = Import-Csv -LiteralPath $file; $row.serverTick = 500
         $row | Export-Csv -LiteralPath $file -NoTypeInformation
     }
+    'fixture pause was not executed' = {
+        param($path)
+        $file = Join-Path $path 'client1.input-probe.json'
+        $value = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+        $value.trials[0].stallMs = 500
+        Write-FixtureJson $file $value
+    }
     'mismatched accepted ability' = {
         param($path)
         $file = Join-Path $path 'server.acceptances.csv'
@@ -345,6 +352,57 @@ foreach ($comparisonCase in @('valid observer comparison', 'observer overhead ex
     Test-Case $comparisonCase ($comparisonCase -eq 'valid observer comparison') {
         & (Join-Path $projectRoot 'Scripts/CI/Compare-InputObservation.ps1') -ControlRoot $offRoot -ObservedRoot $onRoot
     }
+}
+
+$atomicPath = Join-Path $outputRoot 'atomic-control.json'
+Test-Case 'verification tools match their candidate checkout' $true { Assert-VerificationRunner $projectRoot }
+Test-Case 'foreign verification tools cannot qualify players' $false { Assert-VerificationRunner $repository }
+$firstControl = '{"id":1,"kind":"legal-control"}'
+$secondControl = '{"id":2,"kind":"expired-command"}'
+Test-Case 'atomic control creation and replacement' $true {
+    Write-VerificationControl $atomicPath $firstControl
+    Write-VerificationControl $atomicPath $secondControl
+    if ([IO.File]::ReadAllText($atomicPath) -cne $secondControl) { throw 'Control content changed.' }
+}
+if (-not ('VerificationControlReader' -as [type])) {
+    Add-Type @'
+using System;
+using System.IO;
+using System.Threading;
+public sealed class VerificationControlReader : IDisposable {
+    volatile bool active = true;
+    readonly Thread worker;
+    public int valid, invalid;
+    public VerificationControlReader(string path, string first, string second) {
+        worker = new Thread(() => {
+            while (active) {
+                try {
+                    string text = File.ReadAllText(path);
+                    if (text == first || text == second) Interlocked.Increment(ref valid);
+                    else Interlocked.Increment(ref invalid);
+                } catch (IOException) { }
+                Thread.Sleep(1);
+            }
+        });
+        worker.IsBackground = true; worker.Start();
+    }
+    public void Dispose() {
+        active = false;
+        if (!worker.Join(5000)) throw new InvalidOperationException("Control reader did not stop.");
+    }
+}
+'@
+}
+Test-Case 'concurrent reader never sees a partial control' $true {
+    $reader = [VerificationControlReader]::new($atomicPath, $firstControl, $secondControl)
+    try {
+        for ($i = 0; $i -lt 100; $i++) {
+            $text = if ($i % 2) { $firstControl } else { $secondControl }
+            Write-VerificationControl $atomicPath $text
+        }
+        Start-Sleep -Milliseconds 20
+    } finally { $reader.Dispose() }
+    if ($reader.valid -lt 1 -or $reader.invalid -ne 0) { throw 'Incomplete concurrent control publication.' }
 }
 
 $failures = @($cases | Where-Object { -not $_.passed })

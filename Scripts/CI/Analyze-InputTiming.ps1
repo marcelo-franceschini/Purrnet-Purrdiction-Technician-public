@@ -95,8 +95,10 @@ $rows = @(foreach ($trial in $trials) {
     if ($stall -gt 1000 -or $before -gt $after -or $after -gt $requestCounter -or $requestCounter -gt $emitted -or
         $emitted -eq 0 -or $emitted -gt (Get-VerificationUInt64 $client.clockCounter 'client clockCounter') -or
         $request.tick -ne $trial.originalTick) { throw 'Invalid captured request identity or trial chronology.' }
+    $actualPauseMs = ([decimal]$after - [decimal]$before) * 1000.0 / $frequency
+    if ($actualPauseMs -lt [math]::Max(0, $stall - 2)) { throw 'Recorded client pause is shorter than the requested fixture pause.' }
     [pscustomobject]@{
-        trial = $id; requestedStallMs = $stall; actualPauseMs = ([decimal]$after - [decimal]$before) * 1000.0 / $frequency
+        trial = $id; requestedStallMs = $stall; actualPauseMs = $actualPauseMs
         actor = $trial.actor; life = $trial.life; sequence = $trial.sequence; originalTick = $trial.originalTick
         sanitizerReceipts = [int]$ingressByKey.ContainsKey($key); accepted = $acceptedByKey.ContainsKey($key)
         freshAvailabilityToCaptureMs = ([decimal]$emitted - [decimal]$after) * 1000.0 / $frequency

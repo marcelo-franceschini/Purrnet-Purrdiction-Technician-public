@@ -45,7 +45,7 @@ function Event([string]$kind,$detail){$events.Add([pscustomobject]@{utc=[datetim
 function Start-Peer([string]$role){
     $kind=if($role -eq 'server'){'server'}else{'client'}
     $args=@('-batchmode','-nographics','-job-worker-count','1','-capsuleSmoke',$role,'-capsuleLoad','1','-capsuleLoadMode',$Mode,'-capsuleClientFps',$ClientFps,'-capsuleSoakSeconds',$Seconds,'-capsulePort',$port,'-capsuleReports',(Quote $reportRoot),'-capsuleLatency',$Latency,'-capsuleJitter',$Jitter,'-capsuleLoss',$Loss,'-capsuleTrace','0','-logFile',(Quote (Join-Path $reportRoot "$role.log")))
-    $args += @('-capsuleInputTrace', [int]$InputTrace)
+    $args += @('-capsuleInputTrace', [int][bool]$InputTrace)
     $startCounter=[Diagnostics.Stopwatch]::GetTimestamp();$process=Start-Process -FilePath (Join-Path $buildRoot "$kind\CapsuleLab.exe") -ArgumentList $args -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru
     $previous.Remove($role)
     $peers[$role]=[pscustomobject]@{role=$role;process=$process;startCounter=$startCounter};Event 'process-start' @{role=$role;pid=$process.Id}
@@ -130,7 +130,9 @@ try{
     }
     Wait-Until {for($i=1;$i -le $Clients;$i++){$c=Read-Sample "client$i";if(-not $c -or -not $c.load.ready){return $false}};return $true} 'all real clients ready'
     if($Clients -eq 30 -and -not $SkipFullAdmission){
-        Start-Peer 'client31';Start-Sleep -Seconds 5;$s=Read-Sample 'server';$extra=Read-Sample 'client31';if($s.players -ne 30 -or @($s.pawns).Count -ne 30 -or @($extra.pawns|Where-Object mine).Count -ne 0){throw '31st client was not rejected at capacity'}
+        Start-Peer 'client31'
+        Hold 5 'capacity-denial'
+        $s=Read-Sample 'server';$extra=Read-Sample 'client31';if($s.players -ne 30 -or @($s.pawns).Count -ne 30 -or @($extra.pawns|Where-Object mine).Count -ne 0){throw '31st client was not rejected at capacity'}
         Event 'full-capacity-denial' @{players=$s.players;extraConnection=$extra.connection};Stop-Peer 'client31'
     }
     New-Item -ItemType File -Path (Join-Path $reportRoot 'measurement.start'),(Join-Path $reportRoot 'load-start') -Force|Out-Null
@@ -177,7 +179,7 @@ try{
         serverManagedGrowthMiB=(($tail.managedMiB|Measure-Object -Average).Average-($head.managedMiB|Measure-Object -Average).Average);serverNativeGrowthMiB=(($tail.nativeMiB|Measure-Object -Average).Average-($head.nativeMiB|Measure-Object -Average).Average);serverPrivateGrowthMiB=(($tail.privateMiB|Measure-Object -Average).Average-($head.privateMiB|Measure-Object -Average).Average);
         serverPayloadSentBytesPerSecond=$(if($duration -gt 0){($steady[-1].payloadSent-$steady[0].payloadSent)/$duration}else{$null});serverPayloadReceivedBytesPerSecond=$(if($duration -gt 0){($steady[-1].payloadReceived-$steady[0].payloadReceived)/$duration}else{$null});measurementNote='Application payload counters, colocated generators and sampling overhead included; memory-window change is not a leak-freedom proof'}
 }
-catch{$failure=$_.Exception.ToString();Event 'failure' $failure}
+catch{$failure=$_.Exception.ToString() + "`n" + $_.ScriptStackTrace + "`n" + $_.InvocationInfo.PositionMessage;Event 'failure' $failure}
 finally{
     foreach ($role in @($peers.Keys | Where-Object { $_ -ne 'server' }) + @('server')) {
         try { Stop-Peer $role } catch {
@@ -216,5 +218,5 @@ finally{
     } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $reportRoot 'result.json') -Encoding UTF8
 }
 if($failure){throw "Load run failed: $failure`n$reportRoot"}
-"PASS $Clients real clients,${Seconds}s,$Mode; latency/reliability evidence: $reportRoot"
+"$status $Clients real clients,${Seconds}s,$Mode; latency/reliability evidence: $reportRoot"
 [pscustomobject]@{ reportRoot = $reportRoot; passed = $true; qualification = ($status -eq 'PASS') }

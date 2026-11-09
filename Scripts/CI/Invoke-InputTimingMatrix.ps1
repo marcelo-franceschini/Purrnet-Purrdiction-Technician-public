@@ -34,6 +34,12 @@ foreach($profile in $profiles){
  $analysis=Get-Content -LiteralPath (Join-Path $run.FullName 'pipeline-analysis.json') -Raw|ConvertFrom-Json
  if (-not $analysis.analysisCompleted -or @($analysis.trials).Count -ne $profile.stalls.Count) { throw 'Incomplete timing analysis/cohort.' }
  if ($analysis.sourceDigest -ne $sourceDigest) { throw 'Timing matrix source identity mismatch.' }
+ $orderedTrials = @($analysis.trials | Sort-Object trial)
+ for ($i = 0; $i -lt $profile.stalls.Count; $i++) {
+  if ($orderedTrials[$i].trial -ne ($i + 1) -or $orderedTrials[$i].requestedStallMs -ne $profile.stalls[$i]) {
+   throw 'Executed timing fixture does not match the requested pause sequence.'
+  }
+ }
  $accepted=@($analysis.trials|Where-Object accepted -eq $true).Count
  $summary.Add([pscustomobject]@{fps=$profile.fps;latency=$profile.latency;jitter=$profile.jitter;loss=$profile.loss;attempted=$analysis.trials.Count;accepted=$accepted;passed=($accepted -eq $analysis.trials.Count);artifacts=$run.FullName;sourceDigest=$analysis.sourceDigest})
  Save-MatrixReceipt 'INCOMPLETE' ''

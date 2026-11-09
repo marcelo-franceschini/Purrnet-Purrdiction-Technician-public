@@ -3,6 +3,7 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Verification.Common.ps1')
 if ($ChecksOnly -and $Full) { throw 'ChecksOnly and Full are separate verification scopes.' }
 $projectRoot=(Resolve-Path -LiteralPath $ProjectPath).Path
+Assert-VerificationRunner $projectRoot
 & (Join-Path $projectRoot 'Scripts\Tools\Test-Repository.ps1') -ProjectPath $projectRoot | Out-Host
 $environment = & (Join-Path $projectRoot 'Scripts\Tools\Test-Environment.ps1') -ProjectPath $projectRoot -EditorPath $EditorPath
 New-Item -ItemType Directory -Path (Join-Path $projectRoot 'TestResults') -Force | Out-Null
@@ -81,7 +82,7 @@ try {
     $phase = 'completed'
     $passed = $true
 }
-catch { $failure = $_.Exception.ToString(); throw }
+catch { $failure = $_.Exception.ToString() + "`n" + $_.ScriptStackTrace + "`n" + $_.InvocationInfo.PositionMessage; throw }
 finally {
     if ($suites.Count -lt $requiredSuites.Count) {
         $suites.Clear()

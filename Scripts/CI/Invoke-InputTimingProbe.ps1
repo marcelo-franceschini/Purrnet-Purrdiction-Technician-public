@@ -26,7 +26,7 @@ try{
  $index=0
  foreach($stall in $Stalls){
   $index++;$before=Read-Sample 'client1';$expected=$before.load.attempted+1
-  [IO.File]::WriteAllText((Join-Path $root ('client1.probe-request-'+$index.ToString('000'))),($index.ToString()+','+$stall))
+  Write-VerificationControl (Join-Path $root ('client1.probe-request-'+$index.ToString('000'))) ($index.ToString()+','+$stall)
   Wait-Until {$sample=Read-Sample 'client1';$sample.load.attempted -ge $expected} ('one emitted Press for trial'+$index) 12
   Start-Sleep -Seconds 2;Running
   $s=Read-Sample 'server';$a=@($s.combat.actors|Where-Object owner -eq '001')[0]

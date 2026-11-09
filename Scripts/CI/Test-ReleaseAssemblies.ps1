@@ -1,6 +1,7 @@
 param([string]$ProjectPath=(Join-Path $PSScriptRoot '..\..'),[string]$Release='0.2.0.7')
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Verification.Common.ps1')
+Assert-VerificationRunner $ProjectPath
 $expectedDigest = Get-VerificationSourceDigest $ProjectPath
 $cecil=@(Get-ChildItem -LiteralPath (Join-Path $ProjectPath 'Library\PackageCache') -Directory -Filter 'com.unity.nuget.mono-cecil@*'|ForEach-Object{Join-Path $_.FullName 'Mono.Cecil.dll'})
 if($cecil.Count -ne 1){throw 'One installed Cecil package required'}
