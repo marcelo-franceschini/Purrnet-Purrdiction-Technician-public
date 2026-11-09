@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 public static class ControllerBuild
 {
-    static void NormalizeOptionalCloudStartup()
+    static void NormalizeBuildSettings()
     {
         // Unity can enable Connect during the first player build. The lab has
         // optional cloud startup disabled; persist that same setting before every
@@ -23,6 +23,17 @@ public static class ControllerBuild
             ?? throw new InvalidOperationException("Unity Connect enabled property unavailable.");
         enabled.SetValue(null,false);
         PlayerSettings.bundleVersion=ControllerContract.Release;
+        // SRP serializes a stripped runtime settings list while building a player.
+        // Its OnBeforeSerialize clears that derived list outside a build. Persist
+        // the Editor representation before hashing and after BuildPipeline returns;
+        // the entire asset remains covered by the source-drift guard below.
+        if (BuildPipeline.isBuildingPlayer)
+            throw new InvalidOperationException("Normalize settings outside player serialization.");
+        var renderSettings = AssetDatabase.FindAssets("t:RenderPipelineGlobalSettings", new[] { "Assets" });
+        if (renderSettings.Length == 0)
+            throw new InvalidOperationException("The project's render-pipeline global settings are required.");
+        foreach (var guid in renderSettings)
+            EditorUtility.SetDirty(AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GUIDToAssetPath(guid)));
         AssetDatabase.SaveAssets();
     }
     [Serializable] public sealed class BuildState
@@ -75,7 +86,7 @@ public static class ControllerBuild
         // change ProjectSettings after the client manifest has captured its provenance.
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Server, ScriptingImplementation.Mono2x);
-        NormalizeOptionalCloudStartup();
+        NormalizeBuildSettings();
         var directory = Path.GetFullPath($"Build/V{ControllerContract.Release}/{(smoke ? "smoke" : "release")}/{kind}");
         Directory.CreateDirectory(directory);
         var state = new BuildState { status = "building", kind = kind, release = ControllerContract.Release,
@@ -98,7 +109,7 @@ public static class ControllerBuild
         finally
         {
             EditorUserBuildSettings.standaloneBuildSubtarget = originalSubtarget;
-            NormalizeOptionalCloudStartup();
+            NormalizeBuildSettings();
         }
         if(SourceDigest()!=state.sourceDigest)
         {
@@ -126,7 +137,7 @@ public static class ControllerBuild
     public static void RunChecksBatch()
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Use a separate batch workspace.");
-        NormalizeOptionalCloudStartup();
+        NormalizeBuildSettings();
         EditorSceneManager.OpenScene(ControllerSceneBuilder.ScenePath);
         CapsuleMotorChecks.Run();
         CombatChecks.Run();
