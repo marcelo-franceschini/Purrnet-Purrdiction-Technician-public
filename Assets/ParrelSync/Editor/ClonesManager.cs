@@ -114,8 +114,10 @@ namespace ParrelSync
             //Link Folders
             ClonesManager.LinkFolders(sourceProject.assetPath, cloneProject.assetPath);
             ClonesManager.LinkFolders(sourceProject.projectSettingsPath, cloneProject.projectSettingsPath);
-            ClonesManager.LinkFolders(sourceProject.autoBuildPath, cloneProject.autoBuildPath);
-            ClonesManager.LinkFolders(sourceProject.localPackages, cloneProject.localPackages);
+            if (Directory.Exists(sourceProject.autoBuildPath))
+                ClonesManager.LinkFolders(sourceProject.autoBuildPath, cloneProject.autoBuildPath);
+            if (Directory.Exists(sourceProject.localPackages))
+                ClonesManager.LinkFolders(sourceProject.localPackages, cloneProject.localPackages);
             
             //Optional Link Folders
             var optionalLinkPaths = Preferences.OptionalSymbolicLinkFolders.GetStoredValue();
@@ -130,6 +132,7 @@ namespace ParrelSync
             }
             foreach (var path in optionalLinkPaths)
             {
+                if (string.IsNullOrWhiteSpace(path)) continue;
                 var sourceOptionalPath = sourceProjectPath + path;
                 var cloneOptionalPath = cloneProjectPath + path;
                 LinkFolders(sourceOptionalPath, cloneOptionalPath);
@@ -401,6 +404,11 @@ namespace ParrelSync
         /// <param name="destinationPath"></param>
         public static void LinkFolders(string sourcePath, string destinationPath)
         {
+            if (!Directory.Exists(sourcePath))
+            {
+                Debug.LogWarning("Cannot link folder; source does not exist: " + sourcePath);
+                return;
+            }
             if ((Directory.Exists(destinationPath) == false) && (Directory.Exists(sourcePath) == true))
             {
                 switch (Application.platform)
@@ -421,7 +429,7 @@ namespace ParrelSync
             }
             else
             {
-                Debug.LogWarning("Skipping Asset link, it already exists: " + destinationPath);
+                Debug.LogWarning("Destination already exists; verify its link target before reusing it: " + destinationPath);
             }
         }
 

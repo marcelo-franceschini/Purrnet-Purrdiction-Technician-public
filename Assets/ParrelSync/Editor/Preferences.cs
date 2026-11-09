@@ -88,7 +88,8 @@ namespace ParrelSync
         }
         public List<string> Deserialize(string data)
         {
-            return data.Split(new string[] { serializationToken }, System.StringSplitOptions.None).ToList();
+            return data.Split(new string[] { serializationToken }, System.StringSplitOptions.RemoveEmptyEntries)
+                .Where(path => !string.IsNullOrWhiteSpace(path)).ToList();
         }
     }
     public class Preferences : EditorWindow
