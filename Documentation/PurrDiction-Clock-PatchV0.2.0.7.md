@@ -28,6 +28,8 @@ The `InputTimingProbe` fixture is compiled only into explicit smoke builds and r
 
 ## Maintenance and rollback
 
+For the Git checkout, follow [the maintained SDK decision](Decisions/0001-PatchedPurrDiction.md). The package is already patched. References below to the old installer and frozen workspaces describe the original qualification procedure; those tools and directories are not required to open or build this repository.
+
 Keep the original SDK license and metadata with the package. The baseline is the installed `dev.purrnet.purrdiction@b7ea1f0920b2` cache, whose locked Git revision is `6b12714dc71beb2a87e7b752f17e728019b3610c`. Its original `Runtime/Core/PredictionManager.cs` SHA-256 is `0e761c58d0499208156fd36de7777a173035f8aff43e8e4520796e7e75341e60`. The original project's inactive Git cache disappeared after resolving the embedded package; the frozen V0.2.0.6 source copy remains available and its original hash was verified.
 
 The reviewed installer is `AgentTools/InputFix/InstallSkippedClockFix.ps1`; it requires exact anchors and fails if already applied. The new partial file is maintained beside it. The final package inventory and source digest cover exact files, including generated metadata. Build provenance uses scope `all-assets+scripts+project-settings+embedded-sdk-v4` so a package edit invalidates the build identity.

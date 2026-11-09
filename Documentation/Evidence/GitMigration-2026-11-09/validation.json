@@ -1,0 +1,156 @@
+﻿{
+    "date":  "2026-11-09",
+    "status":  "passed",
+    "sourceCommit":  "4f9da523bef087f5625eb517ae2122e7a684938d",
+    "sourceDigest":  "e9e29f1547654543e68442c7996d7624a731a8f6ef58631046d23742847a2f03",
+    "configuration":  "6aad28bc4096f5db75ca2ad74bfca00189e642740b515bd1c41510bb591e62ba",
+    "unity":  "6000.6.8f1",
+    "platform":  "Windows x64 Mono",
+    "checkout":  "Independent local Git working tree started without Library, builds or populated evidence archives",
+    "totalAssertions":  1766,
+    "suites":  [
+                   {
+                       "name":  "motor",
+                       "tests":  103,
+                       "failures":  0,
+                       "errors":  0
+                   },
+                   {
+                       "name":  "combat",
+                       "tests":  101,
+                       "failures":  0,
+                       "errors":  0
+                   },
+                   {
+                       "name":  "training",
+                       "tests":  41,
+                       "failures":  0,
+                       "errors":  0
+                   },
+                   {
+                       "name":  "shield",
+                       "tests":  31,
+                       "failures":  0,
+                       "errors":  0
+                   },
+                   {
+                       "name":  "modifier",
+                       "tests":  304,
+                       "failures":  0,
+                       "errors":  0
+                   },
+                   {
+                       "name":  "authority",
+                       "tests":  913,
+                       "failures":  0,
+                       "errors":  0
+                   },
+                   {
+                       "name":  "input-timing",
+                       "tests":  173,
+                       "failures":  0,
+                       "errors":  0
+                   },
+                   {
+                       "name":  "input-clock-sdk",
+                       "tests":  100,
+                       "failures":  0,
+                       "errors":  0
+                   }
+               ],
+    "builds":  [
+                   {
+                       "variant":  "smoke",
+                       "kind":  "client",
+                       "sourceDigest":  "e9e29f1547654543e68442c7996d7624a731a8f6ef58631046d23742847a2f03",
+                       "configuration":  "6aad28bc4096f5db75ca2ad74bfca00189e642740b515bd1c41510bb591e62ba"
+                   },
+                   {
+                       "variant":  "smoke",
+                       "kind":  "server",
+                       "sourceDigest":  "e9e29f1547654543e68442c7996d7624a731a8f6ef58631046d23742847a2f03",
+                       "configuration":  "6aad28bc4096f5db75ca2ad74bfca00189e642740b515bd1c41510bb591e62ba"
+                   },
+                   {
+                       "variant":  "release",
+                       "kind":  "client",
+                       "sourceDigest":  "e9e29f1547654543e68442c7996d7624a731a8f6ef58631046d23742847a2f03",
+                       "configuration":  "6aad28bc4096f5db75ca2ad74bfca00189e642740b515bd1c41510bb591e62ba"
+                   },
+                   {
+                       "variant":  "release",
+                       "kind":  "server",
+                       "sourceDigest":  "e9e29f1547654543e68442c7996d7624a731a8f6ef58631046d23742847a2f03",
+                       "configuration":  "6aad28bc4096f5db75ca2ad74bfca00189e642740b515bd1c41510bb591e62ba"
+                   }
+               ],
+    "multiplayer":  [
+                        {
+                            "kind":  "movement",
+                            "passed":  true,
+                            "cases":  null,
+                            "clients":  null,
+                            "nonLoopbackTest":  null
+                        },
+                        {
+                            "kind":  "combat",
+                            "passed":  true,
+                            "cases":  null,
+                            "clients":  2,
+                            "nonLoopbackTest":  null
+                        },
+                        {
+                            "kind":  "modifiers",
+                            "passed":  true,
+                            "cases":  null,
+                            "clients":  2,
+                            "nonLoopbackTest":  null
+                        },
+                        {
+                            "kind":  "authority",
+                            "passed":  true,
+                            "cases":  30,
+                            "clients":  null,
+                            "nonLoopbackTest":  "NOT RUN"
+                        }
+                    ],
+    "timing":  [
+                   {
+                       "fps":  60,
+                       "latencyMs":  80,
+                       "jitterMs":  20,
+                       "lossPercent":  2,
+                       "attempted":  12,
+                       "accepted":  12
+                   },
+                   {
+                       "fps":  30,
+                       "latencyMs":  0,
+                       "jitterMs":  0,
+                       "lossPercent":  0,
+                       "attempted":  12,
+                       "accepted":  12
+                   },
+                   {
+                       "fps":  15,
+                       "latencyMs":  0,
+                       "jitterMs":  0,
+                       "lossPercent":  0,
+                       "attempted":  19,
+                       "accepted":  19
+                   }
+               ],
+    "cleanGitStatusAfterVerification":  true,
+    "limits":  [
+                   "Validated on the current Windows PC in an independent checkout; a different physical PC remains a separate environment test.",
+                   "Loopback-only matches; optional non-loopback authority probe not run.",
+                   "No new long or thirty-client performance qualification; existing V0.2.0.7 limitations remain.",
+                   "First build was correctly rejected for SRP runtime-cache serialization drift; normalization was corrected and the complete build gate rerun."
+               ],
+    "archive":  {
+                    "file":  "validation.zip",
+                    "entries":  45,
+                    "bytes":  218887,
+                    "sha256":  "edf54594344b5564271d545dbf0e11e6b1d31b1fb1125c8724f48a2ffbb84ee2"
+                }
+}

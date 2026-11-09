@@ -1,5 +1,7 @@
 # Organização do repositório Unity / PurrNet
 
+Este documento registra o estudo anterior à migração. A implementação e seus resultados estão no [registro do port](Migration.md); use [GettingStarted](GettingStarted.md) para preparar um checkout atual.
+
 Data: 2026-11-09. Base inspecionada: fonte declarada V0.2.0.7, Unity 6000.6.8f1. Estado: estudo e plano de migração, sem reorganização de assets ou alteração de gameplay nesta etapa.
 
 ## Objetivo e método

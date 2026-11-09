@@ -7,5 +7,6 @@
 - Separate runtime and Editor assemblies and adapt release inspection to the runtime assembly.
 - Add portable environment/repository checks, maintained build verification, onboarding and contributor guidance.
 - Keep current documentation and historical reports versioned; store historical evidence ZIPs with Git LFS.
+- Restore URP's temporary player-serialization cache to its Editor representation while preserving the full source-drift guard.
 
 See [the migration record](Documentation/Migration.md) for executed validation and limitations. Earlier gameplay changes are recorded in [Releases](Documentation/Releases.md) and [versioned release documents](Documentation/History/Releases).
