@@ -1,0 +1,15 @@
+# V0.2.0.4 — passive shields and verified dummy damage numbers
+
+Replaces the paid, expiring Shield ability with a passive shield for every player. Adds dark-red damage numbers above training dummies. Baseline V0.2.0.3 / changeset8. Actual new changeset is assigned by UVCS after qualification.
+
+- Players join/respawn with30 independent shield. Damage absorbs shield first and spills into health. Any positive damage restarts a5-second wait; recharge then restores6 per second, capped30. Status-only/zero/negative damage does not reset the timer. Dead actors do not regenerate. Existing health-only dummies and training no-PvP policy remain.
+- Recharge is predicted/server-controlled tick state:300-tick delay then1 point per10 ticks at60Hz. First point arrives after the first1/6-second recharge interval; zero-to-full takes5 seconds after the wait. Snapshots/replay own the schedule by value. No new RPC, physics query, coroutine or UI authority.
+- Retired ability ID7 is rejected. Catalogue, cooldowns and accepted counters contain six active attacks. RMB, Shield button, client request API, temporary expiry and mana cost are removed. Existing six attack descriptors are preserved through original-Editor migration.
+- Shield label and lavender progress bar sit with health/mana. Help and protocol/content/configuration identity are updated: release0.2.0.4, protocol5, content controller-passive-shield-5.
+- DummyDamageNumbers creates a fixed24-label pool in the local HUD. Dark-red labels rise/fade for0.9s above damaged dummies, use verified cumulative damage differences, seed initial snapshots without historical numbers, combine hits delivered together, and ignore players. Labels never capture pointer input or add colliders. Ordinary clients include this presentation; headless/dedicated-server paths omit it.
+- CombatActor exposes verified target state for HUD/popup presentation. Neither diagnostic traces nor speculative live health drive the numbers. No invented per-hit events or new damage network messages.
+-31 shield regressions added;101 combat fixtures revised for passive behavior; equipment/gesture suite now41 after removing two obsolete RMB-Shield cases.103 movement checks remain. Updated UI/standalone fixtures exercise six attacks and inert RMB.
+
+See Documentation/Shield-QualificationV0.2.0.4.md for actual results, identities, failed attempts, archive and release checks. No changes to the six attack descriptors, character animations, packages, hosting or training no-PvP rule.
+
+Build drift failures now retain before/after per-file hashes for diagnosis; the source guard remains enforced. Final four artifacts and original source agree on d5901706c61f984f9556213d1d4da22512f11656e096d9539f22469d01724c36. Retained evidence SHA2561c7745881415557a59bff2c130c1951b824ea8971ba6beab2e45f1199cf494d2;7,669,746 bytes;1066 artifact file hashes.

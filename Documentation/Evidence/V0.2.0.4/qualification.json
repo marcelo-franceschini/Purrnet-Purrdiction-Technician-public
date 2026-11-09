@@ -1,0 +1,42 @@
+﻿{
+    "release":  "0.2.0.4",
+    "qualified":  true,
+    "utc":  "2026-11-07T23:58:20.9080295Z",
+    "sourceDigest":  "d5901706c61f984f9556213d1d4da22512f11656e096d9539f22469d01724c36",
+    "configuration":  "d6af832a379530dd51d23e1c36d213299f25521dc97707092717073b26f2e133",
+    "scope":  "Local Windows x64 Mono/D3D11,passive player shield,verified dummy numbers,short independent integration;no new sustained/WAN/public production certification",
+    "archive":  "qualification.zip",
+    "archiveSha256":  "1c7745881415557a59bff2c130c1951b824ea8971ba6beab2e45f1199cf494d2",
+    "archiveBytes":  7669746,
+    "artifactRoot":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.4-passive-shield\\Build\\V0.2.0.4",
+    "artifactFiles":  1066,
+    "standalone":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.4-passive-shield\\TestResults\\Standalone\\84cf7b2a9e354333b2185727ae7c0f92",
+    "combatRuns":  [
+                       "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.4-passive-shield\\TestResults\\CombatStandalone\\d2018fcae26c40c9830ed2e9e738c8a6",
+                       "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.4-passive-shield\\TestResults\\CombatStandalone\\ddbe85c817314bec8203a9d150d7d9de"
+                   ],
+    "releaseReview":  {
+                          "passed":  true,
+                          "sourceDigest":  "d5901706c61f984f9556213d1d4da22512f11656e096d9539f22469d01724c36",
+                          "utc":  "2026-11-07T23:58:09.5502532Z",
+                          "reviews":  [
+                                          {
+                                              "directory":  "ordinary-0b51097dc7584b9992e1887438fde91c",
+                                              "reviewed":  true,
+                                              "passed":  true,
+                                              "scope":  "D3D11 release HUD,Shield30 beside health/mana,no active Shield button,Bolt/Ray LMB,dark-red15 above dummy,verified85/70 health,inertRMB,help/inspector/movement",
+                                              "sourceDigest":  "d5901706c61f984f9556213d1d4da22512f11656e096d9539f22469d01724c36"
+                                          },
+                                          {
+                                              "directory":  "mixed-3bf1137268de4ddebfcd7955e380abc9",
+                                              "reviewed":  true,
+                                              "passed":  true,
+                                              "scope":  "D3D11 release HUD,Shield30 beside health/mana,no active Shield button,Bolt/Ray LMB,dark-red15 above dummy,verified85/70 health,inertRMB,help/inspector/movement",
+                                              "sourceDigest":  "d5901706c61f984f9556213d1d4da22512f11656e096d9539f22469d01724c36"
+                                          }
+                                      ],
+                          "mixedAuthority":  "Bolt1 Ray1,2 casts,2 hits,30 damage,Shield30,0 rejections,equippedRay; RMB no cast",
+                          "scope":  "Local Windows x64 Mono/D3D11,not a public-service or full performance qualification"
+                      },
+    "serverFixture":  "PASS two independently owned player shields, absorption/overflow, delay restart,6 per second,cap30"
+}

@@ -1,0 +1,81 @@
+﻿{
+    "release":  "0.2.0.3",
+    "utc":  "2026-11-07T21:47:00.2545058Z",
+    "qualified":  true,
+    "scope":  "Local Windows x64 Mono ControllerLab; D3D11 ordinary release; shared development PC, not public production certification",
+    "sourceDigest":  "f2ace7b7222b6523e68362c4595ac49d4075435b21262755661b3d1058260d37",
+    "profileSourceDigest":  "b97c481bcdff52891f6d443d8e8f9e958beb5c3392b41e1d9eaeaf4c76c6b2aa",
+    "sourceTransition":  {
+                             "validated":  true,
+                             "profileSourceDigest":  "b97c481bcdff52891f6d443d8e8f9e958beb5c3392b41e1d9eaeaf4c76c6b2aa",
+                             "finalSourceDigest":  "f2ace7b7222b6523e68362c4595ac49d4075435b21262755661b3d1058260d37",
+                             "configuration":  "5b2f9be1970e9289d9ad763c75324d9e040cac5adccd8e736011bed508bce716",
+                             "scope":  "Only UXML help newlines and SessionOverlay verified target-health reads changed. Exact transformations are checked, with complete before/after inventories of all Assets/Scripts/ProjectSettings and package manifest/lock. Simulation/input/query/settings bytes are identical. Network profiles retain their original source identity. Final rebuilt presentation requires separate release review.",
+                             "changedFiles":  [
+                                                  "Assets/Game/Runtime/SessionOverlay.cs",
+                                                  "Assets/Game/UI/TrainingHud.uxml"
+                                              ],
+                             "files":  253,
+                             "utc":  "2026-11-07T21:40:29.8340804Z"
+                         },
+    "configuration":  "5b2f9be1970e9289d9ad763c75324d9e040cac5adccd8e736011bed508bce716",
+    "provenanceScope":  "all-assets+scripts+project-settings-v3",
+    "archive":  "qualification.zip",
+    "archiveSha256":  "19e0d26d6b3423e035f1dd38d0ce59589bc9284c59a8e571d922eb0234d9afe7",
+    "archiveBytes":  18387723,
+    "artifactRoot":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.3-training-ui\\Build\\V0.2.0.3",
+    "artifactFiles":  1066,
+    "combatRuns":  [
+                       "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.3-training-ui\\TestResults\\CombatStandalone\\19710937d9f54af6b0856b04ef8b6f48",
+                       "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.3-training-ui\\TestResults\\CombatStandalone\\3c23f00147d94965b522933f5227076f",
+                       "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.3-training-ui\\TestResults\\CombatStandalone\\a3a569449bbb46828298e373f8402d54",
+                       "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.3-training-ui\\TestResults\\CombatStandalone\\b818f7a50c6c4d7db1e59b05eab237a1"
+                   ],
+    "standalone":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.3-training-ui\\TestResults\\Standalone\\bcc9fe3ac8aa4c689f18b38af469b7a4",
+    "releaseReview":  {
+                          "passed":  true,
+                          "utc":  "2026-11-07T21:46:44.9016855Z",
+                          "sourceDigest":  "f2ace7b7222b6523e68362c4595ac49d4075435b21262755661b3d1058260d37",
+                          "reviews":  [
+                                          {
+                                              "directory":  "ordinary-f813a45299de43db8b30521fc33eb498",
+                                              "reviewed":  true,
+                                              "passed":  true,
+                                              "sourceDigest":  "f2ace7b7222b6523e68362c4595ac49d4075435b21262755661b3d1058260d37",
+                                              "scope":  "D3D11 release HUD; default Bolt, slot-selected Ray, verified85/70 target health, Shield, corrected help newlines, inspector, jump/dash/movement; disabled diagnostic controls; screenshots reviewed by agent"
+                                          },
+                                          {
+                                              "directory":  "mixed-6e605ec5094041348bcbda7722525d71",
+                                              "reviewed":  true,
+                                              "passed":  true,
+                                              "sourceDigest":  "f2ace7b7222b6523e68362c4595ac49d4075435b21262755661b3d1058260d37",
+                                              "scope":  "D3D11 release HUD; default Bolt, slot-selected Ray, verified85/70 target health, Shield, corrected help newlines, inspector, jump/dash/movement; disabled diagnostic controls; screenshots reviewed by agent"
+                                          }
+                                      ],
+                          "mixedAuthority":  "Bolt1 Ray1 Shield1,3 casts,2 hits,30 damage,0 rejections,equippedRay; ordinary release client accepted by diagnostic server without unsupported trace packets",
+                          "limitations":  "Windows x64 Mono/D3D11/local PC only; not a WAN,DX12 or full performance certification"
+                      },
+    "hudObservation":  {
+                           "scope":  "Idle local host Editor,1000 manual private Refresh invocations after20 warmups; includes reflection/string/target-query costs, excludes normal Update/layout/draw and is not a zero-GC or production benchmark",
+                           "refreshMeanMicroseconds":  15.688400000000001,
+                           "allocationCounterSupported":  false,
+                           "calibrationBytes":  0,
+                           "allocatedBytesPerRefresh":  null,
+                           "samples":  [
+                                           "documents=1, runtimePanels=1, elements=141, managed=137289728",
+                                           "documents=1, runtimePanels=1, elements=141, managed=141176832",
+                                           "documents=1, runtimePanels=1, elements=141, managed=151805952",
+                                           "documents=1, runtimePanels=1, elements=141, managed=139210752",
+                                           "documents=1, runtimePanels=1, elements=141, managed=143470592",
+                                           "documents=1, runtimePanels=1, elements=141, managed=148320256",
+                                           "documents=1, runtimePanels=1, elements=141, managed=151105536"
+                                       ],
+                           "controls":  [
+                                            "CycleSource =\u003e Prediction",
+                                            "Freeze =\u003e True",
+                                            "Older =\u003e True",
+                                            "ToggleVolumes =\u003e False"
+                                        ],
+                           "sceneDirty":  false
+                       }
+}

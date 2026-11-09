@@ -1,0 +1,15 @@
+﻿{
+    "passed":  true,
+    "qualified":  false,
+    "utc":  "2026-11-08T19:47:48.5903662Z",
+    "sourceDigest":  "a7a6ee6dca8ec9f58fe7eec65a09ff9def98438e271ed4bb30d65c866c080879",
+    "configuration":  "f0dc308708561e3c99853b06d5673bc9e341ea19e686240422a04fc861b862fe",
+    "archiveSha256":  "701a75e588342f142e2cc994cf469cbad2510ce6b289036d6179474aea1ea7b3",
+    "readableEntries":  5291,
+    "uncompressedBytes":  166262053,
+    "logsScanned":  581,
+    "redactionMarkers":  44,
+    "matchingManifests":  4,
+    "knownFailedLoadAttempts":  5,
+    "scope":  "Archive hash/path/readability/manifests and known launch-credential redaction review;does not override failed gameplay/load qualification"
+}

@@ -1,0 +1,71 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+    <ui:VisualElement name="session" class="session" picking-mode="Ignore">
+      <ui:Label text="CAPSULE / TRAINING LAB" class="brand" picking-mode="Ignore"/>
+      <ui:Label name="connection" text="Connecting…" class="muted" picking-mode="Ignore"/>
+    </ui:VisualElement>
+    <ui:VisualElement class="target-row" picking-mode="Ignore">
+      <ui:VisualElement name="target" class="target panel" picking-mode="Ignore">
+        <ui:Label name="target-name" class="strong" picking-mode="Ignore"/>
+        <ui:ProgressBar name="target-health" low-value="0" high-value="100" title="" picking-mode="Ignore"/>
+        <ui:Label name="target-value" class="muted" picking-mode="Ignore"/>
+        <ui:Label name="target-effects" class="muted" picking-mode="Ignore"/>
+      </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="toolbar" class="toolbar">
+      <ui:Button name="volumes" text="Volumes ON"/>
+      <ui:Button name="inspector" text="F1 · Lab"/>
+      <ui:Button name="help-button" text="?"/>
+    </ui:VisualElement>
+    <ui:VisualElement class="footer" picking-mode="Ignore">
+      <ui:VisualElement class="vitals panel" picking-mode="Ignore">
+        <ui:VisualElement class="vital" picking-mode="Ignore"><ui:Label name="health-label" text="Health —" picking-mode="Ignore"/><ui:ProgressBar name="health" low-value="0" high-value="100" title="" picking-mode="Ignore"/></ui:VisualElement>
+        <ui:VisualElement class="vital mana" picking-mode="Ignore"><ui:Label name="mana-label" text="Mana —" picking-mode="Ignore"/><ui:ProgressBar name="mana" low-value="0" high-value="100" title="" picking-mode="Ignore"/></ui:VisualElement>
+        <ui:VisualElement class="vital shield-vital" picking-mode="Ignore"><ui:Label name="shield-label" text="Shield —" picking-mode="Ignore"/><ui:ProgressBar name="shield" low-value="0" high-value="30" title="" picking-mode="Ignore"/></ui:VisualElement>
+        <ui:Label name="dash-label" text="Ctrl · Dash ready" class="muted" picking-mode="Ignore"/>
+      </ui:VisualElement>
+      <ui:VisualElement name="weapons" class="weapons panel">
+        <ui:VisualElement name="modifiers" class="modifiers panel">
+          <ui:Button name="modifier-0" text="No modifier"/>
+          <ui:Button name="modifier-1" text="Slow 50% · 3s"/>
+          <ui:Button name="modifier-2" text="Stun · 1s"/>
+          <ui:Button name="modifier-3" text="Silence · 2s"/>
+          <ui:Button name="modifier-4" text="Damage over time · 3s"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="weapon-summary" picking-mode="Ignore"><ui:Label name="equipped" text="Waiting for your player" class="equipped" picking-mode="Ignore"/><ui:Label name="action-hint" text="LMB · primary" class="muted" picking-mode="Ignore"/></ui:VisualElement>
+        <ui:VisualElement class="slots">
+          <ui:Button name="weapon-1"><ui:Label text="1" class="key"/><ui:Label text="Strike" class="slot-name"/><ui:Label name="cooldown-1" text="Ready" class="slot-status"/></ui:Button>
+          <ui:Button name="weapon-2"><ui:Label text="2" class="key"/><ui:Label text="Bolt" class="slot-name"/><ui:Label name="cooldown-2" text="Ready" class="slot-status"/></ui:Button>
+          <ui:Button name="weapon-3"><ui:Label text="3" class="key"/><ui:Label text="Ray" class="slot-name"/><ui:Label name="cooldown-3" text="Ready" class="slot-status"/></ui:Button>
+          <ui:Button name="weapon-4"><ui:Label text="4" class="key"/><ui:Label text="Ground Box" class="slot-name"/><ui:Label name="cooldown-4" text="Ready" class="slot-status"/></ui:Button>
+          <ui:Button name="weapon-5"><ui:Label text="5" class="key"/><ui:Label text="Channel" class="slot-name"/><ui:Label name="cooldown-5" text="Ready" class="slot-status"/></ui:Button>
+          <ui:Button name="weapon-6"><ui:Label text="6" class="key"/><ui:Label text="Charge" class="slot-name"/><ui:Label name="cooldown-6" text="Ready" class="slot-status"/></ui:Button>
+        </ui:VisualElement>
+        <ui:ProgressBar name="cast-progress" low-value="0" high-value="100" title="" picking-mode="Ignore"/>
+        <ui:Label name="feedback" text="Click a slot · 1–6 · wheel over world" class="feedback" picking-mode="Ignore"/>
+      </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="drawer" class="drawer panel">
+      <ui:VisualElement class="drawer-title"><ui:Label text="LAB INSPECTOR" class="brand"/><ui:Button name="close-drawer" text="×"/></ui:VisualElement>
+      <ui:ScrollView name="lab-scroll" mode="Vertical">
+        <ui:Label text="PLAYER / TRAINING" class="section"/>
+        <ui:Label name="player-detail" class="detail"/>
+        <ui:Label text="COLLISION RECORDS" class="section"/>
+        <ui:VisualElement class="debug-buttons"><ui:Button name="source-button" text="F2 · Sources"/><ui:Button name="freeze-button" text="F3 · Freeze"/><ui:Button name="older-button" text="F4 · Older"/></ui:VisualElement>
+        <ui:Label name="collision-detail" class="detail"/>
+        <ui:Label text="NETWORK / SESSION" class="section"/>
+        <ui:Label name="network-detail" class="detail"/>
+        <ui:Label text="Inspection does not pause the session. Preview and prediction are not confirmed damage. Traces are bounded samples; drops are visible." class="muted detail"/>
+      </ui:ScrollView>
+    </ui:VisualElement>
+    <ui:VisualElement name="help" class="help-backdrop">
+      <ui:VisualElement class="help-card panel">
+        <ui:Label text="TRAINING CONTROLS" class="brand"/>
+        <ui:ScrollView class="help-scroll" mode="Vertical">
+        <ui:Label name="help-text" text="WASD · Move relative to camera&#10;Shift · Run +30%&#10;Space · Jump&#10;Ctrl · Dash 2× / 2 seconds&#10;&#10;1–6 / slot click / wheel · Equip&#10;LMB · Use equipped attack&#10;Hold LMB · Channel or charge&#10;Release LMB · Release charged shot&#10;Shield 30 · Automatic; 6/s after 5s without damage&#10;Modifier row · Next attack only; active attacks keep their modifier&#10;&#10;F1 · Lab inspector&#10;F2 · Collision sources&#10;F3 / F4 · Freeze / older record&#10;H / ? · Help&#10;Esc · Close panels&#10;&#10;All players share a spawn and can pass through each other. Training attacks ignore other players; targets and world remain interactive. The multiplayer session continues while help is open." class="detail"/>
+        </ui:ScrollView>
+        <ui:Button name="close-help" text="Return to training"/>
+      </ui:VisualElement>
+    </ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>

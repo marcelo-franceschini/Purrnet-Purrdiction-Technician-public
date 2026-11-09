@@ -1,0 +1,36 @@
+﻿{
+    "release":  "0.2.0.2",
+    "utc":  "2026-11-07T07:32:46.6223364Z",
+    "qualified":  true,
+    "scope":  "Windows x64 Mono ControllerLab; D3D11 basic ordinary release capture; measured local profiles only",
+    "sourceDigest":  "b3564bb7c0354db5dd26b7d413dc6a73acac7372087f67f53feafdc919df878b",
+    "configuration":  "e4709333242fdddc33ec92d549788ede4437cb81ae3a365214d37f0994d70cb1",
+    "archive":  "qualification.zip",
+    "archiveSha256":  "d0f268ad3b6e37f4ca5891e4030dd3eb4d3dbdbb54d6c91fd20193c919ff0dd8",
+    "archiveBytes":  11673208,
+    "artifactRoot":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.2-combat\\Build\\V0.2.0.2",
+    "artifactFiles":  1066,
+    "combatRuns":  [
+                       "641180ef4dda4d6f8593f138f35fa1dd",
+                       "d10d4debd784488e97ec09a73a0eccab",
+                       "eaf17fb235af40e3bdd49c5be9101de4",
+                       "dd8a696db842494593b744aec0845b98",
+                       "453ba071836d4525ba963916f540b73e",
+                       "69ac79ce031247bfa4d2b15d0eb6781f"
+                   ],
+    "standalone":  "8f7062eac5e94e41b88a54ea48092cf9",
+    "releaseReviews":  [
+                           {
+                               "directory":  "ordinary-4c0e5554e115457b9718e8e0b34dfe56",
+                               "reviewed":  true,
+                               "passed":  true,
+                               "scope":  "D3D11 basic attack/movement/jump/dash; observed active shield; incidental startup cast means not a controlled exactly-once or shield-tap proof"
+                           },
+                           {
+                               "directory":  "mixed-e169ab53e14f4804b0f2e52f66b01594",
+                               "reviewed":  true,
+                               "passed":  true,
+                               "scope":  "Diagnostic server/ordinary release client; Bolt1/Ray1/Shield2 accepted, one hit/15 damage; Ray missed; no unsupported packet/runtime exception"
+                           }
+                       ]
+}

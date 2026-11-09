@@ -1,0 +1,21 @@
+* text=auto eol=lf
+*.cs text diff=csharp
+*.ps1 text
+*.md text
+*.json text
+*.unity text
+*.prefab text
+*.meta text
+*.mat text
+*.shader text
+*.uxml text
+*.uss text
+*.tss text
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.dll binary
+*.zip binary
+
+# Historical evidence is optional for building; fetch its contents with Git LFS.
+Documentation/Evidence/**/*.zip filter=lfs diff=lfs merge=lfs -text

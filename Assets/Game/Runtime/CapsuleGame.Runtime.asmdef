@@ -1,0 +1,6 @@
+{
+  "name": "CapsuleGame.Runtime",
+  "rootNamespace": "CapsuleGame",
+  "references": ["PurrNet.Runtime", "PurrNet.Prediction", "Unity.InputSystem"],
+  "autoReferenced": true
+}

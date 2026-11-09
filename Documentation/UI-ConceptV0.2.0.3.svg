@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="820" viewBox="0 0 1360 820" role="img" aria-label="Proposed combat testing facility UI with a bottom weapon selector, compact vitals, target health and optional lab inspector">
+  <defs>
+    <pattern id="grid" width="68" height="40" patternUnits="userSpaceOnUse" patternTransform="matrix(1 .24 -1 .24 680 70)"><path d="M68 0H0V40" fill="none" stroke="#7996a5" stroke-opacity=".18" stroke-width="1.5"/></pattern>
+    <linearGradient id="world" x2="0" y2="1"><stop stop-color="#1b2935"/><stop offset="1" stop-color="#111c25"/></linearGradient>
+    <linearGradient id="local" x2="1" y2="0"><stop stop-color="#2193a9"/><stop offset=".55" stop-color="#7fe0e4"/><stop offset="1" stop-color="#3b9baf"/></linearGradient>
+    <linearGradient id="dummy" x2="1" y2="0"><stop stop-color="#aa7640"/><stop offset=".55" stop-color="#e5bb74"/><stop offset="1" stop-color="#b2864c"/></linearGradient>
+    <style>
+      text{font-family:'Segoe UI',Arial,sans-serif;fill:#e8eced;font-size:16px} .sub{fill:#9cabb7;font-size:13px}.tiny{fill:#8d9eab;font-size:12px;letter-spacing:1px}.title{font-size:19px;font-weight:600;letter-spacing:1px}.amber{fill:#e8c58b}.panel{fill:#101923;stroke:#33414d;stroke-width:1}.slot{fill:#182430;stroke:#3a4b58;stroke-width:1}.key{fill:#a4b5c3;font-size:12px}.name{font-size:14px;font-weight:600}.line{fill:none;stroke:#c8d3db;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+  </defs>
+  <rect width="1360" height="820" fill="url(#world)"/>
+  <rect y="54" width="1360" height="620" fill="url(#grid)"/>
+  <path d="M98 338L438 188 695 264 353 419Z" fill="#253b45" stroke="#435b65"/>
+  <path d="M98 338V370L353 453V419Z" fill="#1c2b35"/><path d="M353 419L695 264V297L353 453Z" fill="#1e303b"/>
+  <path d="M159 312L435 193 504 214 228 337Z" fill="#3f6471" stroke="#65828c"/>
+  <text x="231" y="322" transform="rotate(-24 231 322)" class="tiny">MOVEMENT COURSE</text>
+  <path d="M802 256L1052 164 1242 229 993 327Z" fill="none" stroke="#52626b" stroke-dasharray="7 7"/>
+  <text x="1043" y="302" class="tiny" transform="rotate(-21 1043 302)">TARGET RANGE</text>
+  <ellipse cx="900" cy="390" rx="35" ry="14" fill="#000" opacity=".24"/>
+  <rect x="882" y="316" width="34" height="72" rx="17" fill="url(#dummy)"/>
+  <ellipse cx="1072" cy="309" rx="31" ry="12" fill="#000" opacity=".22"/>
+  <rect x="1058" y="241" width="30" height="68" rx="15" fill="url(#dummy)"/>
+  <ellipse cx="1160" cy="410" rx="31" ry="12" fill="#000" opacity=".22"/>
+  <rect x="1145" y="341" width="30" height="69" rx="15" fill="url(#dummy)"/>
+  <ellipse cx="650" cy="517" rx="42" ry="16" fill="#000" opacity=".28"/>
+  <ellipse cx="650" cy="516" rx="37" ry="15" fill="none" stroke="#79cbd6" stroke-width="2"/>
+  <rect x="633" y="439" width="34" height="78" rx="17" fill="url(#local)"/>
+  <text x="650" y="551" text-anchor="middle" class="sub">YOU · 002</text>
+  <path d="M671 474L885 382" stroke="#e3c28d" stroke-width="1.5" stroke-dasharray="5 7" opacity=".65"/>
+  <path d="M890 375H908M899 366V384" stroke="#f1dfbe" stroke-width="1.5"/>
+  <text x="773" y="462" class="sub">Equipped-weapon preview</text>
+  <rect width="1360" height="54" fill="#0c141d"/>
+  <text x="28" y="34" class="title">CAPSULE / TRAINING LAB</text>
+  <text x="1332" y="33" text-anchor="end" class="tiny">DESIGN MOCKUP · PROPOSED V0.2.0.3</text>
+  <rect x="24" y="75" width="226" height="42" rx="8" class="panel"/>
+  <circle cx="43" cy="96" r="4" fill="#96bca6"/>
+  <text x="57" y="101" font-size="14">Player 002</text><text x="229" y="101" text-anchor="end" class="sub">Connected</text>
+  <rect x="528" y="75" width="304" height="69" rx="8" class="panel"/>
+  <text x="546" y="99" class="name">TRAINING TARGET A</text><text x="813" y="99" text-anchor="end" class="sub">85 / 100</text>
+  <rect x="546" y="112" width="268" height="6" rx="3" fill="#32404a"/><rect x="546" y="112" width="228" height="6" rx="3" fill="#ca7d80"/>
+  <text x="546" y="133" class="sub">Verified health</text>
+  <rect x="1002" y="75" width="142" height="42" rx="8" class="panel"/><text x="1073" y="101" text-anchor="middle" class="amber" font-size="14">Volumes ON</text>
+  <rect x="1154" y="75" width="132" height="42" rx="8" class="panel"/><text x="1220" y="101" text-anchor="middle" font-size="14">F1 · Lab</text>
+  <rect x="1296" y="75" width="40" height="42" rx="8" class="panel"/><text x="1316" y="101" text-anchor="middle">?</text>
+  <text x="1334" y="639" text-anchor="end" class="sub">Inspector closed · open for collision and network details</text>
+  <rect x="24" y="678" width="222" height="118" rx="10" class="panel"/>
+  <text x="42" y="704" class="sub">HEALTH</text><text x="228" y="704" text-anchor="end" font-size="14">100 / 100</text>
+  <rect x="42" y="714" width="186" height="7" rx="3" fill="#3a303b"/><rect x="42" y="714" width="186" height="7" rx="3" fill="#c77d86"/>
+  <text x="42" y="745" class="sub">MANA</text><text x="228" y="745" text-anchor="end" font-size="14">95 / 100</text>
+  <rect x="42" y="755" width="186" height="7" rx="3" fill="#263748"/><rect x="42" y="755" width="177" height="7" rx="3" fill="#71a9c9"/>
+  <text x="42" y="783" class="sub">Ctrl · Dash ready</text>
+  <rect x="264" y="678" width="860" height="118" rx="10" class="panel"/>
+  <text x="282" y="704" class="amber" font-weight="600">BOLT · EQUIPPED</text>
+  <text x="467" y="704" class="sub">LMB · press to fire</text><text x="751" y="704" class="sub">5 mana</text><text x="922" y="704" text-anchor="end" class="sub">Ready</text>
+  <rect x="280" y="718" width="96" height="63" rx="6" class="slot"/><text x="289" y="734" class="key">1</text><path d="M322 731L337 746M337 731L322 746M325 749L319 755" class="line"/><text x="328" y="771" text-anchor="middle" class="name">Strike</text>
+  <rect x="386" y="718" width="96" height="63" rx="6" fill="#2d2b27" stroke="#e5c38b" stroke-width="2"/><text x="395" y="734" class="key">2</text><path d="M431 728L424 741H436L429 754" class="line" style="stroke:#e5c38b"/><text x="434" y="771" text-anchor="middle" class="name amber">Bolt</text>
+  <rect x="492" y="718" width="96" height="63" rx="6" class="slot"/><text x="501" y="734" class="key">3</text><path d="M525 741H555M551 735L557 741 551 747" class="line"/><text x="540" y="771" text-anchor="middle" class="name">Ray</text>
+  <rect x="598" y="718" width="96" height="63" rx="6" class="slot"/><text x="607" y="734" class="key">4</text><path d="M631 732H659V750H631Z" class="line" stroke-dasharray="4 3"/><text x="646" y="771" text-anchor="middle" class="name">Ground Box</text>
+  <rect x="704" y="718" width="96" height="63" rx="6" class="slot"/><text x="713" y="734" class="key">5</text><path d="M736 735H766M736 741H766M736 747H766" class="line"/><text x="752" y="771" text-anchor="middle" class="name">Channel</text>
+  <rect x="810" y="718" width="96" height="63" rx="6" class="slot"/><text x="819" y="734" class="key">6</text><circle cx="858" cy="741" r="11" class="line"/><path d="M858 726V733M858 749V756M843 741H850M866 741H873" class="line"/><text x="858" y="771" text-anchor="middle" class="name">Charge</text>
+  <path d="M945 718V781" stroke="#34424d"/>
+  <text x="973" y="736" class="sub">RMB</text><path d="M1077 727L1090 732V743Q1088 751 1077 756Q1066 751 1064 743V732Z" class="line"/><text x="973" y="769" class="name">Shield</text>
+  <text x="1146" y="705" class="tiny">SELECT</text><text x="1146" y="731" class="sub">Click · 1–6 · wheel</text><text x="1146" y="761" class="sub">WASD · Shift · Space</text><text x="1146" y="785" class="sub">Existing movement</text>
+  <text x="24" y="813" class="tiny">ILLUSTRATIVE VALUES · SHIELD BINDING OPEN FOR DISCUSSION · NO RUNTIME UI HAS BEEN CHANGED</text>
+</svg>

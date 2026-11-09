@@ -1,0 +1,7 @@
+{
+  "name": "CapsuleGame.Editor",
+  "rootNamespace": "CapsuleGame.Editor",
+  "references": ["CapsuleGame.Runtime", "PurrNet.Runtime", "PurrNet.Prediction", "Unity.InputSystem", "ParrelSync"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

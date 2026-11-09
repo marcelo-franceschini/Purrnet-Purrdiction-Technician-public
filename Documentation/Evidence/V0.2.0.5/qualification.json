@@ -1,0 +1,45 @@
+﻿{
+    "release":  "0.2.0.5",
+    "qualified":  true,
+    "utc":  "2026-11-08T05:12:47.7309997Z",
+    "sourceDigest":  "0f2a31d4a243794d0a7f2e23f655069b9023ff95a3ea86ba598de6f9167b8c25",
+    "configuration":  "5cde20b6eaa97c2f764eb8113248b06b58eb5366ec6487c2a0731443caae399d",
+    "scope":  "Local Windows x64 Mono/D3D11: modifiers/delivery, actual rollback, UI and short independent baseline/impaired integration; no sustained/WAN/public production certification",
+    "archive":  "qualification.zip",
+    "archiveSha256":  "1a4782d875a14f42f1b9457edbc530fa230d720d7223ba843b02bbefcde46237",
+    "archiveBytes":  9945322,
+    "artifactRoot":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.5-modifiers\\Build\\V0.2.0.5",
+    "artifactFiles":  1066,
+    "regressions":  580,
+    "captureChecks":  6,
+    "combatRuns":  [
+                       "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.5-modifiers\\TestResults\\CombatStandalone\\7ce98214b623412ca3d4e77fbbd71187",
+                       "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.5-modifiers\\TestResults\\CombatStandalone\\848d21bb6b0e43e0a655e1159c8cf80f",
+                       "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.5-modifiers\\TestResults\\CombatStandalone\\ca086cda73704744864564fbea194ccb",
+                       "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.5-modifiers\\TestResults\\CombatStandalone\\f09d7779689e418db7752a8bc169b83a"
+                   ],
+    "standalone":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.5-modifiers\\TestResults\\Standalone\\ca226ceff81d493ba2fac496f3cd47b4",
+    "releaseReview":  {
+                          "passed":  true,
+                          "sourceDigest":  "0f2a31d4a243794d0a7f2e23f655069b9023ff95a3ea86ba598de6f9167b8c25",
+                          "utc":  "2026-11-08T05:10:49.2966566Z",
+                          "reviews":  [
+                                          {
+                                              "directory":  "ordinary-4f95cdf4643e4857a8c6b867908a0d72",
+                                              "reviewed":  true,
+                                              "passed":  true,
+                                              "scope":  "D3D11 release modifier row/None selection,smaller six skill buttons,Shield30 beside health/mana,no active Shield button,Bolt/Ray LMB,dark-red15 above dummy,verified85/70 health,inertRMB,help/inspector/movement",
+                                              "sourceDigest":  "0f2a31d4a243794d0a7f2e23f655069b9023ff95a3ea86ba598de6f9167b8c25"
+                                          },
+                                          {
+                                              "directory":  "mixed-d27d17e364db4389aa8becec29a29046",
+                                              "reviewed":  true,
+                                              "passed":  true,
+                                              "scope":  "D3D11 release modifier row/None selection,smaller six skill buttons,Shield30 beside health/mana,no active Shield button,Bolt/Ray LMB,dark-red15 above dummy,verified85/70 health,inertRMB,help/inspector/movement",
+                                              "sourceDigest":  "0f2a31d4a243794d0a7f2e23f655069b9023ff95a3ea86ba598de6f9167b8c25"
+                                          }
+                                      ],
+                          "mixedAuthority":  "Bolt1 Ray1,2 casts,2 hits,30 damage,Shield30,0 rejections,equippedRay; RMB no cast",
+                          "scope":  "Local Windows x64 Mono/D3D11,not a public-service or full performance qualification"
+                      }
+}

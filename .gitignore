@@ -1,0 +1,53 @@
+# Unity-generated project data
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Ll]ogs/
+**/[Uu]serSettings/
+**/[Mm]emoryCaptures/
+**/[Rr]ecordings/
+
+# Build outputs only; source folders such as Assets/Game/Editor/Build stay visible
+/[Bb]uild/
+/[Bb]uilds/
+/Game/GameFolder/[Bb]uild/
+/Game/GameFolder/[Bb]uilds/
+
+# Original UVCS project and its ParrelSync clones are local migration references
+/Game/
+/.verification/
+/TestResults/
+/Artifacts/
+
+# Unity and IDE generated project files
+*.csproj
+*.sln
+*.slnx
+*.user
+*.suo
+*.pidb
+*.booproj
+*.svclog
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.idea/
+.vsconfig
+
+# Unity Version Control workspace metadata
+**/.plastic/
+**/ignore.conf
+**/collabignore.txt
+
+# Local environment and transient files
+.env
+.env.*
+*.log
+*.tmp
+*.temp
+*.bak
+Thumbs.db
+Desktop.ini
+.DS_Store

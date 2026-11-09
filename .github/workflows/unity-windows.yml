@@ -1,0 +1,34 @@
+name: Unity Windows verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: [self-hosted, Windows, X64, unity-6000.6.8f1]
+    timeout-minutes: 60
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Build, inspect and run independent peers
+        shell: powershell
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-ControllerVerification.ps1 -ProjectPath $env:GITHUB_WORKSPACE
+      - name: Preserve verification reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: windows-verification
+          path: |
+            TestResults/*checks.xml
+            TestResults/Release/
+            TestResults/Standalone/
+            TestResults/CombatStandalone/
+            !TestResults/**/*.log
+          retention-days: 30

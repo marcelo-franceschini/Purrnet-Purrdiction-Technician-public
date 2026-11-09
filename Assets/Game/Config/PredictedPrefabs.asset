@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fd6605d666f95f479712408e07522e5, type: 3}
+  m_Name: PredictedPrefabs
+  m_EditorClassIdentifier: PurrNet.Prediction::PurrNet.Prediction.PredictedPrefabs
+  autoGenerate: 0
+  poolByDefault: 0
+  _folder: {fileID: 0}
+  searchAllIfNoFolder: 1
+  linkedPredictedPrefabs: []
+  prefabs:
+  - guid: 4d44d37a251ffd5408ce34475aeed75e
+    prefab: {fileID: 3418568556825858636, guid: 4d44d37a251ffd5408ce34475aeed75e, type: 3}
+    pooled: 0
+    warmupCount: 0
+  - guid: 8ee9d7d3939080445b376fe151f07611
+    prefab: {fileID: 1717114478091686683, guid: 8ee9d7d3939080445b376fe151f07611, type: 3}
+    pooled: 0
+    warmupCount: 0
+  - guid: 89e9ca4fba9d494439baaf831006ac49
+    prefab: {fileID: 9101799409111005656, guid: 89e9ca4fba9d494439baaf831006ac49, type: 3}
+    pooled: 0
+    warmupCount: 0
+  - guid: 4494a3304f195944aae181d515614d1a
+    prefab: {fileID: 4198632349693519956, guid: 4494a3304f195944aae181d515614d1a, type: 3}
+    pooled: 0
+    warmupCount: 0
+  _prefabs: []
+  _newPrefabs: []

@@ -1,0 +1,157 @@
+﻿{
+    "release":  "0.2.0.6",
+    "status":  "development-known-limits",
+    "qualified":  false,
+    "utc":  "2026-11-08T19:46:33.2341934Z",
+    "sourceDigest":  "a7a6ee6dca8ec9f58fe7eec65a09ff9def98438e271ed4bb30d65c866c080879",
+    "configuration":  "f0dc308708561e3c99853b06d5673bc9e341ea19e686240422a04fc861b862fe",
+    "scope":  "Development checkpoint. NOT fully qualified: retained thirty-client reliability failures and incomplete memory-limited capacity tests. Passing unit/authority/functional/UI gates do not override failed load gates.",
+    "archive":  "development-checkpoint.zip",
+    "archiveSha256":  "701a75e588342f142e2cc994cf469cbad2510ce6b289036d6179474aea1ea7b3",
+    "archiveBytes":  31834736,
+    "artifactRoot":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\Build\\V0.2.0.6",
+    "artifactFiles":  1066,
+    "regressions":  1493,
+    "unresolvedFailures":  [
+                               {
+                                   "artifacts":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\TestResults\\CombatLoad\\022c48ea32bf4f6db604f9166dbe50c4",
+                                   "clients":  30,
+                                   "seconds":  120,
+                                   "mode":  "burst",
+                                   "recovery":  false,
+                                   "latency":  0,
+                                   "jitter":  0,
+                                   "loss":  0,
+                                   "clientFrameRate":  30,
+                                   "failure":  "System.Management.Automation.RuntimeException: client1 legal request acceptance below99%: 0.580555555555556"
+                               },
+                               {
+                                   "artifacts":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\TestResults\\CombatLoad\\319e142c43d2412693ddf909fcb1ade2",
+                                   "clients":  30,
+                                   "seconds":  120,
+                                   "mode":  "mixed",
+                                   "recovery":  true,
+                                   "latency":  0,
+                                   "jitter":  0,
+                                   "loss":  0,
+                                   "clientFrameRate":  30,
+                                   "failure":  "System.Management.Automation.RuntimeException: Host memory pressure: less than768MiB physically available; stop owned load processes"
+                               },
+                               {
+                                   "artifacts":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\TestResults\\CombatLoad\\cec190768e7646fcb00ee23965a939ff",
+                                   "clients":  30,
+                                   "seconds":  600,
+                                   "mode":  "burst",
+                                   "recovery":  false,
+                                   "latency":  0,
+                                   "jitter":  0,
+                                   "loss":  0,
+                                   "clientFrameRate":  15,
+                                   "failure":  "System.Management.Automation.RuntimeException: client1 legal request acceptance below99%: 0.899628252788104"
+                               },
+                               {
+                                   "artifacts":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\TestResults\\CombatLoad\\d7bdbdc955b1461a8e6b76154ce0c6af",
+                                   "clients":  30,
+                                   "seconds":  600,
+                                   "mode":  "mixed",
+                                   "recovery":  false,
+                                   "latency":  100,
+                                   "jitter":  20,
+                                   "loss":  3,
+                                   "clientFrameRate":  30,
+                                   "failure":  "System.Management.Automation.RuntimeException: Host memory pressure: less than768MiB physically available; stop owned load processes"
+                               },
+                               {
+                                   "artifacts":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\TestResults\\CombatLoad\\e1dfa2a66db94222be997f537c26bd27",
+                                   "clients":  30,
+                                   "seconds":  600,
+                                   "mode":  "mixed",
+                                   "recovery":  false,
+                                   "latency":  0,
+                                   "jitter":  0,
+                                   "loss":  0,
+                                   "clientFrameRate":  30,
+                                   "failure":  "System.Management.Automation.RuntimeException: Host memory pressure: less than768MiB physically available; stop owned load processes"
+                               }
+                           ],
+    "authority":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\TestResults\\AuthorityStandalone\\72790cb605164eedb7199d1b759db000",
+    "combat":  [
+                   "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\TestResults\\CombatStandalone\\03129365d2314d1eb83f5e558b722de3",
+                   "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\TestResults\\CombatStandalone\\169090c8dcd7461e970753ad2f3543b1",
+                   "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\TestResults\\CombatStandalone\\4ae1af14e35b4086a90154ebd04c9397",
+                   "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\TestResults\\CombatStandalone\\bf1fdfed70c24cf98b0c961e265c6b70"
+               ],
+    "standalone":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\TestResults\\Standalone\\9501c82505404b4fa6d55368d4286e47",
+    "serverLoss":  "C:\\Users\\PC\\Documents\\agents\\PurrnetVerification\\V0.2.0.6-authority-load\\TestResults\\ServerLoss\\32b429d010e548e8966d080878c8938b",
+    "releaseReview":  {
+                          "passed":  true,
+                          "utc":  "2026-11-08T19:43:30.7112935Z",
+                          "sourceDigest":  "a7a6ee6dca8ec9f58fe7eec65a09ff9def98438e271ed4bb30d65c866c080879",
+                          "configuration":  "f0dc308708561e3c99853b06d5673bc9e341ea19e686240422a04fc861b862fe",
+                          "screenshotsActuallyReviewed":  true,
+                          "releaseCaptures":  [
+                                                  "ordinary-40456f043a864b5f9cc9f3d32d494843",
+                                                  "mixed-2eb35b1bb05944f2b14d15b9fc4cfc0d"
+                                              ],
+                          "nativeReleaseInput":  {
+                                                     "passed":  true,
+                                                     "sourceDigest":  "a7a6ee6dca8ec9f58fe7eec65a09ff9def98438e271ed4bb30d65c866c080879",
+                                                     "clientCasts":  2,
+                                                     "bolt":  1,
+                                                     "ray":  1,
+                                                     "dealt":  30,
+                                                     "targetHealth":  70,
+                                                     "shield":  30,
+                                                     "rejections":  0,
+                                                     "jumps":  1,
+                                                     "dashes":  1,
+                                                     "scope":  "Ordinary release client native Windows input plus instrumented dedicated server; screenshot/log review remains separate",
+                                                     "configuration":  "f0dc308708561e3c99853b06d5673bc9e341ea19e686240422a04fc861b862fe"
+                                                 },
+                          "uiBindingPassesPerEditor":  6,
+                          "layoutResolutions":  3,
+                          "passedNetworkProbes":  [
+                                                      "5a4d033603344c8194d45185b39473fe",
+                                                      "9bd2cfe342a94291ab6d8fd9524f573e"
+                                                  ],
+                          "nativeAreaLifecycleFixture":  {
+                                                             "passed":  true,
+                                                             "utc":  "2026-11-08T19:24:25.6521048Z",
+                                                             "injected":  true,
+                                                             "absent":  true,
+                                                             "restored":  true,
+                                                             "entity":  17,
+                                                             "source":  10,
+                                                             "life":  1,
+                                                             "activation":  4294967285,
+                                                             "detonate":  89790,
+                                                             "configuration":  "f0dc308708561e3c99853b06d5673bc9e341ea19e686240422a04fc861b862fe",
+                                                             "scope":  "Native client deletion/corruption restored from authoritative hierarchy/state. Trusted server fixture; ordinary input/damage tested separately."
+                                                         },
+                          "lateJoinFixture":  "511330477dbd40f8a75e438008c11cb3",
+                          "console":  {
+                                          "passed":  true,
+                                          "requiresConnectedSessionHealth":  true,
+                                          "startedUtc":  "2026-11-08T19:32:55.3693901Z",
+                                          "finishedUtc":  "2026-11-08T19:34:28.0197376Z",
+                                          "observationSeconds":  60,
+                                          "startup":  [
+                                                          {
+                                                              "role":  "host",
+                                                              "warnings":  0,
+                                                              "errors":  0
+                                                          },
+                                                          {
+                                                              "role":  "clone",
+                                                              "warnings":  1,
+                                                              "errors":  0
+                                                          }
+                                                      ],
+                                          "failure":  null,
+                                          "artifacts":  "C:\\Users\\PC\\Documents\\agents\\Purrnet Purrdiction Technician\\Game\\GameFolder\\TestResults\\AuthorityV0.2.0.6\\ConsoleGate\\fd27148162964929a48286d76d72b700",
+                                          "scope":  "Prior console entries retained;fresh connected sessions/startup captured separately;sixty-second warm idle observation then Edit Mode,no errors/warnings in observed/final phases"
+                                      },
+                          "knownWarnings":  "Framework input-starvation recovery occurred in prior diagnostic sessions and once at fresh clone startup;retained,not suppressed",
+                          "scope":  "Named rendered release/UI/correction/lifecycle/console checks only. Thirty-client reliability/capacity remains NOT fully qualified."
+                      }
+}

@@ -1,0 +1,23 @@
+name: Source checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    runs-on: ubuntu-latest
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Validate source boundary and metadata
+        shell: pwsh
+        run: ./Scripts/Tools/Test-Repository.ps1 -ProjectPath $env:GITHUB_WORKSPACE
