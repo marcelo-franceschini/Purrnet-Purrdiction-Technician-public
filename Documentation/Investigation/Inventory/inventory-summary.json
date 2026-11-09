@@ -1,0 +1,69 @@
+{
+    "schema":  1,
+    "sourceCommit":  "d2b09e5f320c025f10112cb56b2b9e7eba670147",
+    "currentScope":  "Existing working-tree contents of tracked paths, excluding Documentation/Investigation; not a clean-commit attestation.",
+    "legacyPath":  "Game/GameFolder",
+    "currentFilesCompared":  869,
+    "missingTrackedPaths":  [
+
+                            ],
+    "legacyFiles":  1007,
+    "legacyBytes":  93818605,
+    "deferredSubtrees":  7,
+    "byKind":  [
+                   {
+                       "kind":  "Asset",
+                       "count":  255
+                   },
+                   {
+                       "kind":  "Dependency",
+                       "count":  467
+                   },
+                   {
+                       "kind":  "Document",
+                       "count":  41
+                   },
+                   {
+                       "kind":  "HistoricalEvidence",
+                       "count":  23
+                   },
+                   {
+                       "kind":  "HistoricalTool",
+                       "count":  173
+                   },
+                   {
+                       "kind":  "LocalConfiguration",
+                       "count":  11
+                   },
+                   {
+                       "kind":  "ProjectSetting",
+                       "count":  31
+                   },
+                   {
+                       "kind":  "Script",
+                       "count":  6
+                   }
+               ],
+    "byMatch":  [
+                    {
+                        "match":  "ByteIdentical",
+                        "count":  321
+                    },
+                    {
+                        "match":  "NoAutomaticMatch",
+                        "count":  222
+                    },
+                    {
+                        "match":  "TextEquivalent",
+                        "count":  464
+                    }
+                ],
+    "limits":  [
+                   "NoAutomaticMatch does not mean lost: relocated or edited content requires review.",
+                   "ByteIdentical matches content, not purpose or current validity.",
+                   "TextEquivalent only normalizes UTF-8 BOM and CRLF; it is not byte identity.",
+                   "LfsDeclaredIdentity checks a pointer declaration; it does not read the stored LFS object.",
+                   "Deferred subtrees are not counted recursively; selected receipts may be examined separately.",
+                   "No historical helper was executed; no archive contents or runtime behavior were verified."
+               ]
+}

@@ -2,6 +2,8 @@
 
 Use Unity 6000.6.8f1 and work from short branches based on `main`. Submit one coherent change per pull request, describe the behavior it changes, and record the checks you ran. Review changes before merging; branch protection is configured in GitHub, not by this document.
 
+Start project or agent work with [the consolidated context](Documentation/ProjectContext.md). It links the recovered requirements, code review criteria, invariants and evidence limits; use the current root checkout as the development source.
+
 Keep every asset with its `.meta`. Move assets through Unity so GUIDs remain stable. The game has one runtime assembly (`CapsuleGame.Runtime`) and one Editor assembly (`CapsuleGame.Editor`); keep Editor dependencies out of runtime. Preserve the existing namespaces and serialized types unless the change includes a tested migration.
 
 Run `Scripts/Tools/Test-Repository.ps1` before submission. Run the regression/build workflow for changes to code, assets, dependencies or project settings. Network input/state/protocol changes require multiplayer verification; SDK timing changes also require the timing checks and an explicit review of the local patch. Follow [BuildAndValidation](Documentation/BuildAndValidation.md).

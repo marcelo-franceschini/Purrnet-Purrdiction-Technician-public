@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "status": "complete",
+  "date": "2026-11-09",
+  "referenceGitCommit": "d2b09e5f320c025f10112cb56b2b9e7eba670147",
+  "scope": "Knowledge recovery, static diagnosis and planning; no new gameplay/runtime qualification.",
+  "originalScope": {
+    "filesRehashed": 1007,
+    "dispositions": 1007,
+    "allOriginalHashesUnchanged": true,
+    "currentAutomaticMatchesRechecked": 768,
+    "documentsMapped": 41,
+    "runtimeCSharpFilesByteIdentical": 42
+  },
+  "tools": {
+    "cataloged": 173,
+    "reviewLevels": {
+      "Triagem estatica de texto; revisao funcional nao realizada": 155,
+      "Leitura dirigida e triagem estatica; sem execucao": 18
+    },
+    "dispositions": {
+      "ManterComoHistorico": 165,
+      "CandidataAAdaptacaoSobDemanda": 5,
+      "JaPreservadaNoCodigoAtual": 3
+    },
+    "archivedSourceContentsVerified": 173
+  },
+  "historicalArchives": {
+    "archives": 7,
+    "entriesStreamedAndHashed": 9194,
+    "expectedInternalHashesVerified": 2602,
+    "sourceArchiveIdentitiesRechecked": true
+  },
+  "legacyClone": {
+    "packageSourceFilesCompared": 467,
+    "sourceDifferences": 0,
+    "additionalLocalFolderMetadata": 27
+  },
+  "historicalThirtyClientLedger": {
+    "attemptedUnique": 7876,
+    "acceptedUnique": 7866,
+    "missingUnique": 10,
+    "missingObservedAtSanitizer": 0,
+    "selectedEntryHashesRechecked": 36,
+    "causeKnown": false
+  },
+  "documentation": {
+    "filesChecked": 19,
+    "localLinksChecked": 168,
+    "missingLocalLinks": []
+  },
+  "repository": {
+    "passed": true,
+    "assetEntries": 141,
+    "assetGuids": 141,
+    "gitIndexChecked": true
+  },
+  "repositoryValidationTree": "Clean export of the staged publication tree; excludes ignored local OS metadata.",
+  "inventoryUtilityPowerShellSyntax": "passed",
+  "gitDiffCheck": "passed",
+  "sourceRuntimeBoundaryUnchanged": true,
+  "legacyArchiveLfsRuleConfirmed": true,
+  "commitOrRemotePublicationPerformed": false,
+  "artifactIdentities": [
+    {
+      "path": "Documentation/Investigation/Inventory/archive-integrity-review.json",
+      "bytes": 5772,
+      "sha256": "8230920345876d76910c4339538ffd6ad8db68d4a58704efb096f8c816cfb18b"
+    },
+    {
+      "path": "Documentation/Investigation/Inventory/clone-comparison.json",
+      "bytes": 6995,
+      "sha256": "fe461c9b754f683fe234f473c384093898faf3d89872535bb1a9b538e89f4b97"
+    },
+    {
+      "path": "Documentation/Investigation/Inventory/deferred-subtrees.csv",
+      "bytes": 353,
+      "sha256": "d793917f39de50a93a64f6dbb03f6105d6e1679e65f52988e525ca478affdc6d"
+    },
+    {
+      "path": "Documentation/Investigation/Inventory/document-map.csv",
+      "bytes": 4416,
+      "sha256": "5abe7311d1699ce4dece56614730b9382d809a3cd1bd7f63bdc995688ad3abc3"
+    },
+    {
+      "path": "Documentation/Investigation/Inventory/final-dispositions.csv",
+      "bytes": 324635,
+      "sha256": "41063aadb54eb0f17b97bc1d71c949a2cb301b3cd98079d3b92e976063d43f2a"
+    },
+    {
+      "path": "Documentation/Investigation/Inventory/inventory-summary.json",
+      "bytes": 2600,
+      "sha256": "2baa15e0a048783d8376b530601ce3cec81cd969cb2698d689413e878acd3762"
+    },
+    {
+      "path": "Documentation/Investigation/Inventory/legacy-files.csv",
+      "bytes": 276597,
+      "sha256": "8aa06ff5ef3008763680f0fdfc7733b50269c7498ba300862574e77e2ff73b39"
+    },
+    {
+      "path": "Documentation/Investigation/Inventory/thirty-client-ledger-review.json",
+      "bytes": 18753,
+      "sha256": "40f75013e259bae982e8f2e48e6b6163ce88810d0cf14e579014c36aaa5893b0"
+    },
+    {
+      "path": "Documentation/Investigation/Inventory/thirty-client-missing-requests.csv",
+      "bytes": 655,
+      "sha256": "854c6fa8b88df85dd3392df9fc2690dcbf98b3dfd313b5923ec906f69a4b1760"
+    },
+    {
+      "path": "Documentation/Investigation/Inventory/tool-catalog-summary.json",
+      "bytes": 2053,
+      "sha256": "0ae52f1e5b03c60f5a23c65b53a579c9c024e46308fed2bf21a42ce9b4bc2951"
+    },
+    {
+      "path": "Documentation/Investigation/Inventory/tool-catalog.csv",
+      "bytes": 138888,
+      "sha256": "2b97e01cc3978f6d23aef3ff46530de5406108bc266a8c4041ba4607eaf61188"
+    }
+  ],
+  "remainingProductWork": [
+    "Implement and run the scoped input-loss observation as a separate task.",
+    "Qualify another physical PC and intended deployment conditions.",
+    "Apply selected readability/backend/gameplay changes through their own acceptance criteria."
+  ],
+  "limits": [
+    "Per-file tool disposition does not constitute full functional execution/audit.",
+    "Historical result hashes preserve evidence, not a new runtime pass.",
+    "Unavailable prior-prototype sources and nonlocal chat history were not imported."
+  ]
+}

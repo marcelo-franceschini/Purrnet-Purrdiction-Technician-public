@@ -1,0 +1,321 @@
+{
+    "schema":  1,
+    "runId":  "ea5a96f56b034a47a3e35498e096b6b3",
+    "sourceArchive":  "Documentation/Evidence/V0.2.0.7/input-fix-validation.zip",
+    "sourceArchiveSHA256":  "3f4c9bced4cbef5690301af4558ce6018fa8d50df344931bf180f170ab38806b",
+    "sourceDigest":  "cda64c8639a5da43740b853eefac79457b7ab1feab15e64fae91a1d814481136",
+    "configuration":  "6aad28bc4096f5db75ca2ad74bfca00189e642740b515bd1c41510bb591e62ba",
+    "profile":  {
+                    "clients":  30,
+                    "seconds":  120,
+                    "mode":  "burst",
+                    "clientFrameRate":  15,
+                    "latency":  0,
+                    "jitter":  0,
+                    "loss":  0
+                },
+    "requestJournals":  32,
+    "nonEmptyRequestJournals":  30,
+    "emptyRequestJournals":  [
+                                 "client31.requests.csv",
+                                 "server.requests.csv"
+                             ],
+    "attemptedUnique":  7876,
+    "acceptedUnique":  7866,
+    "missingUnique":  10,
+    "missingObservedAtSanitizer":  0,
+    "duplicateEmittedOrAcceptedIdentities":  0,
+    "duplicateActivationIdentities":  0,
+    "originalAcceptedRequestTicksMatch":  true,
+    "agreesWithRecordedReliabilityCounts":  true,
+    "missingRequests":  [
+                            {
+                                "role":  "client11",
+                                "actor":  "19",
+                                "life":  "1",
+                                "sequence":  "254",
+                                "requestTick":  "13375",
+                                "ability":  "Bolt",
+                                "observedAtSanitizer":  false,
+                                "accepted":  false
+                            },
+                            {
+                                "role":  "client13",
+                                "actor":  "21",
+                                "life":  "1",
+                                "sequence":  "234",
+                                "requestTick":  "12760",
+                                "ability":  "Bolt",
+                                "observedAtSanitizer":  false,
+                                "accepted":  false
+                            },
+                            {
+                                "role":  "client16",
+                                "actor":  "24",
+                                "life":  "1",
+                                "sequence":  "252",
+                                "requestTick":  "13339",
+                                "ability":  "Bolt",
+                                "observedAtSanitizer":  false,
+                                "accepted":  false
+                            },
+                            {
+                                "role":  "client20",
+                                "actor":  "28",
+                                "life":  "1",
+                                "sequence":  "249",
+                                "requestTick":  "13229",
+                                "ability":  "Bolt",
+                                "observedAtSanitizer":  false,
+                                "accepted":  false
+                            },
+                            {
+                                "role":  "client25",
+                                "actor":  "33",
+                                "life":  "1",
+                                "sequence":  "254",
+                                "requestTick":  "13337",
+                                "ability":  "Bolt",
+                                "observedAtSanitizer":  false,
+                                "accepted":  false
+                            },
+                            {
+                                "role":  "client29",
+                                "actor":  "37",
+                                "life":  "1",
+                                "sequence":  "236",
+                                "requestTick":  "12785",
+                                "ability":  "Bolt",
+                                "observedAtSanitizer":  false,
+                                "accepted":  false
+                            },
+                            {
+                                "role":  "client30",
+                                "actor":  "38",
+                                "life":  "1",
+                                "sequence":  "235",
+                                "requestTick":  "12787",
+                                "ability":  "Bolt",
+                                "observedAtSanitizer":  false,
+                                "accepted":  false
+                            },
+                            {
+                                "role":  "client6",
+                                "actor":  "14",
+                                "life":  "1",
+                                "sequence":  "36",
+                                "requestTick":  "7070",
+                                "ability":  "Bolt",
+                                "observedAtSanitizer":  false,
+                                "accepted":  false
+                            },
+                            {
+                                "role":  "client6",
+                                "actor":  "14",
+                                "life":  "1",
+                                "sequence":  "256",
+                                "requestTick":  "13425",
+                                "ability":  "Bolt",
+                                "observedAtSanitizer":  false,
+                                "accepted":  false
+                            },
+                            {
+                                "role":  "client9",
+                                "actor":  "17",
+                                "life":  "1",
+                                "sequence":  "251",
+                                "requestTick":  "13257",
+                                "ability":  "Bolt",
+                                "observedAtSanitizer":  false,
+                                "accepted":  false
+                            }
+                        ],
+    "selectedEntries":  [
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/result.json",
+                                "bytes":  647,
+                                "sha256":  "9608ba88632726b5cdb33d2e77408b7017d5f4cb74f1c0e7386885020e23f29e"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/action-reliability.json",
+                                "bytes":  2003,
+                                "sha256":  "0fda975316cdf071ab16f7690f8492723bc05f3751b12358c382999f08d751de"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client1.requests.csv",
+                                "bytes":  9726,
+                                "sha256":  "ce168653f78276d7ed46049c944e92c344023fc5a80f3fb8ce1c74eef0397c8b"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client10.requests.csv",
+                                "bytes":  10065,
+                                "sha256":  "1a532d893282ccd89d3ae65f2ef1d05d41e4dbe5c9e9c73e50b43f2d82118dc9"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client11.requests.csv",
+                                "bytes":  9988,
+                                "sha256":  "d12fe9b89b77fc13eecc337264de91e7e0810aa653693d217d6a9453d87a1b68"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client12.requests.csv",
+                                "bytes":  9988,
+                                "sha256":  "a132f455cc32add1df21c51952cf505bd5016a077928e8884ff7b8cc12e8ddb1"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client13.requests.csv",
+                                "bytes":  10065,
+                                "sha256":  "56c0e8934f0bbf8f165ae47d347fbe272b6e1e50201466ca70f79f5d005e0a1f"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client14.requests.csv",
+                                "bytes":  9988,
+                                "sha256":  "acfae6374a44ae95b821cc59a556bf14071f646ec0d05f266fd1e89d1d4fcbf8"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client15.requests.csv",
+                                "bytes":  10065,
+                                "sha256":  "3630cfb528abae729aed2951d82a1b91154773b848043f524f6479d1eadc0c2a"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client16.requests.csv",
+                                "bytes":  10065,
+                                "sha256":  "37ccdf81869812fe40c4d70a3c8b7ce1cf84183e40a259712971f3d3151d2175"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client17.requests.csv",
+                                "bytes":  10064,
+                                "sha256":  "a6e58bbd521aec257862c273b3315021486dc51eae6397d40207ee7d98334ecd"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client18.requests.csv",
+                                "bytes":  10142,
+                                "sha256":  "535706b4f868cb00d7752779063f8f5393889b4883d77fc4335979b7e03ef536"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client19.requests.csv",
+                                "bytes":  10066,
+                                "sha256":  "355ec2985d9dea402fdaf831364e1806e4481c4ef165fac8bec38415dffdc6b5"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client2.requests.csv",
+                                "bytes":  10104,
+                                "sha256":  "72137c2fcaa691fea101aedae6f06b09616e81275bffc0cafd23021b04a178cb"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client20.requests.csv",
+                                "bytes":  9988,
+                                "sha256":  "d7518ad85615f22e7f1ddcbb925be62099157dc2298c028c3cacf8f74585a3d0"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client21.requests.csv",
+                                "bytes":  10025,
+                                "sha256":  "005b75d2014c816b614666ff5dd1c2c30d747785642da2e00246b29d666af7fd"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client22.requests.csv",
+                                "bytes":  9988,
+                                "sha256":  "cdaeb83cb33b02aa517996fcad3f5e5758919ba6250d94c3a371bd1efdbc6b81"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client23.requests.csv",
+                                "bytes":  9988,
+                                "sha256":  "56eac841f7ad787c27ee99f6c624441acac893414bcd4f79ef6bdf1ffde2b82e"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client24.requests.csv",
+                                "bytes":  10103,
+                                "sha256":  "356896b1c114c5ccdf9c8d94f407bc7f62b7a6fa1e1025d3f1b338f2d8b43ea6"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client25.requests.csv",
+                                "bytes":  10104,
+                                "sha256":  "c581baef9a97e856f4876761cec4e66b62510b0576d7347a89865017bb799e86"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client26.requests.csv",
+                                "bytes":  10064,
+                                "sha256":  "8ec38deccb4403e2c08733edb3fa726b4c2f99c4a0df3f8736f2c25f3b951e38"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client27.requests.csv",
+                                "bytes":  10066,
+                                "sha256":  "7cd4609b59e8ef4d2b96064520e94c81fcd09394304e8d916190b97dcb63ec26"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client28.requests.csv",
+                                "bytes":  10064,
+                                "sha256":  "9ea902eacf8cd834b6e9ea39fc3f3a2f5d50c1302fbad9837fae45fc85949448"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client29.requests.csv",
+                                "bytes":  10181,
+                                "sha256":  "89555fa2f74c438e8104b05f04453b1bc5dcafbebcd6decda883049bb3a402ac"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client3.requests.csv",
+                                "bytes":  10065,
+                                "sha256":  "6f9abfbdc7fab38d90443630bf1108b1d6cb7610c8f1241ceb799516c0d00b79"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client30.requests.csv",
+                                "bytes":  10026,
+                                "sha256":  "6ef4f03f8a85d9b4da2f843f368de21d44486b2b8fdbc801497fd986d72b4ddb"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client31.requests.csv",
+                                "bytes":  58,
+                                "sha256":  "975fabb2e7db1c5ff6ec9a6b3f64f8f23e847c545784a67ea50e1a003c2fc7a7"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client4.requests.csv",
+                                "bytes":  10026,
+                                "sha256":  "ab8afdbaaf0ebb0bc7e5043f6f9452c3423b931fb36766ee9240a870786bfb76"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client5.requests.csv",
+                                "bytes":  9988,
+                                "sha256":  "6cfb0bd667e898f68d5284dc74df4a39c66feb685af983254a9a9c44c79d7e4d"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client6.requests.csv",
+                                "bytes":  10142,
+                                "sha256":  "4a8d3cd65d8d60f88fd27705b5dc615891d764d0bba36e5a8bf405d6b3ec530c"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client7.requests.csv",
+                                "bytes":  9988,
+                                "sha256":  "ddb55866b59b1d5525a4ed092b599c503a400fb82c5a47ca7df4c8be9a32c85c"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client8.requests.csv",
+                                "bytes":  10026,
+                                "sha256":  "0d8163228e2396c8ba332f352da732bc74eef4873328b0643d107828defef823"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/client9.requests.csv",
+                                "bytes":  9987,
+                                "sha256":  "326506826f9a0876263ddf959f9eb35d4b4493deef50fb6b7787599be41f7961"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/server.requests.csv",
+                                "bytes":  58,
+                                "sha256":  "975fabb2e7db1c5ff6ec9a6b3f64f8f23e847c545784a67ea50e1a003c2fc7a7"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/server.acceptances.csv",
+                                "bytes":  370268,
+                                "sha256":  "841ab11cd050b3c0242b5ffc05b9912506a85117c91c8549b99cad587ecc773f"
+                            },
+                            {
+                                "entry":  "Runs/CombatLoad/ea5a96f56b034a47a3e35498e096b6b3/server.ingress.csv",
+                                "bytes":  389233,
+                                "sha256":  "f8503186b711cd63893a95273d0f68bc66b3d004e4fc051cf796a5db9421b076"
+                            }
+                        ],
+    "limits":  [
+                   "Retrospective ledger comparison only; no gameplay test was executed.",
+                   "Absent sanitizer receipts do not identify transport loss or the exact native loss stage.",
+                   "Latency/jitter/loss fields are configured simulator settings, not a claim of an impairment-free network.",
+                   "Historical source digest differs from the migrated Git source; this run does not qualify the current checkout."
+               ]
+}

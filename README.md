@@ -16,6 +16,7 @@ PurrNet is pinned to a full Git revision. PurrDiction 1.4.1 is embedded with a r
 1. [Clone, install prerequisites and open the project](Documentation/GettingStarted.md).
 2. Open `Assets/Game/Scenes/ControllerLab.unity` and enter Play Mode for a local host. Use a local ParrelSync clone or a standalone client for multiplayer testing.
 3. Read the [gameplay manual](Documentation/UserManual.md), [architecture](Documentation/Architecture.md) and [build and validation procedure](Documentation/BuildAndValidation.md).
+4. For project decisions, recovered requirements and agent handoffs, start with the [consolidated project context](Documentation/ProjectContext.md).
 
 For a normal checkout, check the environment and run the maintained verification workflow from the repository root:
 

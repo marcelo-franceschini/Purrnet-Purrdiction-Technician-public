@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "baselineGitCommit": "d2b09e5f320c025f10112cb56b2b9e7eba670147",
+  "files": 173,
+  "sourceBytes": 571489,
+  "byDisposition": {
+    "ManterComoHistorico": 165,
+    "CandidataAAdaptacaoSobDemanda": 5,
+    "JaPreservadaNoCodigoAtual": 3
+  },
+  "byFormat": {
+    "PowerShell": 71,
+    "TrechoDeAvaliacaoCSharp": 94,
+    "FonteCSharpDeclarativa": 8
+  },
+  "byReviewLevel": {
+    "Triagem estatica de texto; revisao funcional nao realizada": 155,
+    "Leitura dirigida e triagem estatica; sem execucao": 18
+  },
+  "filesWithAbsoluteUserPath": 65,
+  "filesMentioningLegacyAssembly": [
+    "AgentTools/InputFix/Inspect-InputFixAssemblies.ps1",
+    "AgentTools/Inspect-AuthorityAssemblies.ps1",
+    "AgentTools/InspectAuthorityRelease.cs",
+    "AgentTools/InspectModifierRelease.cs",
+    "AgentTools/InspectRelease.cs",
+    "AgentTools/InspectShieldRelease.cs",
+    "AgentTools/InspectTrainingRelease.cs"
+  ],
+  "priorArchiveSearch": {
+    "archives": 7,
+    "indexedEntries": 9194,
+    "hashedSizeCandidates": 80,
+    "matchedEntries": 42,
+    "coveredSources": 40,
+    "uncoveredSources": 133
+  },
+  "powershellSyntax": {
+    "files": 71,
+    "filesWithErrors": 0
+  },
+  "preservation": {
+    "schema": 1,
+    "archive": "source.zip",
+    "bytes": 257969,
+    "sha256": "af8b7ea4d9df7758d8af2f790b36054b62adb46262fde8f96adac813bfeda3ca",
+    "sourceFiles": 173,
+    "verifiedSourceFiles": 173,
+    "entries": 174,
+    "baselineGitCommit": "d2b09e5f320c025f10112cb56b2b9e7eba670147",
+    "sourceBytes": 571489,
+    "scope": "Historical AgentTools source only; not maintained tooling or a runtime validation."
+  },
+  "limits": [
+    "Markers are heuristic source locations, including comments/strings; absence is not proof of no effect.",
+    "Filename references can be transitive or documentary, not a complete call graph.",
+    "No legacy tool, live Editor probe, build or multiplayer test was executed.",
+    "Existing ZIP search checked same-size entries for exact byte identity only; no conclusion about edited/normalized copies."
+  ]
+}

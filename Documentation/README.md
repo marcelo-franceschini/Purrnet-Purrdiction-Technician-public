@@ -4,11 +4,15 @@ Este diretório faz parte do código-fonte compartilhado. A documentação descr
 
 ## Comece por aqui
 
+- [Contexto consolidado para continuar o desenvolvimento](ProjectContext.md): visão, decisões, base técnica, critérios e próximos trabalhos.
 - [Visão geral do repositório](../README.md).
 - [Instalação e uso em outro PC](GettingStarted.md).
 - [Arquitetura](Architecture.md).
 - [Builds e validação](BuildAndValidation.md).
 - [Registro do port para Git](Migration.md).
+- [Revisão do conteúdo versionado e decisões de retenção](RepositoryContentReview.md).
+- [Visão do jogo e requisitos recuperados das conversas](ProductVision.md).
+- [Investigação do legado e das memórias](Investigation/README.md): protocolo, critérios de código, ferramentas, evidências, achados e pendências.
 - [Manual da versão atual declarada, V0.2.0.7](UserManual.md).
 - [Estudo de organização do repositório e preparação para equipe](Repository-Organization-Study.md): diagnóstico de 2026-11-09, fontes oficiais, estrutura proposta e plano de migração.
 - [Limites de autoridade e segurança](Security.md).

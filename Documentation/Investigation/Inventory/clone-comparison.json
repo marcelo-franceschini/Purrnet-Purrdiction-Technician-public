@@ -1,0 +1,190 @@
+{
+  "schema": 2,
+  "canonicalRoot": "Game/GameFolder",
+  "cloneRoot": "Game/GameFolder_clone_0",
+  "sharedJunctions": {
+    "Assets": "Game/GameFolder/Assets",
+    "ProjectSettings": "Game/GameFolder/ProjectSettings"
+  },
+  "initialPackageComparison": {
+    "canonicalFiles": 467,
+    "cloneFiles": 467,
+    "differences": []
+  },
+  "packageComparison": {
+    "canonicalFiles": 467,
+    "cloneFiles": 494,
+    "comparedSourceFiles": 467,
+    "differences": [],
+    "localMetadataAdditions": [
+      {
+        "path": "desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Codegen/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Documentation/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Editor/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Examples/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Editor/Icons/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Editor/Profiler/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/Core/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/FixedPoint/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/Hierarchy/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/PhysicsEvents/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/Prebuilt/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/Prefabs/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/Profiling/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/Random/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/SoftFloat/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/StateMachine/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/Transform/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/UnityPhysics/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Editor/Icons/Resources/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/Core/Modules/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/Prebuilt/CC/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/Prebuilt/Rigidbody/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/SoftFloat/libm/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      },
+      {
+        "path": "dev.purrnet.purrdiction/Runtime/SoftFloat/Vectors/desktop.ini",
+        "kind": "onlyInClone",
+        "bytes": 106,
+        "sha256": "b420fea70dc309e74e9594ea74b41f3b239458b1ef8fe7064c392c4757262cc0"
+      }
+    ]
+  },
+  "comparisonPolicy": "Desktop.ini folder-icon configuration is recorded separately from authored package source; no files were deleted.",
+  "limits": [
+    "Package source files compared by SHA-256; no runtime test was executed.",
+    "The final check observed 27 new local desktop.ini files after the initial 467-file comparison.",
+    "Generated clone caches and outputs were not recursively inventoried."
+  ]
+}

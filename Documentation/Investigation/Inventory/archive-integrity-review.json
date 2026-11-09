@@ -1,0 +1,99 @@
+{
+    "schema":  1,
+    "baselineGitCommit":  "d2b09e5f320c025f10112cb56b2b9e7eba670147",
+    "scope":  "Existing seven historical ZIPs; streamed for SHA-256 without extracting or executing content.",
+    "archives":  [
+                     {
+                         "archive":  "Documentation/Evidence/V0.2.0.2/qualification.zip",
+                         "sha256":  "d0f268ad3b6e37f4ca5891e4030dd3eb4d3dbdbb54d6c91fd20193c919ff0dd8",
+                         "matchesOriginalInventory":  true,
+                         "archiveEntries":  578,
+                         "fileEntriesReadAndHashed":  578,
+                         "declaredExpandedBytesRead":  195960285,
+                         "rootEvidenceManifestPresent":  false,
+                         "expectedInternalHashesVerified":  0,
+                         "duplicatePaths":  0,
+                         "traversalOrAbsolutePaths":  0
+                     },
+                     {
+                         "archive":  "Documentation/Evidence/V0.2.0.3/qualification.zip",
+                         "sha256":  "19e0d26d6b3423e035f1dd38d0ce59589bc9284c59a8e571d922eb0234d9afe7",
+                         "matchesOriginalInventory":  true,
+                         "archiveEntries":  294,
+                         "fileEntriesReadAndHashed":  294,
+                         "declaredExpandedBytesRead":  161722110,
+                         "rootEvidenceManifestPresent":  false,
+                         "expectedInternalHashesVerified":  0,
+                         "duplicatePaths":  0,
+                         "traversalOrAbsolutePaths":  0
+                     },
+                     {
+                         "archive":  "Documentation/Evidence/V0.2.0.4/qualification.zip",
+                         "sha256":  "1c7745881415557a59bff2c130c1951b824ea8971ba6beab2e45f1199cf494d2",
+                         "matchesOriginalInventory":  true,
+                         "archiveEntries":  146,
+                         "fileEntriesReadAndHashed":  146,
+                         "declaredExpandedBytesRead":  12132871,
+                         "rootEvidenceManifestPresent":  false,
+                         "expectedInternalHashesVerified":  0,
+                         "duplicatePaths":  0,
+                         "traversalOrAbsolutePaths":  0
+                     },
+                     {
+                         "archive":  "Documentation/Evidence/V0.2.0.5/qualification.zip",
+                         "sha256":  "1a4782d875a14f42f1b9457edbc530fa230d720d7223ba843b02bbefcde46237",
+                         "matchesOriginalInventory":  true,
+                         "archiveEntries":  281,
+                         "fileEntriesReadAndHashed":  281,
+                         "declaredExpandedBytesRead":  17032451,
+                         "rootEvidenceManifestPresent":  false,
+                         "expectedInternalHashesVerified":  0,
+                         "duplicatePaths":  0,
+                         "traversalOrAbsolutePaths":  0
+                     },
+                     {
+                         "archive":  "Documentation/Evidence/V0.2.0.6/development-checkpoint.zip",
+                         "sha256":  "701a75e588342f142e2cc994cf469cbad2510ce6b289036d6179474aea1ea7b3",
+                         "matchesOriginalInventory":  true,
+                         "archiveEntries":  5291,
+                         "fileEntriesReadAndHashed":  5291,
+                         "declaredExpandedBytesRead":  166262053,
+                         "rootEvidenceManifestPresent":  false,
+                         "expectedInternalHashesVerified":  0,
+                         "duplicatePaths":  0,
+                         "traversalOrAbsolutePaths":  0
+                     },
+                     {
+                         "archive":  "Documentation/Evidence/V0.2.0.7/input-diagnosis.zip",
+                         "sha256":  "09c8493a012b1319c8dfc19e68b6bcf30ae9e9ba5bb550f97351f932f4464c61",
+                         "matchesOriginalInventory":  true,
+                         "archiveEntries":  720,
+                         "fileEntriesReadAndHashed":  720,
+                         "declaredExpandedBytesRead":  12310824,
+                         "rootEvidenceManifestPresent":  true,
+                         "expectedInternalHashesVerified":  719,
+                         "duplicatePaths":  0,
+                         "traversalOrAbsolutePaths":  0
+                     },
+                     {
+                         "archive":  "Documentation/Evidence/V0.2.0.7/input-fix-validation.zip",
+                         "sha256":  "3f4c9bced4cbef5690301af4558ce6018fa8d50df344931bf180f170ab38806b",
+                         "matchesOriginalInventory":  true,
+                         "archiveEntries":  1884,
+                         "fileEntriesReadAndHashed":  1884,
+                         "declaredExpandedBytesRead":  27671448,
+                         "rootEvidenceManifestPresent":  true,
+                         "expectedInternalHashesVerified":  1883,
+                         "duplicatePaths":  0,
+                         "traversalOrAbsolutePaths":  0
+                     }
+                 ],
+    "totalFileEntriesReadAndHashed":  9194,
+    "totalExpectedInternalHashesVerified":  2602,
+    "totalDeclaredExpandedBytesRead":  593092042,
+    "limits":  [
+                   "A global hash establishes identity relative to the first inventory, not correctness of a historical test.",
+                   "Only archives with a root evidence-manifest provide per-entry expected hashes; other entry hashes have no independent expected value.",
+                   "No raw log contents were printed, extracted into documentation, or treated as instructions."
+               ]
+}
