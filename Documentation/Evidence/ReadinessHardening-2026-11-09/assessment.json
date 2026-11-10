@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "recordedUtc": "2026-11-10T03:01:48.9808804Z",
+  "status": "INCOMPLETE",
+  "productionReady": false,
+  "sourceCommit": "8a667979cfac7ccdcf33ea571f8cfbb5527df881",
+  "sourceDigest": "7dfcf91d5dc3d864bfcff539f3fbbe6a0c8242c18284ab89f1eb2caf58970461",
+  "release": "0.2.0.7",
+  "unity": "6000.6.8f1",
+  "configuration": "6aad28bc4096f5db75ca2ad74bfca00189e642740b515bd1c41510bb591e62ba",
+  "platform": "Windows x64 Mono",
+  "scope": "LaboratÃ³rio local restrito a loopback, sem PvP.",
+  "functional": {
+    "status": "PASS",
+    "workflow": "https://github.com/kenzorxuauj/Purrnet-Purrdiction-Technician/actions/runs/42714809301",
+    "runId": "0a7f187bd9a742918f48071d12c5fbd2",
+    "suites": [
+      {
+        "name": "CapsuleRegression",
+        "cases": 103,
+        "passed": true
+      },
+      {
+        "name": "CombatRegression",
+        "cases": 101,
+        "passed": true
+      },
+      {
+        "name": "TrainingRegression",
+        "cases": 41,
+        "passed": true
+      },
+      {
+        "name": "PassiveShieldRegression",
+        "cases": 31,
+        "passed": true
+      },
+      {
+        "name": "ModifierRegression",
+        "cases": 304,
+        "passed": true
+      },
+      {
+        "name": "AuthorityRegression",
+        "cases": 913,
+        "passed": true
+      },
+      {
+        "name": "InputTimingRegression",
+        "cases": 173,
+        "passed": true
+      },
+      {
+        "name": "InputClockSdkRegression",
+        "cases": 100,
+        "passed": true
+      },
+      {
+        "name": "EditorToolingRegression",
+        "cases": 4,
+        "passed": true
+      }
+    ],
+    "cases": 1770,
+    "builds": 4,
+    "authorityScenarios": 30,
+    "realLocalNonLoopbackDenied": true,
+    "modifierScenariosPerClient": 33,
+    "modifierProfiles": [
+      "baseline",
+      "80/20/2"
+    ],
+    "timingConditions": 43,
+    "verifierControls": 51
+  },
+  "progression": [
+    {
+      "evidence": "campaign/observer-off",
+      "status": "PASS",
+      "clients": 2,
+      "seconds": 120,
+      "frameRate": 15,
+      "mode": "burst",
+      "networkProfile": "baseline",
+      "requested": 525,
+      "accepted": 525,
+      "serverMeanHz": 60.00283411688935,
+      "hostMeanCpuPercent": 11.222426617978323,
+      "minimumFreePhysicalMiB": 7671.8984375,
+      "forwardP99Ms": 1.0218971486541166,
+      "acceptanceP95Ms": 115.5851,
+      "scope": "Uma execuÃ§Ã£o curta neste PC; nÃ£o qualifica a matriz de 30 clientes nem o soak."
+    },
+    {
+      "evidence": "campaign/progression-8",
+      "status": "PASS",
+      "clients": 8,
+      "seconds": 120,
+      "frameRate": 15,
+      "mode": "burst",
+      "networkProfile": "baseline",
+      "requested": 2089,
+      "accepted": 2089,
+      "serverMeanHz": 59.99891901748771,
+      "hostMeanCpuPercent": 20.42591495292322,
+      "minimumFreePhysicalMiB": 5244.1171875,
+      "forwardP99Ms": 1.9571441241754002,
+      "acceptanceP95Ms": 111.8482,
+      "scope": "Uma execuÃ§Ã£o curta neste PC; nÃ£o qualifica a matriz de 30 clientes nem o soak."
+    },
+    {
+      "evidence": "campaign/progression-16",
+      "status": "PASS",
+      "clients": 16,
+      "seconds": 120,
+      "frameRate": 15,
+      "mode": "burst",
+      "networkProfile": "baseline",
+      "requested": 4173,
+      "accepted": 4173,
+      "serverMeanHz": 59.988422909868184,
+      "hostMeanCpuPercent": 55.563582538597146,
+      "minimumFreePhysicalMiB": 2204.6796875,
+      "forwardP99Ms": 4.555154539026766,
+      "acceptanceP95Ms": 112.212,
+      "scope": "Uma execuÃ§Ã£o curta neste PC; nÃ£o qualifica a matriz de 30 clientes nem o soak."
+    }
+  ],
+  "observer": {
+    "status": "PASS",
+    "clients": 2,
+    "seconds": 120,
+    "emitted": 526,
+    "accepted": 526,
+    "collectionDrops": 0,
+    "controlMeanMs": 0.6017495802660466,
+    "observedMeanMs": 0.6277577066941843,
+    "meanForwardOverheadPercent": 4.322084681245464,
+    "budgetPercent": 5,
+    "scope": "ComparaÃ§Ã£o sequencial local; nÃ£o demonstra overhead para toda populaÃ§Ã£o."
+  },
+  "recovery": {
+    "status": "DIAGNOSTIC",
+    "qualification": false,
+    "requested": 535,
+    "accepted": 532,
+    "nonaccepted": 3,
+    "blackoutSeconds": 2,
+    "clientChurn": true,
+    "conclusion": "not-localized-between-observed-stages",
+    "collectionDrops": 0
+  },
+  "capacity": {
+    "status": "INCOMPLETE",
+    "qualified": false,
+    "requestedClients": 30,
+    "requestedSeconds": 120,
+    "measurementStarted": false,
+    "launchedClients": 28,
+    "cause": "RAM fÃ­sica livre abaixo do piso de 768 MiB durante a admissÃ£o; ensaio interrompido.",
+    "ramFloorMiB": 768,
+    "longMatrix": "NOT_RUN",
+    "soak": "NOT_RUN",
+    "historicalTenLossesResolved": false
+  },
+  "ordinaryRelease": {
+    "status": "PASS",
+    "sourceCommit": "8a667979cfac7ccdcf33ea571f8cfbb5527df881",
+    "resolutions": [
+      "800x450",
+      "1280x720",
+      "1920x1080"
+    ],
+    "observation": "InteraÃ§Ã£o por entrada nativa guardada e inspeÃ§Ã£o visual das capturas; sem hooks de smoke.",
+    "sixAbilities": true,
+    "selectionWithoutCast": true,
+    "wheel": true,
+    "uiDragWithoutCast": true,
+    "helpBlocksInput": true,
+    "chargeHoldRelease": true,
+    "chargeFocusLossCancels": true,
+    "ordinaryReconnect": true,
+    "distinctOwners": [
+      "001",
+      "002",
+      "003"
+    ],
+    "damageNumbersAtAllResolutions": true,
+    "normalShutdownExitCodes": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "forcedTermination": false,
+    "priorSessionCleanup": "INCOMPLETE: saÃ­das anteriores sem exit code conservadas; nÃ£o usadas para afirmar encerramento aprovado."
+  },
+  "editorIdle": {
+    "status": "PASS",
+    "observations": [
+      {
+        "role": "main",
+        "fromUtc": "2026-11-10T02:57:06.3436286Z",
+        "toUtc": "2026-11-10T02:59:48.2079913Z",
+        "seconds": 161.8643627,
+        "errors": 0,
+        "warnings": 0,
+        "playing": false,
+        "compiling": false,
+        "sceneDirty": false,
+        "versionControl": "Visible Meta Files"
+      },
+      {
+        "role": "clone",
+        "fromUtc": "2026-11-10T02:58:00.883616Z",
+        "toUtc": "2026-11-10T02:59:50.1989906Z",
+        "seconds": 109.3153746,
+        "errors": 0,
+        "warnings": 0,
+        "playing": false,
+        "compiling": false,
+        "sceneDirty": false,
+        "versionControl": "Visible Meta Files"
+      }
+    ],
+    "packageFiles": 469,
+    "packageDifferences": 0,
+    "sourceDigestUnchanged": true,
+    "knownToolingEntry": "Um comando de inspeÃ§Ã£o com sintaxe incorreta gerou um erro do Pipeline. Entrada preservada antes do reset; observaÃ§Ã£o de repouso iniciada depois."
+  },
+  "logReview": {
+    "freshOrdinarySessionExceptions": 0,
+    "freshOrdinarySessionShutdownErrors": 0,
+    "urpShaderNotices": "LogType.Log no URP instalado quando shader.isSupported=false; stripping ativo. Nenhum defeito visual observado nos perfis conferidos; efeitos não exercitados não estão qualificados.",
+    "priorNativeCacheWriteError": "Um cliente da sessÃ£o interrompida registrou falha ao gravar o cache PSO D3D12 no encerramento. NÃ£o reproduzida no encerramento normal posterior; causa nÃ£o estabelecida.",
+    "retainedRuntimeLogs": "campaign/*/*.log",
+    "editorLicenseLogsPublished": false
+  },
+  "secondPhysicalPc": {
+    "status": "NOT_RUN",
+    "available": false,
+    "cloneCountsAsAnotherPc": false
+  },
+  "requiredNext": [
+    "Disponibilizar RAM suficiente para repetir a progressÃ£o de 30 clientes mantendo o piso e o mesmo workload.",
+    "Reproduzir/localizar as perdas e corrigir somente uma causa demonstrada, ou registrar o ponto de decisÃ£o exigido pelo plano.",
+    "Executar a matriz de quatro perfis de 30 clientes, 600 s e trÃªs repetiÃ§Ãµes, depois o soak mixed de 7200 s.",
+    "Reproduzir o checkout e o release em outro PC fÃ­sico quando disponÃ­vel."
+  ]
+}

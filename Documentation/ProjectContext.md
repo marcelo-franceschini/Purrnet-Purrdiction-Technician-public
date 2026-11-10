@@ -1,10 +1,10 @@
 # Contexto do projeto para continuar o desenvolvimento
 
-Revisão documental: 2026-11-09. Investigação do legado concluída no escopo de recuperação, diagnóstico e planejamento. A base de gameplay permanece V0.2.0.7; o commit investigado é `d2b09e5f320c025f10112cb56b2b9e7eba670147`. A [revisão do conteúdo versionado](RepositoryContentReview.md) explica a organização e as decisões de retenção.
+Revisão documental: 2026-11-10. Investigação do legado concluída no escopo de recuperação, diagnóstico e planejamento. A base de gameplay permanece V0.2.0.7; o commit investigado é `d2b09e5f320c025f10112cb56b2b9e7eba670147`. A [revisão do conteúdo versionado](RepositoryContentReview.md) explica a organização e as decisões de retenção.
 
 ## O que estamos construindo
 
-O [plano de prontidão](ProductionReadinessPlan.md) foi aprovado pelo usuário após a avaliação inicial. Sua implementação está em andamento; consulte [resultados e pendências atuais](ReadinessImplementation.md) antes de usar os números históricos abaixo como referência. A revisão nova ainda não foi declarada pronta para produção. A autorização posterior inclui publicar a branch de revisão no mesmo repositório privado e executar o CI.
+O [plano de prontidão](ProductionReadinessPlan.md) foi aprovado pelo usuário após a avaliação inicial. A implementação produziu um CI real aprovado e conferência do release comum, mas o parecer permanece **INCOMPLETE**: a progressão de 30 clientes parou no piso de RAM, a matriz/soak não foi executada, as dez perdas históricas não foram localizadas e só há um PC disponível. Consulte [resultados e pendências atuais](ReadinessImplementation.md) e o [recibo do candidato](Evidence/ReadinessHardening-2026-11-09/README.md) antes de usar os números históricos abaixo como referência. A autorização posterior inclui publicar a branch de revisão no mesmo repositório privado e executar o CI; o PR permanece em draft.
 
 Um RPG de ação online PvPvE, organizado em expedições por mapas instanciados, com cidades seguras, exploração, coleta e extração. A entrada nos mapas deve ocorrer por portal ou NPC, com matchmaking e limite de poder. Mapas gerados fazem parte da intenção recuperada. Algoritmo, economia, persistência e regras completas de perda/extração ainda precisam de especificação. [Visão e decisões de origem](ProductVision.md).
 
@@ -37,7 +37,7 @@ flowchart LR
 
 [Preparação do ambiente](GettingStarted.md), [arquitetura](Architecture.md), [segurança](Security.md) e [decisão do SDK](Decisions/0001-PatchedPurrDiction.md) detalham esses limites.
 
-Game/GameFolder é a cópia antiga, ignorada pelo Git. As abas do IDE que apontam para ela são referências históricas. O clone antigo compartilha Assets e ProjectSettings por junctions; seus 467 arquivos de fonte de Packages correspondem em bytes ao original. A conferência final identificou também 27 arquivos locais desktop.ini de configuração de ícone, registrados separadamente. Nenhum arquivo do clone deve substituir automaticamente a raiz atual.
+Game/GameFolder é a cópia antiga, ignorada pelo Git. As abas do IDE que apontam para ela são referências históricas. O clone compartilha Assets e ProjectSettings por junctions; após as correções e a sincronização desta campanha, seus 469 arquivos de Packages correspondem em bytes ao original, sem extras. A contagem anterior de 467 descrevia a base recuperada. Arquivos locais desktop.ini de configuração de ícone foram registrados separadamente. Nenhum arquivo do clone deve substituir automaticamente a raiz atual.
 
 ## Requisitos que orientam as próximas mudanças
 
@@ -70,8 +70,8 @@ As 173 fontes de AgentTools estão em um [arquivo histórico verificado](Evidenc
 
 ## Ordem recomendada de trabalho futuro
 
-1. Implementar a observação limitada das perdas somente como tarefa técnica própria, seguindo o plano concluído.
-2. Validar o ambiente em outro PC físico quando houver esse ambiente disponível.
+1. Retomar a progressão de 30 clientes quando houver RAM suficiente para manter o piso de 768 MiB; a observação limitada já foi implementada e validada no controle de dois clientes. Localizar as perdas, completar a matriz e o soak conforme o plano de prontidão.
+2. Validar o ambiente em outro PC físico quando houver esse ambiente disponível; ParrelSync não conta como outro PC.
 3. Fazer melhorias de legibilidade em alterações separadas, sem prometer ganho de desempenho.
 4. Especificar sistemas do produto e retomar a escolha de backend quando uma necessidade atual exigir.
 
