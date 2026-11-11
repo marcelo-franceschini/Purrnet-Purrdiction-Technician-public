@@ -1,0 +1,371 @@
+{
+  "date": "2026-11-10",
+  "status": "READY_FOR_MANUAL_TEST",
+  "scope": "16 additional prototypes, 28 selectable; short local Editor validation only.",
+  "baseCommit": "847fb7aa9de92c23bd3cff465222384e617ea28f",
+  "workingTreeModified": true,
+  "playing": false,
+  "compiling": false,
+  "scene": "Assets/Game/Scenes/ControllerLab.unity",
+  "dirty": false,
+  "catalogue": "AbilityExamples",
+  "protocol": 11,
+  "content": "ability-examples-28-v2",
+  "fingerprint": "ffef82564b0c9867cc4144da9f2faf20ba55bfda62e5036d58d02f1052a4216a",
+  "sourceDigest": "f36d8cbb2943815ad4268cd992698890f62c6667d9ff132d91e95b2346231aa5",
+  "sourceDigestScope": "ControllerBuild.SourceDigest: Assets, Scripts, ProjectSettings, Packages including embedded SDK",
+  "sdkChanged": false,
+  "selectableExamples": 28,
+  "modifierChoices": 5,
+  "selectionCommitCombinations": 140,
+  "fastEditorChecks": {
+    "passed": true,
+    "total": 2037,
+    "suites": {
+      "motor": 103,
+      "combat": 101,
+      "training": 41,
+      "shield": 31,
+      "modifier": 304,
+      "authority": 913,
+      "input-timing": 173,
+      "input-clock-sdk": 100,
+      "tooling": 4,
+      "ability-example": 223,
+      "ability-next": 44
+    },
+    "reports": "TestResults/*-checks.xml and TestResults/ability-next-fast-checks.json"
+  },
+  "network": {
+    "host": {
+      "playing": true,
+      "server": true,
+      "client": true,
+      "clientState": "Connected",
+      "localPawn": true,
+      "fingerprint": "ffef82564b0c9867cc4144da9f2faf20ba55bfda62e5036d58d02f1052a4216a",
+      "pawns": [
+        {
+          "owner": "002",
+          "isOwner": false,
+          "life": 1
+        },
+        {
+          "owner": "001",
+          "isOwner": true,
+          "life": 1
+        }
+      ],
+      "abilities": 28,
+      "modifiers": [
+        "None",
+        "Slow 50% / 3s",
+        "Stun / 1s",
+        "Silence / 2s",
+        "Damage over time / 3s"
+      ]
+    },
+    "clone": {
+      "playing": true,
+      "server": false,
+      "client": true,
+      "clientState": "Connected",
+      "localPawn": true,
+      "fingerprint": "ffef82564b0c9867cc4144da9f2faf20ba55bfda62e5036d58d02f1052a4216a",
+      "pawns": [
+        {
+          "owner": "001",
+          "isOwner": false,
+          "life": 1
+        },
+        {
+          "owner": "002",
+          "isOwner": true,
+          "life": 1
+        }
+      ],
+      "abilities": 28,
+      "modifiers": [
+        "None",
+        "Slow 50% / 3s",
+        "Stun / 1s",
+        "Silence / 2s",
+        "Damage over time / 3s"
+      ]
+    },
+    "results": [
+      {
+        "kind": "combat-Bolt",
+        "result": "PASS Bolt/FanShot: server casts=1, target damage=24, pulses=0, local/server casts=1/1, phase=Ready",
+        "utc": "2026-11-10T06:04:11.4515847Z",
+        "owner": "002",
+        "casts": 1,
+        "pulses": 0,
+        "damageDealt": 24
+      },
+      {
+        "kind": "combat-Bolt",
+        "result": "PASS Bolt/ReturningBlade: server casts=1, target damage=20, pulses=0, local/server casts=2/2, phase=Ready",
+        "utc": "2026-11-10T06:04:35.3627846Z",
+        "owner": "002",
+        "casts": 2,
+        "pulses": 0,
+        "damageDealt": 44
+      },
+      {
+        "kind": "combat-Channel",
+        "result": "PASS Channel/SustainedBlizzard: server casts=1, target damage=24, pulses=6, local/server casts=3/3, phase=Channel",
+        "utc": "2026-11-10T06:04:56.0725373Z",
+        "owner": "002",
+        "casts": 3,
+        "pulses": 6,
+        "damageDealt": 68
+      },
+      {
+        "kind": "combat-Strike",
+        "result": "PASS Strike/LungeThrust: server casts=1, target damage=20, pulses=0, local/server casts=4/4, phase=Ready",
+        "utc": "2026-11-10T06:05:13.1593717Z",
+        "owner": "002",
+        "casts": 4,
+        "pulses": 6,
+        "damageDealt": 88
+      },
+      {
+        "kind": "combat-Bolt",
+        "result": "FAIL Bolt/PiercingBolt: server casts=1, target damage=15, pulses=0, local/server casts=1/1, phase=Ready",
+        "utc": "2026-11-10T06:06:22.0448550Z",
+        "owner": "001",
+        "casts": 1,
+        "pulses": 0,
+        "damageDealt": 15
+      },
+      {
+        "kind": "combat-Bolt",
+        "result": "PASS Bolt/HomingOrb: server casts=1, target damage=18, pulses=0, local/server casts=2/2, phase=Ready",
+        "utc": "2026-11-10T06:07:07.4719615Z",
+        "owner": "001",
+        "casts": 2,
+        "pulses": 0,
+        "damageDealt": 33
+      },
+      {
+        "kind": "combat-Bolt",
+        "result": "PASS Bolt/PiercingBolt: server casts=1, target damage=15, pulses=0, local/server casts=1/1, phase=Ready, equipped=PiercingBolt, pose error=0.0000, hold override=-1",
+        "utc": "2026-11-10T06:09:49.9609715Z",
+        "owner": "001",
+        "casts": 1,
+        "pulses": 0,
+        "damageDealt": 30
+      },
+      {
+        "kind": "combat-Channel",
+        "result": "PASS Channel/SustainedBlizzard: server casts=1, target damage=4, pulses=1, local/server casts=1/1, phase=Ready, equipped=SustainedBlizzard, pose error=0.0000, hold override=1.45",
+        "utc": "2026-11-10T06:10:14.9751447Z",
+        "owner": "002",
+        "casts": 1,
+        "pulses": 1,
+        "damageDealt": 4
+      },
+      {
+        "kind": "combat-Bolt",
+        "result": "PASS Bolt/Grenade: server casts=1, target damage=25, pulses=0, local/server casts=2/2, phase=Ready, equipped=Grenade, pose error=0.0000, hold override=-1",
+        "utc": "2026-11-10T06:10:40.0899779Z",
+        "owner": "002",
+        "casts": 2,
+        "pulses": 1,
+        "damageDealt": 29
+      },
+      {
+        "kind": "combat-Bolt",
+        "result": "PASS Bolt/RicochetBolt: server casts=1, target damage=15, pulses=0, local/server casts=2/2, phase=Ready, equipped=RicochetBolt, pose error=0.0000, hold override=-1",
+        "utc": "2026-11-10T06:11:34.8322750Z",
+        "owner": "001",
+        "casts": 2,
+        "pulses": 0,
+        "damageDealt": 60
+      },
+      {
+        "kind": "combat-Strike",
+        "result": "PASS Strike/ArcSlash: server casts=1, target damage=20, pulses=0, local/server casts=3/3, phase=Ready, equipped=ArcSlash, pose error=0.0004, hold override=-1",
+        "utc": "2026-11-10T06:11:39.6382257Z",
+        "owner": "002",
+        "casts": 3,
+        "pulses": 1,
+        "damageDealt": 49
+      },
+      {
+        "kind": "combat-Strike",
+        "result": "PASS Strike/WeaponSpin: server casts=1, target damage=22, pulses=0, local/server casts=4/4, phase=Ready, equipped=WeaponSpin, pose error=0.0004, hold override=-1",
+        "utc": "2026-11-10T06:12:13.7376005Z",
+        "owner": "002",
+        "casts": 4,
+        "pulses": 1,
+        "damageDealt": 71
+      },
+      {
+        "kind": "combat-GroundBox",
+        "result": "FAIL GroundBox/ExpandingRing: server casts=1, target damage=0, pulses=0, local/server casts=5/5, phase=Ready, equipped=ExpandingRing, pose error=0.0004, hold override=-1",
+        "utc": "2026-11-10T06:12:34.1359247Z",
+        "owner": "002",
+        "casts": 5,
+        "pulses": 1,
+        "damageDealt": 71
+      },
+      {
+        "kind": "combat-GroundBox",
+        "result": "PASS GroundBox/ProximityTrap: server casts=1, target damage=25, pulses=0, local/server casts=6/6, phase=Ready, equipped=ProximityTrap, pose error=0.0004, hold override=-1",
+        "utc": "2026-11-10T06:12:47.0974754Z",
+        "owner": "002",
+        "casts": 6,
+        "pulses": 1,
+        "damageDealt": 96
+      },
+      {
+        "kind": "combat-Ray",
+        "result": "PASS Ray/ChargedRay: server casts=1, target damage=40, pulses=0, local/server casts=1/1, phase=Ready, equipped=ChargedRay, pose error=0.0000, hold override=-1",
+        "utc": "2026-11-10T06:14:45.0513495Z",
+        "owner": "002",
+        "casts": 1,
+        "pulses": 0,
+        "damageDealt": 40
+      },
+      {
+        "kind": "combat-Channel",
+        "result": "PASS Channel/ConeBreath: server casts=1, target damage=9, pulses=3, local/server casts=2/2, phase=Ready, equipped=ConeBreath, pose error=0.0000, hold override=-1",
+        "utc": "2026-11-10T06:15:05.4938126Z",
+        "owner": "002",
+        "casts": 2,
+        "pulses": 3,
+        "damageDealt": 49
+      },
+      {
+        "kind": "combat-Channel",
+        "result": "PASS Channel/Drain: server casts=1, target damage=12, pulses=3, local/server casts=3/3, phase=Ready, equipped=Drain, pose error=0.0000, hold override=-1",
+        "utc": "2026-11-10T06:15:29.2586621Z",
+        "owner": "002",
+        "casts": 3,
+        "pulses": 6,
+        "damageDealt": 61
+      },
+      {
+        "kind": "combat-Channel",
+        "result": "PASS Channel/LimitedTurnBeam: server casts=1, target damage=18, pulses=6, local/server casts=4/4, phase=Ready, equipped=LimitedTurnBeam, pose error=0.0000, hold override=-1",
+        "utc": "2026-11-10T06:16:02.6452777Z",
+        "owner": "002",
+        "casts": 4,
+        "pulses": 12,
+        "damageDealt": 79
+      },
+      {
+        "kind": "combat-GroundBox",
+        "result": "PASS GroundBox/ExpandingRing: server casts=1, target damage=20, pulses=0, local/server casts=5/5, phase=Ready, equipped=ExpandingRing, pose error=0.0000, hold override=-1",
+        "utc": "2026-11-10T06:17:42.0458873Z",
+        "owner": "002",
+        "casts": 5,
+        "pulses": 12,
+        "damageDealt": 99
+      },
+      {
+        "kind": "training-ui-pointer-keyboard",
+        "result": "PASS ability dropdown selection without fire; drag capture; LMB Bolt15; modal help movement/attack capture; RMB inert; passive shield30; charge switch cancellation; one HUD and settled authoritative equipment/pose",
+        "utc": "2026-11-10T06:18:42.3602189Z",
+        "owner": "001",
+        "casts": 2,
+        "pulses": 0,
+        "damageDealt": 15
+      }
+    ]
+  },
+  "console": {
+    "host": {
+      "sampledUtc": "2026-11-10T06:19:39.1399055Z",
+      "ageMs": 130,
+      "compilationFailed": false,
+      "compiling": false,
+      "consoleErrors": 0,
+      "consoleWarnings": 0,
+      "consoleLogs": 0,
+      "seeded": true
+    },
+    "clone": {
+      "sampledUtc": "2026-11-10T06:19:46.0706548Z",
+      "ageMs": 156,
+      "compilationFailed": false,
+      "compiling": false,
+      "consoleErrors": 0,
+      "consoleWarnings": 1,
+      "consoleLogs": 0,
+      "seeded": true
+    },
+    "observedWarnings": [
+      {
+        "seq": 16822,
+        "utc": "2026-11-10T06:09:43.7632808Z",
+        "message": "[PredictionManager] Input starvation detected; jumping prediction head to 1238 (server at 1231)."
+      },
+      {
+        "seq": 16823,
+        "utc": "2026-11-10T06:09:43.7720036Z",
+        "message": "[PredictionManager] Input starvation detected; jumping prediction head to 1241 (server at 1234)."
+      },
+      {
+        "seq": 16824,
+        "utc": "2026-11-10T06:14:41.8472164Z",
+        "message": "[PredictionManager] Input starvation detected; jumping prediction head to 472 (server at 465)."
+      }
+    ],
+    "newRuntimeErrors": 0,
+    "note": "CLI historical buffer includes the earlier recovered session's exceptions. These are not current Console counts. Three input-starvation warnings were observed across short sessions and retained."
+  },
+  "handoff": {
+    "host": {
+      "playing": false,
+      "compiling": false,
+      "scene": "Assets/Game/Scenes/ControllerLab.unity",
+      "dirty": false,
+      "catalogue": "AbilityExamples",
+      "protocol": 11,
+      "content": "ability-examples-28-v2",
+      "fingerprint": "ffef82564b0c9867cc4144da9f2faf20ba55bfda62e5036d58d02f1052a4216a",
+      "sourceDigest": "f36d8cbb2943815ad4268cd992698890f62c6667d9ff132d91e95b2346231aa5"
+    },
+    "clone": {
+      "playing": false,
+      "compiling": false,
+      "scene": "Assets/Game/Scenes/ControllerLab.unity",
+      "dirty": false,
+      "catalogue": "AbilityExamples",
+      "protocol": 11,
+      "content": "ability-examples-28-v2",
+      "fingerprint": "ffef82564b0c9867cc4144da9f2faf20ba55bfda62e5036d58d02f1052a4216a"
+    }
+  },
+  "limits": [
+    "Manual gameplay review pending",
+    "Final animation clips and VFX pending; current visuals procedural",
+    "Generic explicit Transform root-curve baking supported; no final clip integrated",
+    "No player build, impairment matrix, capacity, soak, full CI or second physical PC execution",
+    "The 140 selection/commit combinations do not prove every modifier/contact combination under multiplayer"
+  ],
+  "probeCorrections": [
+    {
+      "scenario": "PiercingBolt initial host attempt",
+      "outcome": "FAIL retained; selected ArcaneBolt rather than PiercingBolt. Probe now waits for authoritative and local equipment acknowledgment before firing. Correct PiercingBolt probe passed."
+    },
+    {
+      "scenario": "ExpandingRing initial placement",
+      "outcome": "FAIL retained under wrong probe damage expectation: victim stood in the safe center and correctly received zero damage. Probe places the band over the victim; corrected case passed with 20."
+    }
+  ],
+  "repositoryIntegrity": {
+    "passed": true,
+    "assetEntries": 153,
+    "assetGuids": 153,
+    "gitIndexChecked": true,
+    "diffWhitespacePassed": true,
+    "localLinksChecked": 128,
+    "junitSuites": 11,
+    "junitTests": 2037,
+    "junitFailures": 0
+  }
+}

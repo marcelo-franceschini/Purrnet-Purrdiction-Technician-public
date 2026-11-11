@@ -20,6 +20,7 @@ namespace CapsuleGame.Combat
             s.pending = false;
             s.hasAnchor = false;
             s.hasBuffered = false;
+            s.skillDisplacement = Vector3.zero;
             s.ClearVictims();
             s.phase = channel && recovery ? CastPhase.Recovery : CastPhase.Ready;
             s.phaseUntil = tick + (channel && recovery ? 6u : 0u);
@@ -36,12 +37,15 @@ namespace CapsuleGame.Combat
             if (s.lifeStart == 0)
                 s.lifeStart = tick;
             s.pending = false;
+            s.skillDisplacement = Vector3.zero;
             if (s.slowUntil > 0 && tick >= s.slowUntil)
                 s.slowUntil = 0;
             if (s.stunUntil > 0 && tick >= s.stunUntil)
                 s.stunUntil = 0;
             if (s.silenceUntil > 0 && tick >= s.silenceUntil)
                 s.silenceUntil = 0;
+            if (s.bindUntil > 0 && tick >= s.bindUntil)
+                s.bindUntil = 0;
             s.missing = hasSample ? 0 : Mathf.Min(CombatContract.HoldGrace + 1, s.missing + 1);
             if (!s.Alive)
             {
@@ -63,10 +67,12 @@ namespace CapsuleGame.Combat
                 Cancel(ref s, tick);
             if (tick < s.silenceUntil && CombatContract.Spell(s.ability) && (s.phase == CastPhase.Windup || s.phase == CastPhase.Channel || s.phase == CastPhase.Charging))
                 Cancel(ref s, tick);
-            if ((s.phase == CastPhase.Channel || s.phase == CastPhase.Charging) &&
-                (s.missing > CombatContract.HoldGrace || tick - s.startTick >= (ulong)CombatContract.MaxHoldTicks))
+            var heldDefinition = CombatContract.Primary(s.ability) ? AbilityDefinitions.Get(s.ability,s.definition) : default;
+            bool sustainedWindup = s.phase == CastPhase.Windup && heldDefinition.Area == AreaMode.Sustained;
+            if ((s.phase == CastPhase.Channel || s.phase == CastPhase.Charging || sustainedWindup) &&
+                (s.missing > CombatContract.HoldGrace || tick - s.startTick >= (ulong)heldDefinition.HoldLimit))
                 Cancel(ref s, tick);
-            if (s.phase == CastPhase.Channel && hasSample && !input.channelHeld)
+            if ((s.phase == CastPhase.Channel || sustainedWindup) && hasSample && !input.channelHeld)
                 Cancel(ref s, tick);
             if (s.phase == CastPhase.Recovery && tick >= s.phaseUntil)
             {
@@ -76,26 +82,41 @@ namespace CapsuleGame.Combat
 
             if (s.phase == CastPhase.Windup && tick >= s.phaseUntil)
             {
-                var spec = CombatContract.Get(s.ability);
+                var definition = AbilityDefinitions.Get(s.ability, s.definition);
+                var spec = definition.spec;
                 if (s.ability == AbilityId.Strike)
                 {
                     s.phase = CastPhase.Active;
                     s.phaseUntil = tick + (ulong)spec.active;
                     s.hasAnchor = false;
+                    if (!definition.charged) s.pendingDamage = spec.damage;
                 }
-                else if (s.ability == AbilityId.GroundBox)
+                else if (definition.Delivery == AbilityDelivery.Area)
                 {
                     if (ValidPlacement(position, s.aim, spec.range))
+                    {
                         s.pending = true;
+                        s.phase = s.ability == AbilityId.Channel ? CastPhase.Channel : CastPhase.Ready;
+                        if (s.phase == CastPhase.Channel) s.phaseUntil = tick+(ulong)(definition.warningTicks+spec.duration);
+                    }
                     else
+                    {
                         Reject(ref s, CombatFailure.Placement);
-                    s.phase = CastPhase.Ready;
+                        s.phase = CastPhase.Ready;
+                    }
+                }
+                else if (definition.announced)
+                {
+                    s.pending = true;
+                    if (!definition.charged) s.pendingDamage = spec.damage;
+                    s.phase = CastPhase.Recovery;
+                    s.phaseUntil = tick + (ulong)spec.recovery;
                 }
             }
             if (s.phase == CastPhase.Active && tick >= s.phaseUntil)
             {
                 s.phase = CastPhase.Recovery;
-                s.phaseUntil = tick + (ulong)CombatContract.Get(s.ability).recovery;
+                s.phaseUntil = tick + (ulong)AbilityDefinitions.Get(s.ability, s.definition).spec.recovery;
             }
 
             bool selected = false, released = false;
@@ -111,7 +132,8 @@ namespace CapsuleGame.Combat
 #endif
                     bool modifierCommand = c.trigger == TriggerKind.SetModifier;
                     if ((int)c.trigger > 3 || !CombatContract.KnownModifier(c.modifier) ||
-                        (modifierCommand ? c.ability != AbilityId.None : !CombatContract.Known(c.ability)))
+                        (modifierCommand ? c.ability != AbilityId.None || c.definition != AbilityDefinitionId.None :
+                            !AbilityDefinitions.Known(c.ability, c.definition)))
                     {
                         Reject(ref s, CombatFailure.Malformed);
                         continue;
@@ -136,6 +158,11 @@ namespace CapsuleGame.Combat
                     }
                     if (modifierCommand)
                     {
+                        if (!AbilityDefinitions.Get(s.equipped, s.equippedDefinition).Allows(c.modifier))
+                        {
+                            Reject(ref s, CombatFailure.Malformed);
+                            continue;
+                        }
                         s.selectedModifier = c.modifier;
                         continue;
                     }
@@ -146,9 +173,13 @@ namespace CapsuleGame.Combat
                             Reject(ref s, CombatFailure.Malformed);
                             continue;
                         }
-                        if (s.equipped != c.ability)
+                        if (s.equipped != c.ability || AbilityDefinitions.Canonical(s.equipped, s.equippedDefinition) != AbilityDefinitions.Canonical(c.ability, c.definition))
                         {
                             s.equipped = c.ability;
+                            s.equippedDefinition = c.definition;
+                            // Preserve a valid modifier selection across equipment changes.
+                            if (!AbilityDefinitions.Get(c.ability, c.definition).Allows(s.selectedModifier))
+                                s.selectedModifier = ModifierId.None;
                             s.hasBuffered = false;
                             if (s.phase == CastPhase.Channel || s.phase == CastPhase.Charging)
                                 Cancel(ref s, tick);
@@ -156,14 +187,14 @@ namespace CapsuleGame.Combat
                         }
                         continue;
                     }
-                    if (c.ability != s.equipped)
+                    if (c.ability != s.equipped || AbilityDefinitions.Canonical(c.ability, c.definition) != AbilityDefinitions.Canonical(s.equipped, s.equippedDefinition))
                     {
                         Reject(ref s, CombatFailure.NotEquipped);
                         continue;
                     }
                     if (c.trigger == TriggerKind.Release)
                     {
-                        if (c.ability == AbilityId.Charge)
+                        if (AbilityDefinitions.Get(c.ability, c.definition).charged)
                         {
                             released = true;
                             ReleaseCharge(ref s, c, tick, position, actorId);
@@ -183,7 +214,7 @@ namespace CapsuleGame.Combat
             InputPipelineJournal.ClearCommand();
             if (selected) InputPipelineJournal.BeginCommand(actorId, command);
 #endif
-            if (selected && released && command.ability == AbilityId.Charge)
+            if (selected && released && AbilityDefinitions.Get(command.ability, command.definition).charged)
             {
                 selected = false;
                 Reject(ref s, CombatFailure.Cancelled);
@@ -203,7 +234,7 @@ namespace CapsuleGame.Combat
                 else if (s.phase == CastPhase.Ready && !s.pending && !activeDash && !forcedCancel)
                 {
                     ulong deadline = s.cooldowns.Get(command.ability);
-                    if (Bufferable(command.ability) && tick < deadline && deadline - tick <= CombatContract.BufferTicks)
+                    if (Bufferable(command) && tick < deadline && deadline - tick <= CombatContract.BufferTicks)
                     {
                         s.buffered = command;
                         s.hasBuffered = true;
@@ -214,7 +245,7 @@ namespace CapsuleGame.Combat
                         Start(ref s, command, tick, position, lagTick, actorId);
                     }
                 }
-                else if (Bufferable(command.ability) && s.phase == CastPhase.Recovery)
+                else if (Bufferable(command) && s.phase == CastPhase.Recovery)
                 {
                     s.buffered = command;
                     s.hasBuffered = true;
@@ -244,19 +275,33 @@ namespace CapsuleGame.Combat
 #endif
             if (s.phase == CastPhase.Channel)
             {
-                if (tick - s.startTick >= (ulong)CombatContract.Get(AbilityId.Channel).duration)
+                var definition = AbilityDefinitions.Get(s.ability,s.definition);
+                if (definition.Delivery == AbilityDelivery.Area)
+                {
+                    if (hasSample && input.validAim && ValidPlacement(position,input.point,definition.spec.range))
+                        s.aim = input.point;
+                    if (tick > s.phaseUntil) Cancel(ref s,tick);
+                }
+                else if (tick - s.startTick >= (ulong)definition.spec.duration)
                     Cancel(ref s, tick);
                 else
                 {
                     if (hasSample && input.validAim)
                     {
                         s.aim = input.point;
-                        s.direction = Direction(position, input.point);
+                        var desired = Direction(position,input.point);
+                        s.direction = definition.turnDegrees > 0 ? Vector3.RotateTowards(s.direction,desired,definition.turnDegrees*Mathf.Deg2Rad/60f,0).normalized : desired;
                     }
                     if (tick >= s.nextPulse)
                     {
-                        var spec = CombatContract.Get(AbilityId.Channel);
-                        if (s.mana < spec.cost)
+                        var spec = AbilityDefinitions.Get(s.ability, s.definition).spec;
+                        if (definition.Delivery == AbilityDelivery.Projectile && CombatWorld.Current &&
+                            !CombatWorld.Current.Capacity(actorId,s.ability,s.definition))
+                        {
+                            Cancel(ref s,tick);
+                            Reject(ref s,CombatFailure.Capacity);
+                        }
+                        else if (s.mana < spec.cost)
                             Cancel(ref s, tick);
                         else
                         {
@@ -269,8 +314,18 @@ namespace CapsuleGame.Combat
                     }
                 }
             }
+            if (s.phase == CastPhase.Windup)
+            {
+                var definition = AbilityDefinitions.Get(s.ability,s.definition);
+                if (definition.lungeDistance > 0)
+                {
+                    float from = Mathf.Clamp01((tick-s.startTick)/(float)definition.spec.windup);
+                    float to = Mathf.Clamp01((tick-s.startTick+1)/(float)definition.spec.windup);
+                    s.skillDisplacement = s.direction*definition.lungeDistance*(AbilityDefinitions.MotionProgress(to)-AbilityDefinitions.MotionProgress(from));
+                }
+            }
         }
-        static bool Bufferable(AbilityId id) => id == AbilityId.Strike || id == AbilityId.Bolt || id == AbilityId.Ray || id == AbilityId.GroundBox;
+        static bool Bufferable(CombatCommand command) => !AbilityDefinitions.Get(command.ability, command.definition).charged && command.ability != AbilityId.Channel;
         public static Vector3 Direction(Vector3 position, Vector3 surfacePoint)
         {
             Vector3 d = surfacePoint + Vector3.up - (position + Vector3.up);
@@ -286,12 +341,18 @@ namespace CapsuleGame.Combat
                 Reject(ref s, CombatFailure.Silenced);
                 return false;
             }
-            if (c.ability != s.equipped)
+            if (c.ability != s.equipped || AbilityDefinitions.Canonical(c.ability, c.definition) != AbilityDefinitions.Canonical(s.equipped, s.equippedDefinition))
             {
                 Reject(ref s, CombatFailure.NotEquipped);
                 return false;
             }
-            var spec = CombatContract.Get(c.ability);
+            var definition = AbilityDefinitions.Get(c.ability, c.definition);
+            var spec = definition.spec;
+            if (!definition.Allows(c.modifier))
+            {
+                Reject(ref s, CombatFailure.Malformed);
+                return false;
+            }
             if (tick < s.cooldowns.Get(c.ability))
             {
                 Reject(ref s, CombatFailure.Cooldown);
@@ -302,7 +363,7 @@ namespace CapsuleGame.Combat
                 Reject(ref s, CombatFailure.Resource);
                 return false;
             }
-            if (CombatWorld.Current && CombatWorld.Current.predictionManager && !CombatWorld.Current.Capacity(actorId, c.ability))
+            if (CombatWorld.Current && CombatWorld.Current.predictionManager && !CombatWorld.Current.Capacity(actorId, c.ability, c.definition))
             {
                 Reject(ref s, CombatFailure.Capacity);
                 return false;
@@ -312,12 +373,12 @@ namespace CapsuleGame.Combat
                 Reject(ref s, CombatFailure.Aim);
                 return false;
             }
-            if (c.ability == AbilityId.GroundBox && !ValidPlacement(position, c.point, spec.range))
+            if (definition.Placement && !ValidPlacement(position, c.point, spec.range))
             {
                 Reject(ref s, CombatFailure.Placement);
                 return false;
             }
-            if (c.ability == AbilityId.Ray)
+            if (c.ability == AbilityId.Ray && !definition.announced)
             {
                 lagTick = CombatWorld.Current && CombatWorld.Current.predictionManager ?
                     CombatWorld.Current.RayHistory(actorId, c.tick, tick) : ClampHistory(lagTick - (tick - c.tick), tick);
@@ -332,16 +393,18 @@ namespace CapsuleGame.Combat
             s.activations++;
             s.accepted.Add(c.ability);
             s.ability = c.ability;
+            s.definition = c.definition;
             s.castModifier = c.modifier;
             s.startTick = tick;
             s.aim = c.point;
             s.direction = Direction(position, c.point);
+            s.castOrigin = position + Vector3.up;
             s.lagTick = lagTick;
             s.lastFailure = CombatFailure.None;
 #if CAPSULE_SMOKE_TESTS
             if(CombatWorld.Current&&CombatWorld.Current.predictionManager&&CombatWorld.Current.predictionManager.isServer)AuthorityAcceptanceAudit.Observe(actorId,s,c,tick);
 #endif
-            if (c.ability == AbilityId.Charge)
+            if (definition.charged)
             {
                 s.phase = CastPhase.Charging;
                 return true;
@@ -349,6 +412,12 @@ namespace CapsuleGame.Combat
             s.cooldowns.Set(c.ability, tick + (ulong)spec.cooldown);
             if (c.ability != AbilityId.Channel)
                 s.mana -= spec.cost;
+            if (c.ability == AbilityId.Channel && definition.Delivery == AbilityDelivery.Area)
+            {
+                s.phase = CastPhase.Windup;
+                s.phaseUntil = tick+(ulong)spec.windup;
+                return true;
+            }
             switch (c.ability)
             {
                 case AbilityId.Strike:
@@ -358,6 +427,10 @@ namespace CapsuleGame.Combat
                     s.phaseUntil = tick + (ulong)spec.windup;
                     break;
                 case AbilityId.GroundBox:
+                    s.phase = CastPhase.Windup;
+                    s.phaseUntil = tick + (ulong)spec.windup;
+                    break;
+                case AbilityId.Ray when definition.announced:
                     s.phase = CastPhase.Windup;
                     s.phaseUntil = tick + (ulong)spec.windup;
                     break;
@@ -386,27 +459,42 @@ namespace CapsuleGame.Combat
             if (s.phase != CastPhase.Charging)
                 return;
             ulong charge = tick - s.startTick;
-            var spec = CombatContract.Get(AbilityId.Charge);
+            var definition = AbilityDefinitions.Get(s.ability, s.definition);
+            var spec = definition.spec;
             if (charge < CombatContract.MinChargeTicks || !c.validAim || s.mana < spec.cost)
             {
                 Cancel(ref s, tick, false);
                 return;
             }
-            if (CombatWorld.Current && CombatWorld.Current.predictionManager && !CombatWorld.Current.Capacity(actorId, AbilityId.Charge))
+            if (CombatWorld.Current && CombatWorld.Current.predictionManager && !CombatWorld.Current.Capacity(actorId, s.ability, s.definition))
             {
                 Cancel(ref s, tick, false);
                 Reject(ref s, CombatFailure.Capacity);
                 return;
             }
             s.mana -= spec.cost;
-            s.cooldowns.Set(AbilityId.Charge, tick + (ulong)spec.cooldown);
+            s.cooldowns.Set(s.ability, tick + (ulong)spec.cooldown);
             s.aim = c.point;
             s.direction = Direction(position, c.point);
             float t = Mathf.Clamp01((charge - CombatContract.MinChargeTicks) / (float)(CombatContract.MaxChargeTicks - CombatContract.MinChargeTicks));
             s.pendingDamage = Mathf.RoundToInt(Mathf.Lerp(10, spec.damage, t));
-            s.pending = true;
-            s.phase = CastPhase.Recovery;
-            s.phaseUntil = tick + (ulong)spec.recovery;
+            if (s.ability == AbilityId.Strike || definition.announced)
+            {
+                if (s.ability == AbilityId.Strike)
+                {
+                    s.direction.y = 0;
+                    s.direction = s.direction.sqrMagnitude > .0001f ? s.direction.normalized : Vector3.forward;
+                }
+                s.castOrigin = position+Vector3.up;
+                s.phase = CastPhase.Windup;
+                s.phaseUntil = tick + (ulong)spec.windup;
+            }
+            else
+            {
+                s.pending = true;
+                s.phase = CastPhase.Recovery;
+                s.phaseUntil = tick + (ulong)spec.recovery;
+            }
         }
         public static bool ValidPlacement(Vector3 position, Vector3 point, float range)
         {
@@ -420,13 +508,23 @@ namespace CapsuleGame.Combat
         }
         public static MovementConstraint Movement(in CombatState s, ulong tick)
         {
-            bool blocked = !s.Alive || tick < s.stunUntil;
+            bool blocked = !s.Alive || tick < s.stunUntil || tick < s.bindUntil;
+            Vector3 facing = Vector3.zero;
             float scale = tick < s.slowUntil ? .5f : 1;
             if (s.phase == CastPhase.Channel || s.phase == CastPhase.Charging || s.ability == AbilityId.Strike && (s.phase == CastPhase.Windup || s.phase == CastPhase.Active))
                 scale *= .5f;
             if (s.ability == AbilityId.GroundBox && s.phase == CastPhase.Windup)
                 scale = 0;
-            return new MovementConstraint { enabled = true, blockActions = blocked, speedScale = blocked ? 0 : scale, external = blocked ? Vector3.zero : s.external };
+            if (s.ability == AbilityId.Ray && s.phase == CastPhase.Windup && AbilityDefinitions.Get(s.ability, s.definition).announced)
+                scale = 0;
+            if (s.phase == CastPhase.Windup && CombatContract.Primary(s.ability))
+            {
+                var definition = AbilityDefinitions.Get(s.ability,s.definition);
+                if (definition.lungeDistance > 0 || definition.Delivery == AbilityDelivery.Area) scale = 0;
+                if (definition.lungeDistance > 0) facing = s.direction;
+            }
+            return new MovementConstraint { enabled = true, blockActions = blocked, speedScale = blocked ? 0 : scale, external = blocked ? Vector3.zero : s.external,
+                skillDisplacement = blocked ? Vector3.zero : s.skillDisplacement, facing = blocked ? Vector3.zero : facing };
         }
         static void RechargeShield(ref CombatState s, ulong tick)
         {
@@ -445,12 +543,14 @@ namespace CapsuleGame.Combat
             var cooldowns = s.cooldowns;
             var accepted = s.accepted;
             var equipped = s.equipped;
+            var equippedDefinition = s.equippedDefinition;
             uint consumed = s.consumed, life = unchecked(s.life + 1), activations = s.activations,
                 rejected = s.rejections, hits = s.hits, pulses = s.pulses, dealt = s.damageDealt, received = s.damageReceived, deaths = s.deaths;
             s.Dispose();
             s = CombatState.Initial(hasShield);
             s.selectedModifier = modifier;
             s.equipped = equipped;
+            s.equippedDefinition = equippedDefinition;
             s.cooldowns = cooldowns;
             s.accepted = accepted;
             s.consumed = consumed;

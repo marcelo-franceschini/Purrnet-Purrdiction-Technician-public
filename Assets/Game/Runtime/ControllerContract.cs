@@ -10,8 +10,8 @@ namespace CapsuleGame
     // Immutable match configuration. Changing simulation/schema values requires compatibility review.
     public static class ControllerContract
     {
-        public const string Release = "0.2.0.7", Content = "controller-input-clock-9";
-        public const ushort Protocol = 9;
+        public const string Release = "0.2.0.7", Content = "ability-examples-26-v3";
+        public const ushort Protocol = 12;
 #if UNITY_EDITOR || CAPSULE_COMBAT_DIAGNOSTICS
         public const byte Diagnostics=1;
 #else

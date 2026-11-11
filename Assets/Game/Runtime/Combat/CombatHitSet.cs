@@ -12,7 +12,9 @@ namespace CapsuleGame.Combat
             public ActorKey source,target;
             public uint activation,pulse;
             public AbilityId ability;
-            public bool Same(Key other)=>source.Same(other.source)&&target.Same(other.target)&&activation==other.activation&&pulse==other.pulse&&ability==other.ability;
+            public AbilityDefinitionId definition;
+            public byte emission,pass;
+            public bool Same(Key other)=>source.Same(other.source)&&target.Same(other.target)&&activation==other.activation&&pulse==other.pulse&&ability==other.ability&&definition==other.definition&&emission==other.emission&&pass==other.pass;
         }
         readonly Key[] _keys=new Key[Capacity];
         readonly uint[] _stamps=new uint[Capacity];
@@ -24,8 +26,9 @@ namespace CapsuleGame.Combat
         }
         public Result Add(in CombatHit hit)
         {
-            var key=new Key{source=hit.sourceKey,target=hit.targetKey,activation=hit.activation,pulse=hit.pulse,ability=hit.ability};
+            var key=new Key{source=hit.sourceKey,target=hit.targetKey,activation=hit.activation,pulse=hit.pulse,ability=hit.ability,definition=hit.definition,emission=hit.emission,pass=hit.pass};
             uint hash=unchecked(key.source.id*73856093u^key.source.life*19349663u^key.target.id*83492791u^key.target.life*2654435761u^key.activation*16777619u^key.pulse*2166136261u^(uint)key.ability);
+            hash^=unchecked((uint)key.definition*31337u^(uint)key.emission*83492791u^(uint)key.pass*19349663u);
             int index=(int)(hash&(Capacity-1));
             for(int n=0;n<Capacity;n++,index=(index+1)&(Capacity-1))
             {

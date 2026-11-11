@@ -42,7 +42,11 @@ namespace CapsuleGame
             _clockFrame=Time.frameCount;_recoveryFrame=-1;Capture(_motor.Snapshot);
         }
         public void RequestWeapon(AbilityId id)=>_combat.RequestWeapon(id);
+        public void RequestDefinition(AbilityDefinitionId id)=>_combat.RequestDefinition(id);
         public void RequestModifier(ModifierId id)=>_combat.RequestModifier(id);
+#if UNITY_EDITOR
+        public CombatInputCapture.CaptureDiagnostics CombatDiagnostics => _combat.Diagnostics;
+#endif
         void Seed(in CapsuleMotor.MoveState state)
         {
             if (_seeded) return;

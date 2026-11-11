@@ -74,12 +74,12 @@ try{
         if($actor.Count -ne 1){throw 'Missing authoritative actor'}
         if($ModifierMatrix){
             $matrix=$c.combat.matrix
-            if(-not $matrix.complete -or @($matrix.cases).Count -ne 33 -or @($matrix.cases|Where-Object {-not $_.passed -or $_.damage -ne $_.expected -or -not $_.selectionChanged -or $_.unexpectedStatus}).Count){throw "Modifier matrix failed: client$i"}
+            if(-not $matrix.complete -or @($matrix.cases).Count -ne 39 -or @($matrix.cases|Where-Object {-not $_.passed -or $_.damage -ne $_.expected -or -not $_.selectionChanged -or $_.unexpectedStatus}).Count){throw "Modifier matrix failed: client$i"}
             $sum=0;foreach($case in $matrix.cases){$sum+=$case.damage}
             $accepted=0;foreach($skill in @('strike','bolt','ray','ground','channel','charge')){$accepted+=$actor[0].accepted.$skill}
-            if($actor[0].dealt -ne $sum+$matrix.preparationDamage -or $actor[0].casts -ne 36+$matrix.preparationCasts -or $accepted -ne $actor[0].casts){throw "Extra/missing damage or activations in client$i matrix"}
+            if($actor[0].dealt -ne $sum+$matrix.preparationDamage -or $actor[0].casts -ne 42+$matrix.preparationCasts -or $accepted -ne $actor[0].casts){throw "Extra/missing damage or activations in client$i matrix"}
             $c|ConvertTo-Json -Depth 16|Set-Content -LiteralPath (Join-Path $reportRoot ("client$i-verified.json")) -Encoding UTF8
-            $checks.Add("PASS client${i}:30 skill/modifier pairs +3 overlapping casts, frozen payloads, exact global damage/activation accounting")
+            $checks.Add("PASS client${i}:36 skill/modifier pairs +3 overlapping casts, frozen payloads, exact global damage/activation accounting")
             continue
         }
         if($i -gt 2){$checks.Add("PASS capacity peer client${i}: unique owned actor and settled pose; sustained legal Bolt input begins with soak");continue}

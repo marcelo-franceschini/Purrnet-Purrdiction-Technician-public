@@ -12,6 +12,8 @@ Este diretório faz parte do código-fonte compartilhado. A documentação descr
 - [Registro do port para Git](Migration.md).
 - [Revisão do conteúdo versionado e decisões de retenção](RepositoryContentReview.md).
 - [Visão do jogo e requisitos recuperados das conversas](ProductVision.md).
+- [Plano e implementação dos exemplos de habilidades](abilities-real-examples.md): doze definições nas seis famílias, dropdowns Abilities/Modifiers, apresentação provisória, checks rápidos e roteiro do teste manual; qualificação longa adiada pelo usuário.
+- [Plano e resultado da continuação de habilidades](abilities-next-implementation-plan.md): 16 novas definições implementadas, total de 28; perfuração compartilhada e Drain apenas ofensivo. Checks rápidos e rede curta; revisão manual pendente e testes longos adiados.
 - [Investigação do legado e das memórias](Investigation/README.md): protocolo, critérios de código, ferramentas, evidências, achados e pendências.
 - [Manual da versão atual declarada, V0.2.0.7](UserManual.md).
 - [Estudo de organização do repositório e preparação para equipe](Repository-Organization-Study.md): diagnóstico de 2026-11-09, fontes oficiais, estrutura proposta e plano de migração.
@@ -20,6 +22,7 @@ Este diretório faz parte do código-fonte compartilhado. A documentação descr
 
 ## Validação e dependências
 
+- [Próxima sessão Luna: executar, acompanhar e relatar os testes curtos](Luna-TestGuide-AbilityCorrections-2026-11-10.md): gate rápido de 2.119 checks já aprovado; probes, novos builds e observação de entrada pendentes, sem matriz longa ou soak automático.
 - [Plano de prontidão aprovado](ProductionReadinessPlan.md).
 - [Implementação e resultados atuais da prontidão](ReadinessImplementation.md): distinguir gates concluídos, falhas e qualificações pendentes.
 - [Correção de entrada V0.2.0.7 e limites conhecidos](Input-Fix-ValidationV0.2.0.7.md).

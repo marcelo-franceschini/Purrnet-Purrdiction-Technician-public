@@ -15,6 +15,7 @@ namespace CapsuleGame.Combat
         public uint sequence, life;
         public ulong tick;
         public AbilityId ability;
+        public AbilityDefinitionId definition;
         public TriggerKind trigger;
         public ModifierId modifier;
         public Vector3 point;
@@ -54,16 +55,17 @@ namespace CapsuleGame.Combat
         public uint life, consumed, activations, rejections, hits, pulses, damageDealt, damageReceived, deaths;
         public int health,mana,shield,regen,missing;
         public ulong lifeStart,respawnAt,shieldRechargeAt,slowUntil,stunUntil,phaseUntil,startTick,nextPulse;
-        public ulong silenceUntil,dotUntil,dotNextTick;
+        public ulong silenceUntil,bindUntil,dotUntil,dotNextTick;
         public ActorKey dotSource;
         public AbilityId ability,equipped;
+        public AbilityDefinitionId definition,equippedDefinition;
         public ModifierId selectedModifier,castModifier;
         public CastPhase phase;
         public CombatFailure lastFailure;
         public AbilityCooldowns cooldowns;
         public AbilityTally accepted;
         public CombatCommand buffered;
-        public Vector3 aim,direction,lastAnchor,external;
+        public Vector3 aim,direction,lastAnchor,external,castOrigin,skillDisplacement;
         public double lagTick;
         public int pendingDamage;
         public VictimSet victims;
@@ -105,5 +107,7 @@ namespace CapsuleGame.Combat
         public bool enabled,blockActions;
         public float speedScale;
         public Vector3 external;
+        public Vector3 skillDisplacement;
+        public Vector3 facing;
     }
 }

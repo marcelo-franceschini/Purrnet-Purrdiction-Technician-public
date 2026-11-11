@@ -18,6 +18,7 @@ namespace CapsuleGame.Combat
             public ulong owner, tick, firstTick, originalTick, simulationTick;
             public uint actor, life, sequence, tickCount;
             public byte stage, decision, ability, modifier, trigger, command, validAim;
+            public byte definition;
             public UnityEngine.Vector3 point;
         }
 
@@ -130,6 +131,7 @@ namespace CapsuleGame.Combat
                 sequence = command.sequence,
                 originalTick = command.tick,
                 ability = (byte)command.ability,
+                definition = (byte)command.definition,
                 modifier = (byte)command.modifier,
                 trigger = (byte)command.trigger,
                 validAim = command.validAim ? (byte)1 : (byte)0,
@@ -184,11 +186,11 @@ namespace CapsuleGame.Combat
                 return;
             InputPipelineDiagnostics.observed -= Observe;
             using var writer = new StreamWriter(Path.Combine(directory, role + ".input-pipeline.csv"));
-            writer.WriteLine("event,stage,decision,command,owner,actor,life,sequence,originalTick,outerTick,simulationTick,firstTick,tickCount,counter,ability,modifier,trigger,validAim,aimX,aimY,aimZ");
+            writer.WriteLine("event,stage,decision,command,owner,actor,life,sequence,originalTick,outerTick,simulationTick,firstTick,tickCount,counter,ability,modifier,trigger,validAim,aimX,aimY,aimZ,definition");
             for (int i = 0; i < _count; i++)
             {
                 var e = _entries[i];
-                writer.WriteLine(FormattableString.Invariant($"{i + 1},{e.stage},{e.decision},{e.command},{e.owner},{e.actor},{e.life},{e.sequence},{e.originalTick},{e.tick},{e.simulationTick},{e.firstTick},{e.tickCount},{e.counter},{e.ability},{e.modifier},{e.trigger},{e.validAim},{e.point.x:R},{e.point.y:R},{e.point.z:R}"));
+                writer.WriteLine(FormattableString.Invariant($"{i + 1},{e.stage},{e.decision},{e.command},{e.owner},{e.actor},{e.life},{e.sequence},{e.originalTick},{e.tick},{e.simulationTick},{e.firstTick},{e.tickCount},{e.counter},{e.ability},{e.modifier},{e.trigger},{e.validAim},{e.point.x:R},{e.point.y:R},{e.point.z:R},{e.definition}"));
             }
             File.WriteAllText(Path.Combine(directory, role + ".input-pipeline.json"),
                 Newtonsoft.Json.JsonConvert.SerializeObject(new

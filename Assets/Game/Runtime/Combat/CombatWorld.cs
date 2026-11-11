@@ -6,7 +6,7 @@ using UnityEngine;
 namespace CapsuleGame.Combat
 {
     [DefaultExecutionOrder(-1050)]
-    public sealed class CombatWorld : PredictedIdentity<CombatWorld.Data>
+    public sealed partial class CombatWorld : PredictedIdentity<CombatWorld.Data>
     {
         public struct Data : IPredictedData<Data>
         {
@@ -26,6 +26,7 @@ namespace CapsuleGame.Combat
             }
         }
         public AbilityCatalogue catalogue;
+        public Shader abilityShader;
         public GameObject projectilePrefab, areaPrefab;
 #if UNITY_EDITOR || CAPSULE_COMBAT_DIAGNOSTICS
         public Shader diagnosticShader;
@@ -36,6 +37,7 @@ namespace CapsuleGame.Combat
         readonly CombatHit[] _hits = new CombatHit[CombatContract.HitBudget];
         readonly CombatHitSet _hitSet = new CombatHitSet();
         readonly VictimSet[] _victimsBefore = new VictimSet[CombatContract.MaxActors];
+        readonly CombatProjectile[] _spawned = new CombatProjectile[CombatContract.MaxBoltsPerActor];
         int _actorCount, _hitCount;
         bool _hitOverflow;
         public int ActorCount => _actorCount;
@@ -94,8 +96,13 @@ namespace CapsuleGame.Combat
             }
             return double.NaN;
         }
-        public bool Capacity(uint actorId, AbilityId id)
+        public bool Capacity(uint actorId, AbilityId id, AbilityDefinitionId definition = AbilityDefinitionId.None)
         {
+            var requested = AbilityDefinitions.Get(id,definition);
+            bool projectile = requested.Delivery == AbilityDelivery.Projectile;
+            bool area = requested.Delivery == AbilityDelivery.Area;
+            if (!projectile && !area) return true;
+            int required = projectile ? requested.EmissionCount : 1;
             int reserved = 0;
             for (int i = 0; i < CombatActor.Actors.Count; i++)
             {
@@ -103,18 +110,13 @@ namespace CapsuleGame.Combat
                 if (!a || a.ObjectId == actorId || !a.Participates(predictionManager))
                     continue;
                 ref var state = ref a.State;
-                if (id == AbilityId.GroundBox)
-                {
-                    if (state.ability == AbilityId.GroundBox && (state.pending || state.phase == CastPhase.Windup))
-                        reserved++;
-                }
-                else if (id == AbilityId.Bolt || id == AbilityId.Charge)
-                {
-                    if (state.pending && (state.ability == AbilityId.Bolt || state.ability == AbilityId.Charge) || state.phase == CastPhase.Charging)
-                        reserved++;
-                }
+                if (!CombatContract.Primary(state.ability)) continue;
+                var active = AbilityDefinitions.Get(state.ability,state.definition);
+                bool waiting = state.pending || state.phase == CastPhase.Windup || state.phase == CastPhase.Charging;
+                if (waiting && active.Delivery == requested.Delivery)
+                    reserved += projectile ? active.EmissionCount : 1;
             }
-            if (id == AbilityId.Bolt || id == AbilityId.Charge)
+            if (projectile)
             {
                 int mine = 0, total = 0;
                 for (int i = 0; i < CombatProjectile.Instances.Count; i++)
@@ -126,9 +128,9 @@ namespace CapsuleGame.Combat
                     if (p.Snapshot.source.id == actorId)
                         mine++;
                 }
-                return mine < CombatContract.MaxBoltsPerActor && total + reserved < CombatContract.MaxBolts;
+                return mine + required <= CombatContract.MaxBoltsPerActor && total + reserved + required <= CombatContract.MaxBolts;
             }
-            if (id == AbilityId.GroundBox)
+            if (area)
             {
                 int mine = 0, total = 0;
                 for (int i = 0; i < CombatArea.Instances.Count; i++)
@@ -138,9 +140,14 @@ namespace CapsuleGame.Combat
                         continue;
                     total++;
                     if (p.Snapshot.source.id == actorId)
+                    {
+                        if ((definition == AbilityDefinitionId.Blizzard || definition == AbilityDefinitionId.ProximityTrap || definition == AbilityDefinitionId.SustainedBlizzard) &&
+                            p.Snapshot.definition == definition && p.Snapshot.initialized)
+                            return false;
                         mine++;
+                    }
                 }
-                return mine < CombatContract.MaxAreasPerActor && total + reserved < CombatContract.MaxAreas;
+                return mine + 1 <= CombatContract.MaxAreasPerActor && total + reserved + 1 <= CombatContract.MaxAreas;
             }
             return true;
         }
@@ -187,18 +194,12 @@ namespace CapsuleGame.Combat
                 ref var s = ref a.State;
                 if (s.phase == CastPhase.Active && s.ability == AbilityId.Strike)
                 {
-                    var spec = CombatContract.Get(AbilityId.Strike);
-                    Vector3 center = a.transform.position + Vector3.up + s.direction * 1.2f;
-                    var shape = CombatShape.Box(s.hasAnchor ? s.lastAnchor : center, spec.halfExtents, Quaternion.LookRotation(s.direction, Vector3.up));
-                    shape.end = center;
-                    shape.swept = s.hasAnchor;
-                    OverlapAttack(a, a.Key, s.activations, AbilityId.Strike, shape, spec.damage, 0, true, s.castModifier);
-                    s.lastAnchor = center;
-                    s.hasAnchor = true;
+                    MeleeAttack(a,tick);
                 }
                 if (!s.pending)
                     continue;
-                if (s.ability == AbilityId.Ray || s.ability == AbilityId.Channel)
+                if ((s.ability == AbilityId.Ray || s.ability == AbilityId.Channel) &&
+                    AbilityDefinitions.Get(s.ability,s.definition).Delivery == AbilityDelivery.Line)
                 {
                     s.pending = false;
                     RayAttack(a);
@@ -292,6 +293,8 @@ namespace CapsuleGame.Combat
                 currentState.overflows++;
                 for (int i = 0; i < _actorCount; i++)
                     _actors[i].State.victims = _victimsBefore[i];
+                for (int i = 0; i < shotCount; i++) if (_shots[i]) _shots[i].Abort(this);
+                for (int i = 0; i < areaCount; i++) if (_areas[i]) _areas[i].Abort(this);
             }
             if (CombatQueries.Overflows > 0)
                 currentState.overflows += (uint)CombatQueries.Overflows;
@@ -332,12 +335,13 @@ namespace CapsuleGame.Combat
             if (!actor || !actor.Stepped(predictionManager) || !actor.State.Alive || !actor.State.pending)
                 return;
             var ability = actor.State.ability;
-            if (ability != AbilityId.Bolt && ability != AbilityId.Charge && ability != AbilityId.GroundBox)
+            var definition = AbilityDefinitions.Get(ability,actor.State.definition);
+            if (definition.Delivery != AbilityDelivery.Projectile && definition.Delivery != AbilityDelivery.Area)
                 return;
             actor.State.pending = false;
-            if (ability == AbilityId.GroundBox)
+            if (definition.Delivery == AbilityDelivery.Area)
             {
-                if (!AbilitySimulation.ValidPlacement(actor.transform.position, actor.State.aim, CombatContract.Get(ability).range))
+                if (!AbilitySimulation.ValidPlacement(actor.transform.position, actor.State.aim, AbilityDefinitions.Get(ability, actor.State.definition).spec.range))
                 {
                     AbilitySimulation.Reject(ref actor.State, CombatFailure.Placement);
                     return;
@@ -350,32 +354,39 @@ namespace CapsuleGame.Combat
         void SpawnBolt(CombatActor a)
         {
             ref var s = ref a.State;
-            if (!Capacity(a.ObjectId, s.ability))
+            if (!Capacity(a.ObjectId, s.ability, s.definition))
             {
                 AbilitySimulation.Reject(ref s, CombatFailure.Capacity);
                 return;
             }
             s.direction = AbilitySimulation.Direction(a.transform.position, s.aim);
-            var created = hierarchy.Create(projectilePrefab, a.transform.position + Vector3.up, Quaternion.LookRotation(s.direction, Vector3.up), a.Identity.owner);
-            if (!created.HasValue || !created.Value.TryGetComponent(predictionManager, out CombatProjectile shot))
-                throw new InvalidOperationException("Registered combat projectile creation failed.");
-            shot.Initialize(new CombatProjectile.Data
+            var definition = AbilityDefinitions.Get(s.ability,s.definition);
+            int count = 0;
+            try
             {
-                source = a.Key,
-                activation = s.activations,
-                ability = s.ability,
-                modifier = s.castModifier,
-                direction = s.direction,
-                damage = s.pendingDamage,
-                left = CombatContract.Get(s.ability).duration,
-                initialized = true,
-                fullCharge = s.ability == AbilityId.Charge && s.pendingDamage >= CombatContract.Get(AbilityId.Charge).damage
-            });
+                for (byte i = 0; i < definition.EmissionCount; i++)
+                {
+                    var direction = CombatProjectile.EmissionDirection(s.direction,definition,i);
+                    var position = a.transform.position+Vector3.up;
+                    var created = hierarchy.Create(projectilePrefab,position,Quaternion.LookRotation(direction,Vector3.up),a.Identity.owner);
+                    if (!created.HasValue || !created.Value.TryGetComponent(predictionManager,out CombatProjectile shot))
+                        throw new InvalidOperationException("Registered combat projectile creation failed.");
+                    _spawned[count++] = shot;
+                    shot.Initialize(CombatProjectile.Data.Create(a.Key,s.activations,s.ability,s.definition,s.castModifier,
+                        direction,s.pendingDamage,i,position,s.aim,s.ability==AbilityId.Channel?s.pulses:0));
+                }
+            }
+            catch
+            {
+                for (int i = 0; i < count; i++) if (_spawned[i]) Delete(_spawned[i]);
+                throw;
+            }
+            finally { Array.Clear(_spawned,0,count); }
         }
         void SpawnArea(CombatActor a, ulong tick)
         {
             ref var s = ref a.State;
-            if (!Capacity(a.ObjectId, AbilityId.GroundBox))
+            if (!Capacity(a.ObjectId, s.ability, s.definition))
             {
                 AbilitySimulation.Reject(ref s, CombatFailure.Capacity);
                 return;
@@ -383,36 +394,41 @@ namespace CapsuleGame.Combat
             var created = hierarchy.Create(areaPrefab, s.aim, Quaternion.identity, a.Identity.owner);
             if (!created.HasValue || !created.Value.TryGetComponent(predictionManager, out CombatArea area))
                 throw new InvalidOperationException("Registered combat area creation failed.");
-            area.Initialize(new CombatArea.Data { source = a.Key, activation = s.activations, modifier = s.castModifier, detonate = tick + (ulong)CombatContract.Get(AbilityId.GroundBox).duration, initialized = true });
+            area.Initialize(CombatArea.Data.Create(a.Key, s.activations, s.castModifier, s.definition, tick));
         }
         void RayAttack(CombatActor source)
         {
             ref var s = ref source.State;
-            var spec = CombatContract.Get(s.ability);
-            s.direction = AbilitySimulation.Direction(source.transform.position, s.aim);
-            var shape = CombatShape.Ray(source.transform.position + Vector3.up, source.transform.position + Vector3.up + s.direction * spec.range,
-                s.ability == AbilityId.Channel ? spec.radius : 0);
-            double history = s.ability == AbilityId.Ray ? s.lagTick : -1;
-            int count = CombatQueries.Query(shape, source, predictionManager, history, out var failure);
-            var hit = count > 0 ? CombatQueries.Contact(0) : default;
-            Trace(source, s.activations, s.ability, shape, hit, failure, history);
+            var definition = AbilityDefinitions.Get(s.ability, s.definition);
+            var spec = definition.spec;
+            if (!definition.announced && definition.turnDegrees <= 0) s.direction = AbilitySimulation.Direction(source.transform.position, s.aim);
+            var origin = definition.announced ? s.castOrigin : source.transform.position + Vector3.up;
+            var shape = CombatShape.Ray(origin,origin+s.direction*spec.range,s.ability==AbilityId.Channel?spec.radius:0);
+            double history = s.ability == AbilityId.Ray && !definition.announced ? s.lagTick : -1;
+            VictimSet victims = default;
+            SegmentAttack(source,source.Key,s.activations,definition,shape,s.pendingDamage,s.castModifier,ref victims,
+                out _,out var failure,s.ability==AbilityId.Channel?s.pulses:0,history:history);
             if (failure != CombatFailure.None)
             {
                 AbilitySimulation.Reject(ref s, failure);
                 return;
             }
-            if (hit.actor)
-                AddHit(source, source.Key, s.activations, s.ability, hit.actor, s.pendingDamage, 0, 0, Vector3.zero, s.castModifier, s.ability == AbilityId.Channel ? s.pulses : 0);
         }
-        public void OverlapAttack(CombatActor source, ActorKey sourceKey, uint activation, AbilityId ability, CombatShape shape, int damage, int slow, bool deduplicate, ModifierId modifier = ModifierId.None)
+        public void OverlapAttack(CombatActor source, ActorKey sourceKey, uint activation, AbilityId ability, CombatShape shape, int damage, int slow, bool deduplicate, ModifierId modifier = ModifierId.None, uint pulse = 0, AbilityDefinitionId definition = AbilityDefinitionId.None)
+        {
+            var ledger = source.State.victims;
+            OverlapAttackLedger(source,sourceKey,activation,ability,shape,damage,slow,deduplicate,ref ledger,modifier,pulse,definition);
+            if (deduplicate) source.State.victims = ledger;
+        }
+        public bool OverlapAttackLedger(CombatActor source, ActorKey sourceKey, uint activation, AbilityId ability, CombatShape shape, int damage, int slow, bool deduplicate, ref VictimSet victims, ModifierId modifier = ModifierId.None, uint pulse = 0, AbilityDefinitionId definition = AbilityDefinitionId.None)
         {
             int startHit = _hitCount;
-            var oldVictims = source.State.victims;
+            var oldVictims = victims;
             int count = CombatQueries.Query(shape, source, predictionManager, -1, out var failure);
             if (failure != CombatFailure.None)
             {
-                Trace(source, activation, ability, shape, default, failure, sourceKey: sourceKey);
-                return;
+                Trace(source, activation, ability, shape, default, failure, sourceKey: sourceKey, definition: definition, pulse: pulse);
+                return false;
             }
             int victimCount = 0;
             // Copy candidates: nested visibility queries do not overwrite this bounded local work list.
@@ -420,7 +436,7 @@ namespace CapsuleGame.Combat
             {
                 var hit = CombatQueries.Contact(i);
                 var victim = hit.actor;
-                if (!victim || deduplicate && source.HasVictim(victim.Key))
+                if (!victim || deduplicate && victims.Contains(victim.Key))
                     continue;
                 bool seen = false;
                 for (int j = 0; j < i; j++)
@@ -434,36 +450,41 @@ namespace CapsuleGame.Combat
                 if (victimCount >= CombatContract.MaxVictims)
                 {
                     _hitCount = startHit;
-                    source.State.victims = oldVictims;
-                    Trace(source, activation, ability, shape, hit, CombatFailure.QueryLimit, sourceKey: sourceKey);
-                    return;
+                    victims = oldVictims;
+                    Trace(source, activation, ability, shape, hit, CombatFailure.QueryLimit, sourceKey: sourceKey, definition: definition, pulse: pulse);
+                    return false;
                 }
                 Vector3 visibilityOrigin = ability == AbilityId.Strike ? source.transform.position + Vector3.up : shape.end;
                 if (!CombatQueries.Visible(visibilityOrigin, victim, out failure))
                 {
-                    Trace(source, activation, ability, shape, hit, failure == CombatFailure.None ? CombatFailure.Placement : failure, sourceKey: sourceKey);
+                    Trace(source, activation, ability, shape, hit, failure == CombatFailure.None ? CombatFailure.Placement : failure, sourceKey: sourceKey, definition: definition, pulse: pulse);
                     if (failure == CombatFailure.QueryLimit)
                     {
                         _hitCount = startHit;
-                        source.State.victims = oldVictims;
-                        return;
+                        victims = oldVictims;
+                        return false;
                     }
                     continue;
                 }
-                if (deduplicate && !source.AddVictim(victim.Key))
-                    continue;
+                if (deduplicate && !victims.Add(victim.Key))
+                {
+                    _hitCount = startHit; victims = oldVictims;
+                    Trace(source,activation,ability,shape,hit,CombatFailure.QueryLimit,sourceKey:sourceKey,definition:definition,pulse:pulse);
+                    return false;
+                }
                 victimCount++;
-                AddHit(source, sourceKey, activation, ability, victim, damage, slow, 0, Vector3.zero, modifier);
-                Trace(source, activation, ability, shape, hit, CombatFailure.None, sourceKey: sourceKey);
+                AddHit(source, sourceKey, activation, ability, victim, damage, slow, 0, Vector3.zero, modifier, pulse, definition);
+                Trace(source, activation, ability, shape, hit, CombatFailure.None, sourceKey: sourceKey, definition: definition, pulse: pulse);
             }
             if (victimCount == 0)
-                Trace(source, activation, ability, shape, default, CombatFailure.None, sourceKey: sourceKey);
+                Trace(source, activation, ability, shape, default, CombatFailure.None, sourceKey: sourceKey, definition: definition, pulse: pulse);
+            return !_hitOverflow;
         }
-        public void AddHit(CombatActor source, ActorKey sourceKey, uint activation, AbilityId ability, CombatActor target, int damage, int slow, int stun, Vector3 knock, ModifierId modifier = ModifierId.None, uint pulse = 0)
+        public void AddHit(CombatActor source, ActorKey sourceKey, uint activation, AbilityId ability, CombatActor target, int damage, int slow, int stun, Vector3 knock, ModifierId modifier = ModifierId.None, uint pulse = 0, AbilityDefinitionId definition = AbilityDefinitionId.None, byte emission = 0, byte pass = 0)
         {
             if (!CombatContract.CanTarget(source, target))
                 return;
-            var hit = new CombatHit { source = source, sourceKey = sourceKey, activation = activation, ability = ability, target = target, targetKey = target.Key, damage = damage, slow = slow, stun = stun, knock = knock, modifier = modifier, pulse = pulse };
+            var hit = new CombatHit { source = source, sourceKey = sourceKey, activation = activation, ability = ability, definition = definition, target = target, targetKey = target.Key, damage = damage, slow = slow, stun = stun, knock = knock, modifier = modifier, pulse = pulse, emission = emission, pass = pass };
             if (_hitCount >= _hits.Length)
             {
                 _hitOverflow = true;
@@ -472,10 +493,10 @@ namespace CapsuleGame.Combat
             _hits[_hitCount++] = hit;
         }
         public void Delete(PredictedIdentity identity) => hierarchy.Delete(identity);
-        public void Trace(CombatActor source, uint activation, AbilityId ability, CombatShape shape, CombatContact hit, CombatFailure failure, double history = -1, ActorKey? sourceKey = null)
+        public void Trace(CombatActor source, uint activation, AbilityId ability, CombatShape shape, CombatContact hit, CombatFailure failure, double history = -1, ActorKey? sourceKey = null, AbilityDefinitionId definition = AbilityDefinitionId.None, uint pulse = 0, byte emission = 0, byte pass = 0)
         {
 #if UNITY_EDITOR || CAPSULE_COMBAT_DIAGNOSTICS
-            CombatTraceHub.Record(this,sourceKey??(source?source.Key:default),activation,ability,shape,hit,failure,history);
+            CombatTraceHub.Record(this,sourceKey??(source?source.Key:default),activation,ability,shape,hit,failure,history,definition,pulse,emission,pass);
 #endif
         }
     }

@@ -35,14 +35,14 @@ foreach ($file in Get-ChildItem -LiteralPath $root -Filter '*.input-pipeline.csv
     [long]$records = 0
     try {
         $header = $reader.ReadLine()
-        if ($header -ne 'event,stage,decision,command,owner,actor,life,sequence,originalTick,outerTick,simulationTick,firstTick,tickCount,counter,ability,modifier,trigger,validAim,aimX,aimY,aimZ') {
+        if ($header -ne 'event,stage,decision,command,owner,actor,life,sequence,originalTick,outerTick,simulationTick,firstTick,tickCount,counter,ability,modifier,trigger,validAim,aimX,aimY,aimZ,definition') {
             throw "Pipeline CSV schema mismatch: $($file.Name)"
         }
         # Stream numeric records. Materializing millions of PowerShell CSV
         # objects would change the memory pressure of the diagnostic itself.
         while ($null -ne ($line = $reader.ReadLine())) {
             $fields = $line.Split(',')
-            if ($fields.Count -ne 21) { throw 'Truncated pipeline record.' }
+            if ($fields.Count -ne 22) { throw 'Truncated pipeline record.' }
             $records++
             if ([long]$fields[0] -ne $records) { throw 'Missing/duplicate local pipeline event number.' }
             $stage = [int]$fields[1]; $decision = [int]$fields[2]
@@ -67,7 +67,7 @@ foreach ($file in Get-ChildItem -LiteralPath $root -Filter '*.input-pipeline.csv
             $item.stageCounts[$stage]++
             if ($stage -gt $item.lastStage) { $item.lastStage = $stage }
             if ($stage -le 8) {
-                $wire = @($fields[8], $fields[14], $fields[15], $fields[16], $fields[17], $fields[18], $fields[19], $fields[20]) -join '|'
+                $wire = @($fields[8], $fields[14], $fields[15], $fields[16], $fields[17], $fields[18], $fields[19], $fields[20], $fields[21]) -join '|'
                 if ($null -eq $item.wire) { $item.wire = $wire }
                 elseif ($wire -ne $item.wire) { throw "Frozen command changed across pipeline observations: $key" }
             }

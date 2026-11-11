@@ -1,0 +1,124 @@
+// Load with `unity command script eval --file ...`, never import into Assets.
+// This is an explicit modifier-injection fixture, not a test of modifier delivery.
+using System;
+using System.IO;
+using System.Linq;
+using System.Globalization;
+using CapsuleGame;
+using CapsuleGame.Combat;
+using UnityEditor;
+using UnityEngine;
+
+const string prefix = "AbilityAcceptance.BindFixture.";
+if (!EditorApplication.isPlaying || !CapsuleMotor.Local)
+    throw new InvalidOperationException("Connect both peers in Play Mode first.");
+if (!string.IsNullOrEmpty(SessionState.GetString(prefix + "active", "")))
+    throw new InvalidOperationException("Fixture already active; monitor it or request cancel.");
+var owner = SessionState.GetString(prefix + "owner", "");
+var plan = SessionState.GetString(prefix + "plan", "expiry");
+var group = SessionState.GetString(prefix + "group", "");
+if (string.IsNullOrEmpty(owner) || !Guid.TryParseExact(group, "N", out _))
+    throw new InvalidOperationException("Set owner and unique group before loading this fixture.");
+if (plan != "expiry" && plan != "reapply" && plan != "respawn")
+    throw new InvalidOperationException("Unknown fixture plan.");
+var world = CapsuleMotor.Local.predictionManager;
+var targets = CombatActor.Actors.Where(a => a && a.IsPlayer && a.Manager == world &&
+    a.Identity.owner.ToString() == owner).ToArray();
+if (targets.Length != 1 || !targets[0].State.Alive)
+    throw new InvalidOperationException("Need exactly one living player with the requested owner.");
+var target = targets[0];
+var motor = target.GetComponent<CapsuleMotor>();
+bool authority = world.isServer;
+uint originalLife = target.State.life;
+uint actorId = target.ObjectId;
+var root = Path.Combine(ParrelSync.ClonesManager.GetOriginalProjectPath(), "TestResults", "BindFixture", group);
+Directory.CreateDirectory(root);
+var role = authority ? "server" : "client";
+var path = Path.Combine(root, role + ".tsv");
+var writer = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
+writer.AutoFlush = true;
+writer.WriteLine("# modifier-injection-fixture; group=" + group + "; plan=" + plan + "; owner=" + owner +
+    "; actor=" + actorId + "; project=" + Application.dataPath + "; config=" + ControllerContract.Fingerprint);
+writer.WriteLine("event\tutc\tserver\ttick\tlocalTick\treplay\tverifiedPass\tlife\thealth\tbindUntil\tbound\tx\ty\tz\tjumps\tdashes\tactivations\tdamageReceived\tverifiedTick\tverifiedBindUntil\tverifiedLife\tverifiedHealth");
+int records = 0;
+ulong firstTick = 0, expectedUntil = 0;
+bool reapplied = false, killed = false, done = false;
+ulong armAt = world.localTick + 90; // Allow the caller to finish attaching the peer recorder.
+double deadline = EditorApplication.timeSinceStartup + 12;
+Action hook = null;
+EditorApplication.CallbackFunction update = null;
+AssemblyReloadEvents.AssemblyReloadCallback reload = null;
+Action<PlayModeStateChange> play = null;
+Action<string> stop = null;
+Action<string> writeSample = null;
+stop = reason => {
+    if (done) return;
+    done = true;
+    if (world) world.onAfterPhysicsPass -= hook;
+    EditorApplication.update -= update;
+    EditorApplication.playModeStateChanged -= play;
+    AssemblyReloadEvents.beforeAssemblyReload -= reload;
+    try { writer.WriteLine("# end; reason=" + reason + "; records=" + records +
+        "; applicationTick=" + firstTick + "; expectedUntil=" + expectedUntil); }
+    finally { writer.Dispose(); SessionState.EraseString(prefix + "active"); }
+};
+writeSample = label => {
+    if (done) return;
+    if (records >= 8192) { stop("record-limit-INCOMPLETE"); return; }
+    var s = target.State;
+    var m = motor.Snapshot;
+    var v = motor.verifiedState;
+    var pos = target.transform.position;
+    writer.WriteLine(string.Join("\t", new object[] {label, DateTime.UtcNow.ToString("O"), authority,
+        world.localTickInContext, world.localTick, world.isReplaying, world.isVerified,
+        s.life, s.health, s.bindUntil, world.localTickInContext < s.bindUntil,
+        pos.x.ToString("R", CultureInfo.InvariantCulture), pos.y.ToString("R", CultureInfo.InvariantCulture),
+        pos.z.ToString("R", CultureInfo.InvariantCulture), m.jumpActivations, m.dashActivations,
+        s.activations, s.damageReceived, world.verifiedServerTick, v.HasValue ? v.Value.combat.bindUntil : 0,
+        v.HasValue ? v.Value.combat.life : 0, v.HasValue ? v.Value.combat.health : 0}));
+    records++;
+};
+hook = () => {
+    try {
+        if (!target || target.ObjectId != actorId) { stop("actor-replaced-INCOMPLETE"); return; }
+        ulong tick = world.localTickInContext;
+        if (authority && !world.isReplaying && tick >= armAt) {
+            if (firstTick == 0) {
+                firstTick = tick;
+                ModifierEffects.Apply(ref target.State, ModifierId.Bind, target.Key, tick);
+                expectedUntil = tick + 1 + CombatContract.BindTicks;
+                writeSample("apply");
+            }
+            if (plan == "reapply" && !reapplied && tick >= firstTick + 90) {
+                ModifierEffects.Apply(ref target.State, ModifierId.Bind, target.Key, tick);
+                expectedUntil = tick + 1 + CombatContract.BindTicks;
+                reapplied = true;
+                writeSample("reapply");
+            }
+            if (plan == "respawn" && !killed && tick >= firstTick + 60) {
+                CombatEffects.Apply(ref target.State, 1000, 0, 0, Vector3.zero, tick);
+                killed = true;
+                writeSample("fixture-death");
+            }
+        }
+        writeSample("sample");
+        if (authority && firstTick != 0 && !world.isReplaying &&
+            (plan == "respawn" ? killed && target.State.life != originalLife && target.State.Alive : tick >= expectedUntil + 15))
+            stop("completed-no-acceptance-verdict");
+    }
+    catch (Exception e) { stop("fixture-error-INCOMPLETE: " + e.Message); }
+};
+update = () => {
+    if (!EditorApplication.isPlaying) stop("play-ended-INCOMPLETE");
+    else if (SessionState.GetBool(prefix + "cancel", false)) stop("cancelled-INCOMPLETE");
+    else if (EditorApplication.timeSinceStartup >= deadline) stop(authority ? "deadline-INCOMPLETE" : "observation-completed-no-acceptance-verdict");
+};
+reload = () => stop("assembly-reload-INCOMPLETE");
+play = state => { if (state == PlayModeStateChange.ExitingPlayMode) stop("play-ended-INCOMPLETE"); };
+SessionState.SetString(prefix + "active", group);
+SessionState.SetBool(prefix + "cancel", false);
+world.onAfterPhysicsPass += hook;
+EditorApplication.update += update;
+EditorApplication.playModeStateChanged += play;
+AssemblyReloadEvents.beforeAssemblyReload += reload;
+return new { group, path, owner, actorId, authority, plan, armAt, deadline, fixture = "modifier-injection" };

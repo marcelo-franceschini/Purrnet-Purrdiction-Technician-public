@@ -54,7 +54,12 @@ namespace CapsuleGame
             // Missing samples must reach our bounded, rollback-aware fallback path.
             extrapolateInput = false;
         }
-        protected override MoveState GetInitialState() => new MoveState { spawn = transform.position, facing = Vector3.forward, combat = CombatState.Initial(true) };
+        protected override MoveState GetInitialState()
+        {
+            var combat = CombatState.Initial(true);
+            if (AbilityDefinitions.ExamplesEnabled) combat.equippedDefinition = AbilityDefinitionId.ArcaneBolt;
+            return new MoveState { spawn = transform.position, facing = Vector3.forward, combat = combat };
+        }
         protected override MoveState Interpolate(MoveState from, MoveState to, float t) => to;
         protected override void UpdateInput(ref MoveInput input) => _input.Capture(currentState);
         protected override void GetFinalInput(ref MoveInput input)
@@ -84,8 +89,10 @@ namespace CapsuleGame
                 uint n = unchecked(value - consumed);
                 return input.hasSample && n > 0 && n <= ControllerContract.MaxActionAdvance;
             }
+            bool bound = tick < state.combat.bindUntil;
             AbilitySimulation.Begin(ref state.combat, input.combat, input.hasSample, tick, transform.position,
-                Edge(input.jumpSequence, state.jumpConsumed), Edge(input.dashSequence, state.dashConsumed), state.dashLeft > 0, lagCompensationTick, _actor ? _actor.ObjectId : 0);
+                !bound && Edge(input.jumpSequence, state.jumpConsumed), !bound && Edge(input.dashSequence, state.dashConsumed),
+                !bound && state.dashLeft > 0, lagCompensationTick, _actor ? _actor.ObjectId : 0);
             if (AbilitySimulation.Respawn(ref state.combat, tick))
             {
                 _capsule.enabled = false;

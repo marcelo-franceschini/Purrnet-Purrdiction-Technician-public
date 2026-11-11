@@ -304,6 +304,8 @@ public static class ControllerBuild
         InputTimingChecks.Run();
         InputClockSdkChecks.Run();
         ToolingChecks.Run();
+        AbilityExampleChecks.Run();
+        AbilityNextChecks.Run();
     }
     public static void RunBatch()
     {

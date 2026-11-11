@@ -2,6 +2,10 @@
 
 Supported target: **Windows x64 Mono client and dedicated server**, Unity **6000.6.8f1** with Windows Dedicated Server Build Support. Keep the tested checkout closed in Unity. All paths are relative to the repository; supply `-ProjectPath` when invoking a script from another directory.
 
+For the current ability candidate, follow the [handoff](Luna-AcceptanceHandoff-2026-11-10.md). The [integrated gate](../TestResults/Verification/e77397fd3bdf4b6d99c48a2aec659f8d.json) passed 2,258 checks in 11 suites, four builds/manifests, release inspection and dedicated two-client smoke. Three short two-client load runs and the observer comparison also passed on digest `17ca184c5c972cf38a2a112045f453da9335cea3fc54fe0f7acc3b52b2ccbd61`; see the [execution report](TestRun-AbilityCorrections-2026-11-10.md). Next is outstanding live acceptance, which remains INCOMPLETE: visual, moving-area, Bind and lifecycle/reconciliation cases. Do not repeat the approved gate/load sequence with unchanged source. Capacity and soak remain deferred. The Editor-only observers do not qualify performance; the combat runner rejects incomplete input sidecars.
+
+On Windows, launch Unity verification under the same Windows user as the licensed Unity Hub session. Codex's isolated `CodexSandboxOffline` account could not access that session's Licensing Client IPC endpoint; launching the runner outside the sandbox as the desktop user resolved the startup failure. Request the corresponding execution permission rather than resetting the desktop license. See the [2026-11-10 continuation](UnityRunner-LunaHandoff-2026-11-10.md).
+
 Use a resolved project path of at most 97 characters. The pinned Unity Mono import/build APIs fail on required package/player paths beyond the Windows path limit. CI prepares an independent short checkout of the exact commit using `New-VerificationCheckout.ps1`; it shares only Git objects and inherits no Library or builds. Existing verification attempts are preserved.
 
 ## Full maintained gate
@@ -24,7 +28,7 @@ For regression checks without player builds:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-ControllerVerification.ps1 -ChecksOnly
 ```
 
-The gameplay/SDK suites are `motor`, `combat`, `training`, `shield`, `modifier`, `authority`, `input-timing` and `input-clock-sdk`; `tooling` adds four Editor regression cases. These are custom gates with JUnit XML, not claims that Unity Test Runner automatically discovers every case. The historical V0.2.0.7 total is 1,766 assertions; executed results for that migration are recorded in [Migration](Migration.md). Current results belong to the candidate receipt.
+The gameplay/SDK suites are `motor`, `combat`, `training`, `shield`, `modifier`, `authority`, `input-timing` and `input-clock-sdk`; `tooling` adds four Editor regression cases. `ability-example` covers the 28 definitions, input/state, selection/modifier commitment and original radial/pulse lifecycle; `ability-next` covers piercing/emission/pass ledgers, finite cone/ring queries, new channel/area lifecycles and lunge collision. These custom gates produce JUnit XML; Unity Test Runner does not automatically discover them. The historical V0.2.0.7 total is 1,766 assertions; see [Migration](Migration.md). The [new ability receipt](Evidence/AbilityNext-2026-11-10/README.md) records 2,037 fast checks and short host/client scenarios. Long verification remains deferred by the user; these checks do not qualify player builds, impairment, capacity or final animation assets.
 
 Builds are written under `Build/V0.2.0.7/{smoke,release}/{client,server}`. Each directory contains `CapsuleLab.exe` and `build-manifest.json`. Reports are under `TestResults`; these outputs are ignored. Source changes invalidate the recorded digest, so rebuild matching endpoints after editing source or settings.
 

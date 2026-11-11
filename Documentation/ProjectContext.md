@@ -1,6 +1,16 @@
 # Contexto do projeto para continuar o desenvolvimento
 
-Revisão documental: 2026-11-10. Investigação do legado concluída no escopo de recuperação, diagnóstico e planejamento. A base de gameplay permanece V0.2.0.7; o commit investigado é `d2b09e5f320c025f10112cb56b2b9e7eba670147`. A [revisão do conteúdo versionado](RepositoryContentReview.md) explica a organização e as decisões de retenção.
+**Trabalho atual:** prontidão funcional da base existente de movimento/habilidades, sem qualificar o RPG completo ou publicação pública. Protocolo 12, conteúdo `ability-examples-26-v3`, 26 opções/seis modificadores. Candidato `17ca184c5c972cf38a2a112045f453da9335cea3fc54fe0f7acc3b52b2ccbd61`; o [gate integrado e77397fd](../TestResults/Verification/e77397fd3bdf4b6d99c48a2aec659f8d.json) passou 2.258 checks/11 suites, quatro builds/manifests, inspeção release e smoke dedicado. As três cargas curtas e a comparação também passaram nessa fonte; preservar sua evidência.
+
+**Aceite já aprovado:** interação Bind 8/8 nos dois papéis, além de prazo/reaplicação/respawn; Blizzard positivo 2/2 para cursor válido móvel, teto de velocidade, identidade única e Release/limpeza. A saída do canal foi confirmada por input explícito no servidor. O cliente Blizzard teve lacunas de input até HoldGrace: não chamar sua entrada de contínua. O [relatório](TestRun-AbilityCorrections-2026-11-10.md) preserva recibos, limites e todas as tentativas anteriores.
+
+**ConeBreath atual:** owner 001 INCOMPLETE por gap de input; owner 002 teve FAIL original de analisador. Clamp corrigido, nove controles offline PASS e reanálise separada **INCOMPLETE**: ângulos/cadência/Release aprovados até o gate de voo livre, mas dois orbs terminaram cedo e houve hits/dano, sem comprovar trajetória livre. Original e JSONLs preservados. Preparados novos preflight/envelopes e IDs numéricos compatíveis com warm-up, **NOT RUN**. Próxima Luna faz dry-run dos dois evals do [README](Evidence/AbilityAcceptanceFixtures-2026-11-11/README.md) e executa somente os dois Cone nos papéis 001/002. O modelo de implementação prepara/corrige e pode reanalisar dados offline; Luna executa e acompanha Unity. Não repetir grupos aprovados/builds/cargas nem a reanálise já registrada.
+
+**Ainda pendente:** contato/deduplicação e demais critérios ConeBreath; negativos de alcance/solo/cobertura de Blizzard; preview/voo/impacto/cobertura de Grenade; visuais das cinco armas e troca durante carga; vida/limpeza/reconciliação observável. O [handoff atual](Luna-AcceptanceHandoff-2026-11-10.md) detalha a execução. Prontidão funcional permanece INCOMPLETE. Capacidade, matrizes longas e soak continuam adiados por escolha do usuário; segundo PC não foi qualificado.
+
+**Checkpoint para GitHub:** [evidência publicada de 11/11](Evidence/AbilityAcceptance-2026-11-11/README.md), com arquivo LFS/inventário e recibo de escopo. **Última autorização:** o modelo atual termina somente commit/push; Luna conclui autonomamente o aceite funcional e, depois de aprovado, pode executar a qualificação longa já planejada se o ambiente permitir. Esta instrução substitui a suspensão de capacidade/matrizes longas/soak no histórico. Manter budgets, metas e piso de RAM de 768 MiB; impossibilidades de recursos permanecem explícitas, sem aprovação por redução do escopo. Sem deploy ou merge automático.
+
+Revisão documental: 2026-11-11. Investigação do legado concluída no escopo de recuperação, diagnóstico e planejamento. A base de gameplay permanece V0.2.0.7; o commit investigado é `d2b09e5f320c025f10112cb56b2b9e7eba670147`. A [revisão do conteúdo versionado](RepositoryContentReview.md) explica a organização e as decisões de retenção.
 
 ## O que estamos construindo
 
@@ -69,6 +79,10 @@ Nakama e PostgreSQL receberam um pedido explícito e uma experiência relatada n
 As 173 fontes de AgentTools estão em um [arquivo histórico verificado](Evidence/LegacyTools-2026-11-09/README.md). Cinco análises foram selecionadas como candidatas sob demanda; elas precisam de adaptação e validação antes de entrar no fluxo mantido. [Catálogo e profundidade da revisão](Investigation/LegacyToolsReview.md).
 
 ## Ordem recomendada de trabalho futuro
+
+O [plano e implementação dos exemplos](abilities-real-examples.md) e a [continuação implementada](abilities-next-implementation-plan.md) descrevem a etapa histórica de **28 definições**, cinco modificadores e protocolo **11**, conteúdo `ability-examples-28-v2`. O [recibo daquela etapa](Evidence/AbilityNext-2026-11-10/README.md) registra 2.037 checks e cenários curtos em host/clone. As correções atuais reduziram o catálogo para 26, acrescentaram Bind e usam protocolo 12, conforme o início deste documento. Parar ambos os peers antes de alterar scripts. Não conectar players antigos ao candidato.
+
+A continuação acrescentou piercing, fan, homing, ricochete, retorno, granada, Ray carregado, giro, cone, trap, anel, nevasca sustentada, Drain, arco, lunge e feixe com giro limitado. Healing, allied beam e electric corridor ficam excluídos. Drain causa somente dano no inimigo, sem retorno de saúde/mana. Root motion tem suporte de autoria para curva horizontal de clip genérico; a curva atual é provisória e não há clips/VFX finais aprovados. Próximo passo: usuário jogar o laboratório, depois corrigir os relatos antes de retomar a qualificação longa.
 
 1. Retomar a progressão de 30 clientes quando houver RAM suficiente para manter o piso de 768 MiB; a observação limitada já foi implementada e validada no controle de dois clientes. Localizar as perdas, completar a matriz e o soak conforme o plano de prontidão.
 2. Validar o ambiente em outro PC físico quando houver esse ambiente disponível; ParrelSync não conta como outro PC.

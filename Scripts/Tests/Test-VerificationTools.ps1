@@ -251,7 +251,7 @@ Test-Case 'JUnit hidden failure node' $false { Assert-VerificationJUnit $junitPa
 [IO.File]::WriteAllText($junitPath, '<testsuite tests="2" failures="0"><testcase name="missing sibling" /></testsuite>')
 Test-Case 'JUnit missing case nodes' $false { Assert-VerificationJUnit $junitPath ([datetime]::MinValue) }
 
-$pipelineHeader = 'event,stage,decision,command,owner,actor,life,sequence,originalTick,outerTick,simulationTick,firstTick,tickCount,counter,ability,modifier,trigger,validAim,aimX,aimY,aimZ'
+$pipelineHeader = 'event,stage,decision,command,owner,actor,life,sequence,originalTick,outerTick,simulationTick,firstTick,tickCount,counter,ability,modifier,trigger,validAim,aimX,aimY,aimZ,definition'
 foreach ($pipelineCase in @('valid pipeline', 'pipeline missing capture', 'pipeline collector drop', 'pipeline frozen payload changed')) {
     $fixture = Join-Path $outputRoot ($pipelineCase.Replace(' ', '-'))
     [void][IO.Directory]::CreateDirectory($fixture)
@@ -266,7 +266,7 @@ foreach ($pipelineCase in @('valid pipeline', 'pipeline missing capture', 'pipel
             $eventNumber++
             $aimX = if ($pipelineCase -eq 'pipeline frozen payload changed' -and $stage -eq 5) { 1 } else { 0 }
             $decision = if ($stage -eq 6) { 2 } else { 1 }
-            $rows.Add("$eventNumber,$stage,$decision,1,1,3,1,1,100,100,101,100,1,100100,2,0,0,1,$aimX,0,0")
+            $rows.Add("$eventNumber,$stage,$decision,1,1,3,1,1,100,100,101,100,1,100100,2,0,0,1,$aimX,0,0,0")
         }
         [IO.File]::WriteAllLines((Join-Path $fixture ($role + '.input-pipeline.csv')), $rows)
         Write-FixtureJson (Join-Path $fixture ($role + '.input-pipeline.json')) @{

@@ -21,14 +21,15 @@ namespace CapsuleGame
         public PanelSettings panelSettings;
         GameObject _ui;
         PanelSettings _panel;
-        VisualElement _root,_weapons,_toolbar,_drawer,_help,_target,_modifiers,_slotRow;
+        VisualElement _root,_weapons,_toolbar,_drawer,_help,_target;
         Label _connection,_equipped,_hint,_healthText,_manaText,_dashText,_shieldText,_feedback,_targetName,_targetValue;
         Label _playerDetail,_networkDetail,_collisionDetail,_targetEffects;
         ProgressBar _health,_mana,_shield,_cast,_targetHealth;
         DummyDamageNumbers _damageNumbers;
-        readonly Button[] _slots=new Button[6];
-        readonly Button[] _modifierButtons=new Button[5];
-        readonly Label[] _cooldowns=new Label[6];
+        DropdownField _abilityDropdown,_modifierDropdown;
+        readonly System.Collections.Generic.List<AbilityDefinitionId> _abilityChoices=new System.Collections.Generic.List<AbilityDefinitionId>();
+        readonly System.Collections.Generic.List<ModifierId> _modifierChoices=new System.Collections.Generic.List<ModifierId>();
+        AbilityDefinitionId _shownDefinition;
         readonly RaycastHit[] _targetHits=new RaycastHit[32];
         Button _volumes,_source,_freeze;
         CapsuleMotor _local;
@@ -41,7 +42,6 @@ namespace CapsuleGame
         uint _rejections,_life;
         AbilityId _shownWeapon;
         ModifierId _shownModifier;
-        int _sizeAtFrame;
         string _notice="";
         Func<Vector2,bool> _pointerGate;
         Func<bool> _keyboardGate;
@@ -58,6 +58,7 @@ namespace CapsuleGame
             if(!layout||!stylesheet||!panelSettings){Debug.LogError("Training HUD assets are missing.",this);return;}
             _panel=Instantiate(panelSettings); // View sizing must never mutate the authored asset.
             _ui=new GameObject("Local Training HUD");
+            _ui.AddComponent<AbilityPresentation>();
             var document=_ui.AddComponent<UIDocument>();
             document.panelSettings=_panel;document.visualTreeAsset=layout;
             _root=document.rootVisualElement.Q("hud");_root.styleSheets.Add(stylesheet);
@@ -67,25 +68,29 @@ namespace CapsuleGame
             if(font)_root.style.unityFontDefinition=FontDefinition.FromFont(font);
             _damageNumbers=new DummyDamageNumbers(_root);
             _weapons=_root.Q("weapons");_toolbar=_root.Q("toolbar");_drawer=_root.Q("drawer");_help=_root.Q("help");_target=_root.Q("target");
-            _modifiers=_root.Q("modifiers");_slotRow=_root.Q(className:"slots");
-            for(int i=0;i<5;i++)
+            _abilityDropdown=_root.Q<DropdownField>("abilities");
+            _modifierDropdown=_root.Q<DropdownField>("modifiers");
+            _abilityChoices.Clear();var abilityNames=new System.Collections.Generic.List<string>();
+            for(int i=0;i<AbilityDefinitions.Count;i++)
             {
-                var modifier=(ModifierId)i;
-                _modifierButtons[i]=Bind("modifier-"+i,()=>{if(_input)_input.RequestModifier(modifier);});
-                _modifierButtons[i].tooltip=modifier==ModifierId.DamageOverTime?$"{CombatContract.DotDamage} damage/s for3 ticks; refresh, not stacking.":modifier==ModifierId.Silence?"Blocks spells; Strike and movement remain available.":"Applied by the next attack; committed attacks keep their modifier.";
+                var key=AbilityDefinitions.At(i);_abilityChoices.Add(key);abilityNames.Add(AbilityDefinitions.Get(key).name);
             }
+            _abilityDropdown.choices=abilityNames;
+            _abilityDropdown.RegisterValueChangedCallback(e=>
+            {
+                int index=_abilityDropdown.choices.IndexOf(e.newValue);
+                if(_input&&index>=0)_input.RequestDefinition(_abilityChoices[index]);
+            });
+            _modifierDropdown.RegisterValueChangedCallback(e=>
+            {
+                int index=_modifierDropdown.choices.IndexOf(e.newValue);
+                if(_input&&index>=0)_input.RequestModifier(_modifierChoices[index]);
+            });
             _connection=L("connection");_equipped=L("equipped");_hint=L("action-hint");_healthText=L("health-label");_manaText=L("mana-label");
             _dashText=L("dash-label");_shieldText=L("shield-label");_feedback=L("feedback");_targetName=L("target-name");_targetValue=L("target-value");
             _playerDetail=L("player-detail");_networkDetail=L("network-detail");_collisionDetail=L("collision-detail");
             _targetEffects=L("target-effects");
             _health=_root.Q<ProgressBar>("health");_mana=_root.Q<ProgressBar>("mana");_shield=_root.Q<ProgressBar>("shield");_cast=_root.Q<ProgressBar>("cast-progress");_targetHealth=_root.Q<ProgressBar>("target-health");
-            for(int i=0;i<6;i++)
-            {
-                var id=(AbilityId)(i+1);var spec=CombatContract.Get(id);
-                _slots[i]=_root.Q<Button>("weapon-"+(i+1));_cooldowns[i]=L("cooldown-"+(i+1));
-                _slots[i].clicked+=()=>{if(_input)_input.RequestWeapon(id);};
-                _slots[i].tooltip=$"{Name(id)} | {spec.damage} damage | {spec.cost} mana | cooldown {spec.cooldown/60f:0.##}s"+(spec.range>0?$" | range {spec.range:0.#}":"");
-            }
             Bind("inspector",()=>ShowInspector(!_drawerOpen));Bind("close-drawer",()=>ShowInspector(false));
             Bind("help-button",()=>ShowHelp(!_helpOpen));Bind("close-help",()=>ShowHelp(false));
             _volumes=Bind("volumes",ToggleVolumes);_source=Bind("source-button",CycleSource);
@@ -93,7 +98,7 @@ namespace CapsuleGame
             foreach(var button in _root.Query<Button>().ToList())button.focusable=false;
             foreach(var label in _root.Query<Label>().ToList())label.pickingMode=PickingMode.Ignore;
             _pointerGate=BlocksPointer;
-            _keyboardGate=()=>_helpOpen||Application.isFocused&&Keyboard.current!=null&&Keyboard.current.hKey.wasPressedThisFrame;
+            _keyboardGate=()=>_helpOpen||DropdownOpen||Application.isFocused&&Keyboard.current!=null&&Keyboard.current.hKey.wasPressedThisFrame;
             LabUiInput.PointerBlocker=_pointerGate;LabUiInput.KeyboardBlocker=_keyboardGate;
             _width=_height=0;_refresh=0;
             _auth=network?network.GetComponent<LocalLabAuthenticator>():null;
@@ -107,13 +112,16 @@ namespace CapsuleGame
         static void Text(Label label,string value){if(label.text!=value)label.text=value;}
         static void Bar(ProgressBar bar,float value){if(Mathf.Abs(bar.value-value)>.02f)bar.value=value;}
         public static string Name(AbilityId id)=>id==AbilityId.GroundBox?"Ground Box":id.ToString();
+        bool DropdownOpen=>_root?.panel?.visualTree.Q(className:"unity-base-dropdown")!=null;
         bool BlocksPointer(Vector2 screen)
         {
             if(_root==null)return false;
             if(Application.isFocused&&Keyboard.current!=null&&Keyboard.current.f1Key.wasPressedThisFrame)return true;
             if(_helpOpen||_root.panel==null||_root.layout.width<1)return true;
             Vector2 point=RuntimePanelUtils.ScreenToPanel(_root.panel,new Vector2(screen.x,Screen.height-screen.y));
-            return _weapons.worldBound.Contains(point)||_modifiers.worldBound.Contains(point)||_toolbar.worldBound.Contains(point)||_drawerOpen&&_drawer.worldBound.Contains(point);
+            var picked=_root.panel.Pick(point);
+            bool interactive=picked is Button||picked is DropdownField||picked?.GetFirstAncestorOfType<Button>()!=null||picked?.GetFirstAncestorOfType<DropdownField>()!=null;
+            return DropdownOpen||interactive||_weapons.worldBound.Contains(point)||_toolbar.worldBound.Contains(point)||_drawerOpen&&_drawer.worldBound.Contains(point);
         }
         public void ShowInspector(bool show){_drawerOpen=show;if(_drawer!=null)_drawer.style.display=show?DisplayStyle.Flex:DisplayStyle.None;_refresh=0;}
         public void ShowHelp(bool show){_helpOpen=show;if(_help!=null)_help.style.display=show?DisplayStyle.Flex:DisplayStyle.None;}
@@ -128,20 +136,6 @@ namespace CapsuleGame
                 _panel.scale=Mathf.Clamp(Mathf.Min(Screen.width/1280f,Screen.height/720f),.8f,1.4f);
                 _root.EnableInClassList("compact",Screen.width/_panel.scale<1040||Screen.height/_panel.scale<500);
                 _root.EnableInClassList("tiny",Screen.height/_panel.scale<430);
-                _root.RemoveFromClassList("smaller-skills");
-                _weapons.style.height=StyleKeyword.Null;_slotRow.style.height=StyleKeyword.Null;
-                foreach(var slot in _slots){slot.style.height=StyleKeyword.Null;slot.style.minHeight=StyleKeyword.Null;slot.style.maxHeight=StyleKeyword.Null;}
-                _sizeAtFrame=Time.frameCount+2;
-            }
-            if(_sizeAtFrame>0&&Time.frameCount>=_sizeAtFrame&&_slots[0].resolvedStyle.height>0)
-            {
-                // Measure the unchanged layout first, then reserve its exact outer
-                // space while shrinking only the buttons inside it.
-                _weapons.style.height=_weapons.resolvedStyle.height;
-                _slotRow.style.height=_slotRow.resolvedStyle.height;
-                float height=Mathf.Max(32,_slots[0].resolvedStyle.height*.85f);
-                foreach(var slot in _slots){slot.style.height=height;slot.style.minHeight=height;slot.style.maxHeight=height;}
-                _root.AddToClassList("smaller-skills");_sizeAtFrame=0;
             }
             var k=Keyboard.current;
             if(Application.isFocused&&k!=null)
@@ -162,6 +156,7 @@ namespace CapsuleGame
             {
                 var state=_local.Snapshot.combat;UpdateCast(state);
                 if(state.equipped!=_shownWeapon){_shownWeapon=state.equipped;_refresh=0;}
+                if(state.equippedDefinition!=_shownDefinition){_shownDefinition=state.equippedDefinition;_refresh=0;}
                 if(state.selectedModifier!=_shownModifier){_shownModifier=state.selectedModifier;_refresh=0;}
             }
             if(Time.unscaledTime<_refresh)return;
@@ -174,23 +169,21 @@ namespace CapsuleGame
             if(!_local){Text(_equipped,"Waiting for your player");Text(_healthText,"Health —");Text(_manaText,"Mana —");Text(_shieldText,"Shield —");Bar(_health,0);Bar(_mana,0);Bar(_shield,0);Bar(_cast,0);_target.style.display=DisplayStyle.None;return;}
             var motion=_local.Snapshot;var s=motion.combat;ulong tick=_local.predictionManager.localTick;
             Text(_connection,$"Player {_local.owner} | "+(network&&network.isServer?"Host":"Client")+" | Training");
-            Text(_equipped,Name(s.equipped).ToUpperInvariant()+" | EQUIPPED");
-            var spec=CombatContract.Get(s.equipped);
-            Text(_hint,s.equipped==AbilityId.Channel?"Hold LMB | channel":s.equipped==AbilityId.Charge?"Hold / release LMB | charge":$"LMB | press | {spec.cost} mana");
+            var definition=AbilityDefinitions.Get(s.equipped,s.equippedDefinition);var spec=definition.spec;
+            Text(_equipped,definition.name);
+            var deadline=s.cooldowns.Get(s.equipped);
+            string cooldown=deadline>tick?$" | cooldown {(deadline-tick)/60f:0.0}s":"";
+            Text(_hint,(s.equipped==AbilityId.Channel?"Hold LMB | channel":definition.charged?"Hold / release LMB | charge":$"LMB | press | {spec.cost} mana")+cooldown);
+            int abilityIndex=_abilityChoices.IndexOf(AbilityDefinitions.Canonical(s.equipped,s.equippedDefinition));
+            _abilityDropdown.SetValueWithoutNotify(abilityIndex>=0?_abilityDropdown.choices[abilityIndex]:definition.name);
+            RefreshModifiers(definition,s.selectedModifier);
             Text(_healthText,$"Health {s.health} / 100");Text(_manaText,$"Mana {s.mana} / 100");Bar(_health,s.health);Bar(_mana,s.mana);
             Text(_dashText,motion.cooldown>0?$"Ctrl | Dash {motion.cooldown:0.0}s":"Ctrl | Dash ready");
-            for(int i=0;i<6;i++)
-            {
-                var id=(AbilityId)(i+1);var until=s.cooldowns.Get(id);float remaining=until>tick?(until-tick)/60f:0;
-                _slots[i].EnableInClassList("equipped-slot",id==s.equipped);_slots[i].EnableInClassList("cooling",remaining>0);
-                Text(_cooldowns[i],tick<s.stunUntil?"Stunned":CombatContract.Spell(id)&&tick<s.silenceUntil?"Silenced":remaining>0?$"{remaining:0.0}s":s.mana<CombatContract.Get(id).cost?"Low mana":"Ready");
-            }
             Text(_shieldText,$"Shield {s.shield} / {CombatContract.Shield}");Bar(_shield,s.shield);
-            for(int i=0;i<_modifierButtons.Length;i++)_modifierButtons[i].EnableInClassList("selected-modifier",(int)s.selectedModifier==i);
             if(_life!=s.life){_life=s.life;_rejections=s.rejections;_feedbackUntil=0;}
             if(s.rejections>_rejections){_notice=Failure(s.lastFailure);_feedbackUntil=Time.unscaledTime+1.5f;}
             _rejections=s.rejections;
-            Text(_feedback,!s.Alive?"Defeated | respawning...":Time.unscaledTime<_feedbackUntil?_notice:s.phase!=CastPhase.Ready?$"{Name(s.ability)} | {s.phase}":"Click a slot | 1-6 | wheel over world");
+            Text(_feedback,!s.Alive?"Defeated | respawning...":Time.unscaledTime<_feedbackUntil?_notice:s.phase!=CastPhase.Ready?$"{AbilityDefinitions.Get(s.ability,s.definition).name} | {s.phase}":"Choose Abilities and Modifiers above | aim at the floor, then LMB");
             RefreshTarget();
             if(!_drawerOpen)return;
             Text(_playerDetail,$"Owner {_local.owner} | life {s.life}\nEquipped {Name(s.equipped)} | {s.ability}/{s.phase}\nHP {s.health} | mana {s.mana} | shield {s.shield}\nSpeed {_local.HorizontalSpeed:0.0} | {(motion.grounded?"Grounded":motion.sliding?"Sliding":"Airborne")}\nCasts {s.activations} | hits {s.hits}\nTraining: player attacks pass through players.");
@@ -206,14 +199,31 @@ namespace CapsuleGame
             Text(_collisionDetail,"Collision capture is unavailable in this session.");
 #endif
         }
+        void RefreshModifiers(AbilityDefinition definition,ModifierId selected)
+        {
+            var choices=new System.Collections.Generic.List<ModifierId>();
+            var names=new System.Collections.Generic.List<string>();
+            for(int i=0;i<CombatContract.ModifierCount;i++)if(definition.Allows((ModifierId)i))
+            {choices.Add((ModifierId)i);names.Add(i==0?"None":i==1?"Slow 50% / 3s":i==2?"Stun / 1s":i==3?"Silence / 2s":i==4?"Damage over time / 3s":"Bind / Snare / 2s");}
+            bool changed=choices.Count!=_modifierChoices.Count;
+            for(int i=0;!changed&&i<choices.Count;i++)changed=choices[i]!=_modifierChoices[i];
+            if(changed){_modifierChoices.Clear();_modifierChoices.AddRange(choices);_modifierDropdown.choices=names;}
+            int index=_modifierChoices.IndexOf(selected);
+            _modifierDropdown.SetValueWithoutNotify(index>=0?names[index]:"None");
+        }
         void UpdateCast(in CombatState s)
         {
             float value=0;ulong tick=_local.predictionManager.localTick;
             if(s.phase==CastPhase.Charging)value=Mathf.Clamp01((tick>=s.startTick?tick-s.startTick:0)/(float)CombatContract.MaxChargeTicks);
-            else if(s.phase==CastPhase.Channel)value=1-Mathf.Clamp01((tick>=s.startTick?tick-s.startTick:0)/(float)CombatContract.Get(AbilityId.Channel).duration);
+            else if(s.phase==CastPhase.Channel)
+            {
+                var d=AbilityDefinitions.Get(s.ability,s.definition);
+                int duration=d.spec.duration+(d.Area==AreaMode.Sustained?d.spec.windup+d.warningTicks:0);
+                value=1-Mathf.Clamp01((tick>=s.startTick?tick-s.startTick:0)/(float)duration);
+            }
             else if(s.phase!=CastPhase.Ready&&CombatContract.Known(s.ability))
             {
-                var spec=CombatContract.Get(s.ability);
+                var spec=AbilityDefinitions.Get(s.ability,s.definition).spec;
                 int duration=s.phase==CastPhase.Windup?spec.windup:s.phase==CastPhase.Active?spec.active:s.ability==AbilityId.Channel?6:spec.recovery;
                 value=1-Mathf.Clamp01((s.phaseUntil>tick?s.phaseUntil-tick:0)/(float)Mathf.Max(1,duration));
             }
@@ -230,7 +240,7 @@ namespace CapsuleGame
             Text(_targetName,actor.name.Replace("(Clone)",""));Bar(_targetHealth,health);
             Text(_targetValue,$"{health} / 100 | verified health");
             var state=verified.Value;ulong tick=actor.Manager.verifiedServerTick;
-            Text(_targetEffects,Status("Slow",state.slowUntil,tick)+Status("Stun",state.stunUntil,tick)+Status("Silence",state.silenceUntil,tick)+Status("DoT",state.dotUntil,tick));
+            Text(_targetEffects,Status("Slow",state.slowUntil,tick)+Status("Stun",state.stunUntil,tick)+Status("Silence",state.silenceUntil,tick)+Status("DoT",state.dotUntil,tick)+Status("Bind",state.bindUntil,tick));
         }
         static string Status(string name,ulong until,ulong tick)=>until>tick?$"{name} {(until-tick)/60f:0.0}s  ":"";
         CombatActor AimedTarget()

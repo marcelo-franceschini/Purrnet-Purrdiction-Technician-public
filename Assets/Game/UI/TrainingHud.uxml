@@ -25,24 +25,11 @@
         <ui:Label name="dash-label" text="Ctrl · Dash ready" class="muted" picking-mode="Ignore"/>
       </ui:VisualElement>
       <ui:VisualElement name="weapons" class="weapons panel">
-        <ui:VisualElement name="modifiers" class="modifiers panel">
-          <ui:Button name="modifier-0" text="No modifier"/>
-          <ui:Button name="modifier-1" text="Slow 50% · 3s"/>
-          <ui:Button name="modifier-2" text="Stun · 1s"/>
-          <ui:Button name="modifier-3" text="Silence · 2s"/>
-          <ui:Button name="modifier-4" text="Damage over time · 3s"/>
-        </ui:VisualElement>
+        <ui:DropdownField name="abilities" label="Abilities"/>
+        <ui:DropdownField name="modifiers" label="Modifiers"/>
         <ui:VisualElement class="weapon-summary" picking-mode="Ignore"><ui:Label name="equipped" text="Waiting for your player" class="equipped" picking-mode="Ignore"/><ui:Label name="action-hint" text="LMB · primary" class="muted" picking-mode="Ignore"/></ui:VisualElement>
-        <ui:VisualElement class="slots">
-          <ui:Button name="weapon-1"><ui:Label text="1" class="key"/><ui:Label text="Strike" class="slot-name"/><ui:Label name="cooldown-1" text="Ready" class="slot-status"/></ui:Button>
-          <ui:Button name="weapon-2"><ui:Label text="2" class="key"/><ui:Label text="Bolt" class="slot-name"/><ui:Label name="cooldown-2" text="Ready" class="slot-status"/></ui:Button>
-          <ui:Button name="weapon-3"><ui:Label text="3" class="key"/><ui:Label text="Ray" class="slot-name"/><ui:Label name="cooldown-3" text="Ready" class="slot-status"/></ui:Button>
-          <ui:Button name="weapon-4"><ui:Label text="4" class="key"/><ui:Label text="Ground Box" class="slot-name"/><ui:Label name="cooldown-4" text="Ready" class="slot-status"/></ui:Button>
-          <ui:Button name="weapon-5"><ui:Label text="5" class="key"/><ui:Label text="Channel" class="slot-name"/><ui:Label name="cooldown-5" text="Ready" class="slot-status"/></ui:Button>
-          <ui:Button name="weapon-6"><ui:Label text="6" class="key"/><ui:Label text="Charge" class="slot-name"/><ui:Label name="cooldown-6" text="Ready" class="slot-status"/></ui:Button>
-        </ui:VisualElement>
         <ui:ProgressBar name="cast-progress" low-value="0" high-value="100" title="" picking-mode="Ignore"/>
-        <ui:Label name="feedback" text="Click a slot · 1–6 · wheel over world" class="feedback" picking-mode="Ignore"/>
+        <ui:Label name="feedback" text="Select an ability and modifier, then aim and use LMB" class="feedback" picking-mode="Ignore"/>
       </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="drawer" class="drawer panel">
@@ -62,7 +49,7 @@
       <ui:VisualElement class="help-card panel">
         <ui:Label text="TRAINING CONTROLS" class="brand"/>
         <ui:ScrollView class="help-scroll" mode="Vertical">
-        <ui:Label name="help-text" text="WASD · Move relative to camera&#10;Shift · Run +30%&#10;Space · Jump&#10;Ctrl · Dash 2× / 2 seconds&#10;&#10;1–6 / slot click / wheel · Equip&#10;LMB · Use equipped attack&#10;Hold LMB · Channel or charge&#10;Release LMB · Release charged shot&#10;Shield 30 · Automatic; 6/s after 5s without damage&#10;Modifier row · Next attack only; active attacks keep their modifier&#10;&#10;F1 · Lab inspector&#10;F2 · Collision sources&#10;F3 / F4 · Freeze / older record&#10;H / ? · Help&#10;Esc · Close panels&#10;&#10;All players share a spawn and can pass through each other. Training attacks ignore other players; targets and world remain interactive. The multiplayer session continues while help is open." class="detail"/>
+        <ui:Label name="help-text" text="WASD · Move relative to camera&#10;Shift · Run +30%&#10;Space · Jump&#10;Ctrl · Dash 2× / 2 seconds&#10;&#10;Abilities dropdown · Select any of the 26 abilities&#10;Mouse wheel · Cycle all abilities&#10;LMB · Use equipped attack&#10;Hold LMB · Channel or charge&#10;Release LMB · Release charged orb or slash&#10;Shield 30 · Automatic; 6/s after 5s without damage&#10;Modifiers dropdown · Includes Bind / Snare; active attacks keep their modifier&#10;&#10;F1 · Lab inspector&#10;F2 · Collision sources&#10;F3 / F4 · Freeze / older record&#10;H / ? · Help&#10;Esc · Close panels&#10;&#10;All players share a spawn and can pass through each other. Training attacks ignore other players; targets and world remain interactive. The multiplayer session continues while help is open." class="detail"/>
         </ui:ScrollView>
         <ui:Button name="close-help" text="Return to training"/>
       </ui:VisualElement>

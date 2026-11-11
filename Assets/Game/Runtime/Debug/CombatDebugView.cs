@@ -59,7 +59,8 @@ namespace CapsuleGame.Combat
                     Record(record);
                 }
                 for(int i=0;i<CombatArea.Instances.Count;i++)
-                {var area=CombatArea.Instances[i];if(!area||!area.Snapshot.initialized)continue;_color=Color.yellow;Shape(area.Shape);}
+                {var area=CombatArea.Instances[i];if(!area||!area.Snapshot.initialized)continue;_color=area.predictionManager&&area.predictionManager.localTick>=area.Snapshot.activated?new Color(.35f,.8f,1):Color.yellow;Shape(area.Shape);}
+                CommittedWarnings();
                 Preview();
             }
             _mesh.Clear();_mesh.SetVertices(_vertices);_mesh.SetColors(_colors);_mesh.SetIndices(_indices,MeshTopology.Lines,0);_mesh.RecalculateBounds();
@@ -71,12 +72,59 @@ namespace CapsuleGame.Combat
             var ray=_camera.ScreenPointToRay(Mouse.current.position.ReadValue());
             if(!Physics.Raycast(ray,out var hit,200,ControllerContract.WorldMask,QueryTriggerInteraction.Ignore))return;
             _color=Color.yellow;
-            var id=local.Snapshot.combat.equipped;var spec=CombatContract.Get(id);
+            var state=local.Snapshot.combat;var id=state.equipped;var definition=AbilityDefinitions.Get(id,state.equippedDefinition);var spec=definition.spec;
             Vector3 origin=local.transform.position+Vector3.up,direction=AbilitySimulation.Direction(local.transform.position,hit.point);
-            if(id==AbilityId.GroundBox)Shape(CombatShape.Box(hit.point+Vector3.up,spec.halfExtents,Quaternion.identity));
+            if(definition.projectileMotion==ProjectileMotion.Ballistic)
+            {
+                if(!AbilitySimulation.ValidPlacement(local.transform.position,hit.point,spec.range))_color=Color.red;
+                var target=hit.point;
+                var offset=target-local.transform.position;
+                if(offset.magnitude>spec.range)target=local.transform.position+offset.normalized*spec.range;
+                var velocity=CombatProjectile.BallisticVelocity(origin,target,definition.ProjectileLifetime/60f);
+                Vector3 previous=origin;
+                float travelled=0;
+                for(int i=1;i<=definition.ProjectileLifetime;i++)
+                {
+                    var next=CombatProjectile.BallisticPosition(origin,velocity,i/60f);
+                    var segment=next-previous;
+                    float length=Mathf.Min(segment.magnitude,definition.TravelLimit-travelled);
+                    next=previous+segment.normalized*length;
+                    bool blocked=Physics.SphereCast(previous,spec.radius,segment.normalized,out var contact,length,ControllerContract.WorldMask,QueryTriggerInteraction.Ignore);
+                    if(blocked)next=previous+segment.normalized*contact.distance;
+                    Shape(CombatShape.Capsule(previous,next,spec.radius));
+                    travelled+=Vector3.Distance(previous,next);previous=next;
+                    if(blocked||travelled>=definition.TravelLimit)break;
+                }
+                Shape(CombatShape.Cylinder(previous,2,2));
+            }
+            else if(definition.Delivery==AbilityDelivery.Area)Shape(AbilityDefinitions.AreaShape(definition,hit.point));
+            else if(definition.key==AbilityDefinitionId.ConeBreath)
+            {
+                for(int i=0;i<definition.EmissionCount;i++)
+                {
+                    var emission=CombatProjectile.EmissionDirection(direction,definition,i);
+                    Shape(CombatShape.Capsule(origin,origin+emission*spec.range,spec.radius));
+                }
+            }
+            else if(definition.arc)
+            {
+                direction.y=0;direction.Normalize();
+                for(int i=0;i<=8;i++)
+                    Shape(AbilityDefinitions.WeaponShape(definition,origin,direction,i/8f));
+            }
             else if(id==AbilityId.Strike)
-            {direction.y=0;direction=direction.sqrMagnitude>.0001f?direction.normalized:Vector3.forward;Shape(CombatShape.Box(origin+direction*1.2f,spec.halfExtents,Quaternion.LookRotation(direction,Vector3.up)));}
+            {direction.y=0;direction=direction.sqrMagnitude>.0001f?direction.normalized:Vector3.forward;Shape(definition.radial?CombatShape.Cylinder(origin+direction*definition.forwardOffset,spec.radius,definition.areaHeight):CombatShape.Box(origin+direction*definition.forwardOffset,spec.halfExtents,Quaternion.LookRotation(direction,Vector3.up)));}
             else Shape(CombatShape.Ray(origin,origin+direction*spec.range,id==AbilityId.Ray?0:spec.radius));
+        }
+        void CommittedWarnings()
+        {
+            foreach(var actor in CombatActor.Actors)
+            {
+                if(!actor||!actor.State.Alive||!CombatContract.Primary(actor.State.ability))continue;
+                var s=actor.State;var d=AbilityDefinitions.Get(s.ability,s.definition);
+                if(d.announced&&s.phase==CastPhase.Windup)
+                {_color=new Color(1,.65f,.2f);Shape(CombatShape.Ray(s.castOrigin,s.castOrigin+s.direction*d.spec.range));}
+            }
         }
         void Record(CombatTraceRecord record)
         {
@@ -111,6 +159,25 @@ namespace CapsuleGame.Combat
                 case ShapeKind.Sphere:
                     if(s.swept)Capsule(s);else Sphere(s.origin,s.radius);break;
                 case ShapeKind.Capsule:Capsule(s);break;
+                case ShapeKind.Cylinder:
+                case ShapeKind.Ring:
+                    var low=s.origin-Vector3.up*s.extents.y;var high=s.origin+Vector3.up*s.extents.y;
+                    Circle(low,Vector3.right,Vector3.forward,s.radius);Circle(high,Vector3.right,Vector3.forward,s.radius);
+                    if(s.kind==ShapeKind.Ring){Circle(low,Vector3.right,Vector3.forward,s.innerRadius);Circle(high,Vector3.right,Vector3.forward,s.innerRadius);}
+                    Line(low+Vector3.right*s.radius,high+Vector3.right*s.radius);Line(low-Vector3.right*s.radius,high-Vector3.right*s.radius);
+                    Line(low+Vector3.forward*s.radius,high+Vector3.forward*s.radius);Line(low-Vector3.forward*s.radius,high-Vector3.forward*s.radius);break;
+                case ShapeKind.Cone:
+                    for(int i=0;i<Segments;i++)
+                    {
+                        float a=Mathf.Lerp(-s.angle*.5f,s.angle*.5f,i/(float)Segments),b=Mathf.Lerp(-s.angle*.5f,s.angle*.5f,(i+1)/(float)Segments);
+                        var x=s.rotation*Quaternion.Euler(0,a,0)*Vector3.forward*s.radius;
+                        var y=s.rotation*Quaternion.Euler(0,b,0)*Vector3.forward*s.radius;
+                        var bottom=s.origin-Vector3.up*s.extents.y;var top=s.origin+Vector3.up*s.extents.y;
+                        Line(bottom+x,bottom+y);Line(top+x,top+y);
+                        if(i==0){Line(bottom,bottom+x);Line(top,top+x);Line(bottom+x,top+x);}
+                        if(i==Segments-1){Line(bottom,bottom+y);Line(top,top+y);Line(bottom+y,top+y);}
+                    }
+                    break;
             }
         }
         void Cap(Vector3 center,Vector3 outward,Vector3 plane,float radius)
@@ -140,6 +207,7 @@ namespace CapsuleGame.Combat
             var r=_frozen?_selection:CombatTraceHub.Newest(0);
             text+=$"\n{(_frozen?"INSPECT ":"")}{(r.server?"SERVER":"PREDICTED")} session {r.session}\nTick {r.tick} | actor {r.actor}/{r.life}\nCast {r.activation} | {r.ability} | query {r.ordinal}\nTarget {r.target}/{r.targetLife} | {r.failure}";
             if(r.historical)text+=$"\nHistory tick {r.historyTick:F3}\nCollider query tick {r.colliderTick:F3}\nOutline: native sampled pose; interpolated/nearest by package policy.";
+            text+=$"\nDefinition {r.definition} | pulse {r.pulse} | emission {r.emission} | pass {r.pass}";
             if(r.effect)text+=$"\nAPPLIED {r.damage} | target HP {r.health} | shield {r.shield}";
             if(CombatTraceHub.TryCounterpart(r,out var other))text+=CombatTraceHub.Equivalent(r,other)?"\nPAIRED: match within display tolerance.":"\nPAIRED: DIFFERENT; orange marker.";
             else text+="\nNo counterpart retained; timing, delivery or eviction may explain it.";

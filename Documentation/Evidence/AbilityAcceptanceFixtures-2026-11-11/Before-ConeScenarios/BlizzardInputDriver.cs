@@ -1,0 +1,182 @@
+// Real cursor motion and held/released mouse input. No gameplay state is assigned.
+using System;
+using System.IO;
+using System.Globalization;
+using CapsuleGame;
+using CapsuleGame.Combat;
+using PurrNet;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Newtonsoft.Json;
+
+const string prefix = "AbilityAcceptance.Scenario.";
+var group = SessionState.GetString(prefix + "group", "");
+var owner = SessionState.GetString(prefix + "owner", "");
+if (!Guid.TryParseExact(group, "N", out _) || !EditorApplication.isPlaying || !CapsuleMotor.Local ||
+    CapsuleMotor.Local.owner.ToString() != owner) throw new InvalidOperationException("Run on the tested player's connected Editor.");
+if (!string.IsNullOrEmpty(SessionState.GetString(prefix + "driverActive", "")))
+    throw new InvalidOperationException("Scenario input driver already active.");
+var pawn = CapsuleMotor.Local;
+var reader = pawn.GetComponent<CapsuleInputReader>();
+var root = Path.Combine(ParrelSync.ClonesManager.GetOriginalProjectPath(), "TestResults", "AbilityScenarios", group);
+Directory.CreateDirectory(root);
+var path = Path.Combine(root, "input.jsonl");
+var writer = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read), System.Text.Encoding.UTF8, 65536);
+writer.AutoFlush = false;
+NetworkProbeScope scope = null;
+try { scope = new NetworkProbeScope("blizzard-moving-cursor-release"); scope.IsolateInputDevices(); }
+catch { scope?.Dispose(); writer.Dispose(); throw; }
+var hud = UnityEngine.Object.FindAnyObjectByType<SessionOverlay>();
+if (hud) { hud.ShowHelp(false); hud.ShowInspector(false); }
+Func<Vector3, object> xyz = v => new { x = v.x, y = v.y, z = v.z };
+writer.WriteLine(JsonConvert.SerializeObject(new { kind = "header", group, owner, probe = scope.Id, scenario = "blizzard-moving-cursor-release" }));
+writer.Flush();
+double deadline = EditorApplication.timeSinceStartup + 15;
+ulong channelTick = 0, releaseTick = 0;
+double pressAt = 0;
+double previousFrameAt = 0, stableSince = 0, maximumGap = 0, currentGap = 0, nextFlush = 0;
+double allowedGap = CombatContract.HoldGrace / (double)ControllerContract.TickRate;
+int stableFrames = 0;
+uint previousCaptureCount = reader.CombatDiagnostics.captures;
+uint baselinePress = reader.CombatDiagnostics.pressCommands;
+uint baselineCasts = 0;
+bool ready = false, finished = false;
+int samples = 0, lastFrame = -1;
+Vector3 origin = default, near = default, far = default;
+EditorApplication.CallbackFunction update = null;
+AssemblyReloadEvents.AssemblyReloadCallback reload = null;
+Action<PlayModeStateChange> play = null;
+Action<string> stop = null;
+stop = reason => {
+    if (finished) return;
+    finished = true;
+    EditorApplication.update -= update;
+    AssemblyReloadEvents.beforeAssemblyReload -= reload;
+    EditorApplication.playModeStateChanged -= play;
+    var network = NetworkManager.main;
+    try { writer.WriteLine(JsonConvert.SerializeObject(new { kind = "end", group, reason, samples, channelTick, releaseTick,
+        utc = DateTime.UtcNow.ToString("O"), maximumInputFrameGapMs = maximumGap * 1000,
+        playing = EditorApplication.isPlaying, localPawnPresent = CapsuleMotor.Local != null,
+        server = network && network.isServer, clientState = network ? network.clientState.ToString() : "no-network-manager" })); }
+    finally {
+        writer.Dispose(); SessionState.EraseString(prefix + "driverActive");
+        scope.Finish("COMPLETED moving-cursor driver: " + reason + "; acceptance evaluated by external runner");
+    }
+};
+Action<string, bool, Vector3, NetworkProbeScope.ServerSample> trace = (stage, held, aim, server) => {
+    var diagnostics = reader.CombatDiagnostics;
+    var input = pawn.currentInput;
+    writer.WriteLine(JsonConvert.SerializeObject(new { kind = stage == "active" ? "input" : "warmup", index = samples++,
+        utc = DateTime.UtcNow.ToString("O"), tick = pawn.predictionManager.localTick,
+        channelTick, releaseTick, held, aim = xyz(aim), pressAim = xyz(diagnostics.lastAim),
+        pressCommands = diagnostics.pressCommands, pressSequence = diagnostics.lastPressSequence,
+        baselinePress, baselineCasts, focused = Application.isFocused, frameGapMs = currentGap * 1000,
+        captures = diagnostics.captures, freshCaptureReady = reader.FreshCaptureReady,
+        hasLocalInputSample = input.hasSample, capturedChannelHeld = input.combat.channelHeld,
+        serverTick = server == null ? 0UL : server.tick,
+        serverCasts = server == null ? 0u : server.casts, serverConsumed = server == null ? 0u : server.consumed }));
+};
+update = () => {
+    try {
+        if (!EditorApplication.isPlaying || !scope.OwnsSamePawn) { stop("owner-or-play-ended-INCOMPLETE"); return; }
+        if (SessionState.GetBool(prefix + "cancel", false)) { stop("cancelled-INCOMPLETE"); return; }
+        if (EditorApplication.timeSinceStartup >= deadline || samples >= 2400) { stop("deadline-or-limit-INCOMPLETE"); return; }
+        if (Time.frameCount == lastFrame) return;
+        lastFrame = Time.frameCount;
+        double now = EditorApplication.timeSinceStartup;
+        currentGap = previousFrameAt == 0 ? 0 : now - previousFrameAt;
+        previousFrameAt = now;
+        if (ready) {
+            maximumGap = Math.Max(maximumGap, currentGap);
+            if (currentGap > allowedGap) { stop("input-frame-gap-exceeded-hold-grace-INCOMPLETE"); return; }
+        }
+        if (now >= nextFlush) { writer.Flush(); nextFlush = now + .25; }
+        var server = scope.ReadServer();
+        var state = pawn.Snapshot.combat;
+        ulong tick = pawn.predictionManager.localTick;
+        if (!ready && state.equippedDefinition != AbilityDefinitionId.SustainedBlizzard)
+            reader.RequestDefinition(AbilityDefinitionId.SustainedBlizzard);
+        uint captureCount = reader.CombatDiagnostics.captures;
+        bool captureAdvanced = captureCount != previousCaptureCount;
+        previousCaptureCount = captureCount;
+        if (!ready) {
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+            InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = Mouse.current.position.ReadValue() });
+            // Serialize the same trace shape under neutral input, before a Press can
+            // start the channel. Require a sustained sequence of actual captures.
+            trace("warmup", false, Vector3.zero, server);
+            if (server == null || !Application.isFocused || LabUiInput.KeyboardBlocked ||
+                server.equippedDefinition != AbilityDefinitionId.SustainedBlizzard ||
+                state.equippedDefinition != AbilityDefinitionId.SustainedBlizzard ||
+                server.phase != CastPhase.Ready || state.phase != CastPhase.Ready ||
+                !captureAdvanced || currentGap > allowedGap || Math.Abs((double)tick - server.tick) > ControllerContract.TickRate / 2) {
+                stableFrames = 0; stableSince = 0; return;
+            }
+            if (stableSince == 0) stableSince = now;
+            stableFrames++;
+            if (stableFrames < 12 || now - stableSince < .5) return;
+            origin = pawn.transform.position;
+            Vector3 forward = Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up).normalized;
+            bool found = false;
+            foreach (float angle in new float[] { 0, 30, -30, 60, -60, 90, -90 }) {
+                var facing = Quaternion.AngleAxis(angle, Vector3.up) * forward;
+                var right = Vector3.Cross(Vector3.up, facing).normalized;
+                if (!Physics.Raycast(origin + facing * 3 - right * 1.5f + Vector3.up * 4, Vector3.down,
+                    out var first, 8, ControllerContract.WorldMask) ||
+                    !Physics.Raycast(origin + facing * 5 + right * 1.5f + Vector3.up * 4, Vector3.down,
+                    out var second, 8, ControllerContract.WorldMask)) continue;
+                if (!AbilitySimulation.ValidPlacement(origin, first.point, 12) ||
+                    !AbilitySimulation.ValidPlacement(origin, second.point, 12)) continue;
+                bool visible = true;
+                foreach (var p in new Vector3[] { first.point, second.point }) {
+                    var screenPoint = Camera.main.WorldToScreenPoint(p);
+                    if (screenPoint.z <= 0 || screenPoint.x < 0 || screenPoint.x >= Screen.width ||
+                        screenPoint.y < 0 || screenPoint.y >= Screen.height ||
+                        LabUiInput.PointerBlocked(new Vector2(screenPoint.x, screenPoint.y))) visible = false;
+                }
+                if (!visible) continue;
+                near = first.point; far = second.point; found = true; break;
+            }
+            if (!found) { stop("no-valid-visible-cursor-endpoints-INCOMPLETE"); return; }
+            baselineCasts = server.casts;
+            baselinePress = reader.CombatDiagnostics.pressCommands;
+            pressAt = EditorApplication.timeSinceStartup;
+            ready = true;
+        }
+        if (!Application.isFocused) { stop("focus-lost-INCOMPLETE"); return; }
+        if (channelTick != 0 && releaseTick == 0 && server != null && server.casts > baselineCasts &&
+            (server.phase == CastPhase.Ready || server.phase == CastPhase.Recovery)) {
+            stop("channel-ended-before-release-needs-investigation-INCOMPLETE"); return;
+        }
+        if (channelTick == 0 && state.phase == CastPhase.Channel) channelTick = tick;
+        ulong elapsed = channelTick == 0 || tick < channelTick ? 0 : tick - channelTick;
+        // Start stationary, then jump the valid cursor endpoint, then hold it stationary again.
+        Vector3 aim = elapsed < 15 ? near : far;
+        if (channelTick != 0 && elapsed >= 75 && releaseTick == 0) releaseTick = tick;
+        bool held = releaseTick == 0;
+        var screen = Camera.main.WorldToScreenPoint(aim);
+        var pointer = new Vector2(screen.x, screen.y);
+        if (screen.z <= 0 || screen.x < 0 || screen.x >= Screen.width || screen.y < 0 || screen.y >= Screen.height ||
+            LabUiInput.KeyboardBlocked || LabUiInput.PointerBlocked(pointer)) { stop("cursor-offscreen-or-blocked-INCOMPLETE"); return; }
+        bool captured = reader.CombatDiagnostics.pressCommands > baselinePress;
+        if (!captured && EditorApplication.timeSinceStartup - pressAt >= 1) { stop("press-not-captured-INCOMPLETE"); return; }
+        if (channelTick == 0 && EditorApplication.timeSinceStartup - pressAt >= 4) { stop("channel-not-observed-INCOMPLETE"); return; }
+        var mouse = new MouseState { position = pointer };
+        if (held) mouse = mouse.WithButton(MouseButton.Left);
+        InputSystem.QueueStateEvent(Mouse.current, mouse);
+        InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+        trace("active", held, aim, server);
+        if (releaseTick != 0 && tick >= releaseTick + 45) stop("completed-input-no-acceptance-verdict");
+    }
+    catch (Exception e) { stop("driver-error-INCOMPLETE: " + e.Message); }
+};
+reload = () => stop("assembly-reload-INCOMPLETE");
+play = s => { if (s == PlayModeStateChange.ExitingPlayMode) stop("play-ended-INCOMPLETE"); };
+SessionState.SetString(prefix + "driverActive", group);
+SessionState.SetBool(prefix + "cancel", false);
+EditorApplication.update += update;
+AssemblyReloadEvents.beforeAssemblyReload += reload;
+EditorApplication.playModeStateChanged += play;
+return new { group, owner, path, probe = scope.Id, deadline };

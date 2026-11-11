@@ -30,7 +30,7 @@ public static class ModifierChecks
         {
             ControllerContractValidator.ValidateLab();CombatContractValidator.ValidateLab();
             Check("default modifier is None",CombatState.Initial().selectedModifier==ModifierId.None);
-            for(int a=1;a<=6;a++)for(int m=0;m<5;m++)
+            for(int a=1;a<=6;a++)for(int m=0;m<CombatContract.ModifierCount;m++)
             {
                 var ability=(AbilityId)a;var modifier=(ModifierId)m;var s=CombatState.Initial();s.equipped=ability;
                 Step(ref s,100,Select(modifier,1,100),Command(ability,2,100));
@@ -51,6 +51,7 @@ public static class ModifierChecks
                     ModifierId.Slow=>target.slowUntil==281&&AbilitySimulation.Movement(target,101).speedScale==.5f,
                     ModifierId.Stun=>target.stunUntil==161&&AbilitySimulation.Movement(target,101).blockActions,
                     ModifierId.Silence=>target.silenceUntil==221&&!AbilitySimulation.Movement(target,101).blockActions,
+                    ModifierId.Bind=>target.bindUntil==221&&AbilitySimulation.Movement(target,101).blockActions&&target.stunUntil==0&&target.silenceUntil==0,
                     _=>target.dotUntil==280&&target.dotNextTick==160};
                 Check($"{ability}/{modifier} target effect contract",effect&&target.health==100);
             }
@@ -73,6 +74,16 @@ public static class ModifierChecks
                 Check("modifier state snapshots are independent",snapshot.selectedModifier==ModifierId.Stun);
                 CombatEffects.Apply(ref s,1000,0,0,default,103);AbilitySimulation.Respawn(ref s,223);
                 Check("respawn preserves selection and clears received effects",s.selectedModifier==ModifierId.Stun&&s.dotNextTick==0&&s.silenceUntil==0);
+            }
+            {
+                var bound=CombatState.Initial();ModifierEffects.Apply(ref bound,ModifierId.Bind,new ActorKey{id=1,life=1},100);
+                Step(ref bound,101,Command(AbilityId.Bolt,1,101));
+                Check("bind permits spells while blocking locomotion",bound.activations==1&&AbilitySimulation.Movement(bound,101).speedScale==0);
+                Check("bind expires on its exact deadline",AbilitySimulation.Movement(bound,220).blockActions&&!AbilitySimulation.Movement(bound,221).blockActions);
+                ModifierEffects.Apply(ref bound,ModifierId.Bind,default,150);
+                Check("bind refresh extends one deadline",bound.bindUntil==271);
+                CombatEffects.Apply(ref bound,1000,0,0,default,151);
+                Check("death clears bind",bound.bindUntil==0);
             }
             foreach(var kind in new[]{"invalid","ability","lifetime","expired","future"})
             {

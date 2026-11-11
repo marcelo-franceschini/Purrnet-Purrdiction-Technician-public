@@ -10,10 +10,10 @@ namespace CapsuleGame.Combat
     // ID7 is retired; never recycle an on-wire ability ID.
     public enum AbilityId : byte { None, Strike, Bolt, Ray, GroundBox, Channel, Charge, Shield }
     public enum CastPhase : byte { Ready, Windup, Active, Recovery, Channel, Charging }
-    public enum ModifierId : byte { None, Slow, Stun, Silence, DamageOverTime }
+    public enum ModifierId : byte { None, Slow, Stun, Silence, DamageOverTime, Bind }
     public enum TriggerKind : byte { Press, Release, Equip, SetModifier }
     public enum CombatFailure : byte { None, Malformed, Sequence, Lifetime, Expired, Busy, Dead, Stunned, Cooldown, Resource, Aim, Placement, Capacity, QueryLimit, HistoryUnavailable, Cancelled, NotEquipped, Silenced }
-    public enum ShapeKind : byte { Ray, Sphere, Capsule, Box }
+    public enum ShapeKind : byte { Ray, Sphere, Capsule, Box, Cylinder, Cone, Ring }
 
     [Serializable]
     public struct AbilitySpec
@@ -33,7 +33,8 @@ namespace CapsuleGame.Combat
         public const int Health=100, Mana=100, Shield=30, RegenTicks=6, HoldGrace=6, BufferTicks=6;
         public const int ShieldDelayTicks=5*ControllerContract.TickRate, ShieldPointTicks=ControllerContract.TickRate/6;
         public const int SlowTicks=180, StunTicks=60, SilenceTicks=120, DotTicks=180, DotInterval=60, DotDamage=2;
-        public static bool KnownModifier(ModifierId id)=>(byte)id<5;
+        public const int BindTicks=120, ModifierCount=6;
+        public static bool KnownModifier(ModifierId id)=>(byte)id<ModifierCount;
         public static bool Spell(AbilityId id)=>Primary(id)&&id!=AbilityId.Strike;
         public const int MaxActors=64, MaxCommands=4, MaxBoltsPerActor=8, MaxAreasPerActor=4;
         public const int MaxBolts=256, MaxAreas=128, MaxVictims=16, QueryCapacity=256, QueryBudget=1024, HitBudget=2048;
@@ -62,9 +63,15 @@ namespace CapsuleGame.Combat
         public static void Install(AbilityCatalogue catalogue)
         {
             if (!catalogue) throw new InvalidOperationException("Combat catalogue is required.");
-            catalogue.Validate(); _specs=(AbilitySpec[])catalogue.definitions.Clone();
+            catalogue.Validate();
+            if (Application.isPlaying && CombatWorld.Current && CombatWorld.Current.predictionManager &&
+                CombatWorld.Current.predictionManager.networkManager &&
+                (CombatWorld.Current.predictionManager.networkManager.isServer || CombatWorld.Current.predictionManager.networkManager.isClient))
+                throw new InvalidOperationException("Cannot replace an active match catalogue.");
+            _specs=(AbilitySpec[])catalogue.definitions.Clone();
+            AbilityDefinitions.Install(_specs, catalogue.includeExamples, catalogue.lungeMotion);
         }
-        public static void ResetDefaults() => _specs=Defaults();
+        public static void ResetDefaults() { _specs=Defaults(); AbilityDefinitions.Install(_specs, false); }
         public static string Identity
         {
             get
@@ -72,9 +79,11 @@ namespace CapsuleGame.Combat
                 var s=new StringBuilder(Semantics);
                 s.Append(FormattableString.Invariant($"modifiers=ordered-one-frozenPress;slow={SlowTicks};stun={StunTicks};silenceSpells={SilenceTicks};dot=singleRefresh-preserveNext:{DotTicks}:{DotInterval}:{DotDamage};delivery=keyedBatch-rollbackTickGate-terminalTransients;stunBuffer=clear-reject;overlapWorldPoint=boundsUnsupported-visibilityExact;"));
                 s.Append(FormattableString.Invariant($"shield=passivePlayers30;delay={ShieldDelayTicks};point={ShieldPointTicks};damageResets=1;respawnFull=1;"));
+                s.Append(FormattableString.Invariant($"bind=movementOnly:{BindTicks};projectiles=pulseIdentity-finiteLifetimeAndDistance;melee=sharedWeaponSweep;"));
                 s.Append(FormattableString.Invariant($"{Health};{Mana};{Shield};{RegenTicks};{HoldGrace};{BufferTicks};{MaxActors};{MaxCommands};{MaxBoltsPerActor};{MaxAreasPerActor};{MaxBolts};{MaxAreas};{MaxVictims};{QueryCapacity};{QueryBudget};{HitBudget};{RespawnTicks};{MaxChargeTicks};{MinChargeTicks};{MaxHoldTicks};{HurtHeight:R};{HurtRadius:R};{KnockSpeed:R};{KnockDecay:R};{HistorySeconds:R};{MaxRewindSeconds:R};{ForwardViewOffsets};"));
                 foreach(var a in _specs)
                     s.Append(FormattableString.Invariant($"{(int)a.id}:{a.damage}:{a.cost}:{a.cooldown}:{a.windup}:{a.active}:{a.recovery}:{a.duration}:{a.pulse}:{a.range:R}:{a.radius:R}:{a.speed:R}:{a.halfExtents.x:R},{a.halfExtents.y:R},{a.halfExtents.z:R};"));
+                AbilityDefinitions.AppendIdentity(s);
                 using var hash=SHA256.Create();
                 return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(s.ToString()))).Replace("-","").ToLowerInvariant();
             }
