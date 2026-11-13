@@ -1,8 +1,12 @@
 # Retomada para Luna: aceite das habilidades e relatório
 
-Pedido atual: publicar o checkpoint GitHub com o modelo atual; usuário trocará para Luna para concluir autonomamente o aceite funcional, corrigir/revalidar e depois executar a qualificação longa planejada se o ambiente permitir. Esta publicação não representa aprovação visual, de rede ou de produção. A autorização mais recente está na seção seguinte; suspensões de testes longos no histórico foram superadas por ela.
+**Registro histórico; síntese vigente em 2026-11-13:** o [estado da validação](ValidationStatus.md) registra aceite funcional concluído no relato posterior e capacidade INCOMPLETE, com 87 ações ausentes e CPU acima do orçamento. Matriz/soak NOT RUN. O [estado da migração](AIWorkflow/MigrationStatus.md) registra publicação do checkpoint de evidência e a aprovação dos dois commits/push; não autoriza repetir esta campanha, alterar conta/licença ou ampliar a configuração do ambiente.
 
-## Modo autônomo autorizado para a próxima Luna
+Os rótulos “mais recente”, “atual” e “próxima” abaixo pertencem à campanha histórica. O relatório acumulado preserva seus resultados posteriores; não repetir casos concluídos por seguir uma instrução intermediária. A [retomada vigente](ValidationStatus.md) começa pela preservação de evidência/migração e propõe diagnóstico offline antes de nova carga.
+
+Pedido da campanha histórica: publicar o checkpoint GitHub com o modelo atual; usuário trocará para Luna para concluir autonomamente o aceite funcional, corrigir/revalidar e depois executar a qualificação longa planejada se o ambiente permitir. Esta publicação não representa aprovação visual, de rede ou de produção. A autorização mais recente está na seção seguinte; suspensões de testes longos no histórico foram superadas por ela.
+
+## Autorização histórica da campanha Luna
 
 **Instrução mais recente do usuário:** terminar apenas commit/push agora e deixar a execução restante para Luna. Depois de concluir e aprovar o aceite funcional, **Luna está autorizada a executar os testes longos já planejados, se o ambiente permitir**, sem pedir nova confirmação. Esta autorização substitui a suspensão de capacidade/matrizes longas/soak mencionada no histórico abaixo. Respeitar o [plano de prontidão](ProductionReadinessPlan.md), o [guia de builds/validação](BuildAndValidation.md), recursos disponíveis, piso de RAM de 768 MiB e os mesmos budgets/metas. Não reduzir população, duração, tolerâncias ou coorte para declarar aprovação. Se um requisito de recursos/ambiente impedir uma etapa, registrar NOT RUN/INCOMPLETE e a condição concreta, continuar apenas etapas independentes viáveis e relatar a limitação. Não há autorização para deploy, merge automático ou publicação de serviço público.
 
