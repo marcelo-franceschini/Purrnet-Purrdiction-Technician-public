@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "verifiedUtc": "2026-11-13T07:08:09.4755570Z",
+  "result": "PASS",
+  "publicationStateAtPreparation": "LOCAL_ONLY",
+  "archiveSha256": "5185f074579f967994f782321a7ce0e31f8abc01cbe00c629d74a9949074cf25",
+  "archiveBytes": 66016111,
+  "manifestSha256": "3bef473f0b7dba47a45e0ed767b9c96e6a4c0065a94dc48830d5fd5225da7841",
+  "newEntriesVerified": 3459,
+  "baseEntriesVerified": 786,
+  "totalSelectedEntries": 4245,
+  "newReportReferences": 32,
+  "newReferencesWithPrimaryOrigin": 31,
+  "newReferencesWithAnySource": 32,
+  "alternateOriginReferences": [
+    {
+      "reference": "TestResults/AbilityAcceptance/weapon-spin-client.png",
+      "kind": "file",
+      "primaryOrigin": "host",
+      "primaryAvailable": false,
+      "availableSources": [
+        {
+          "path": "clone_2/TestResults/AbilityAcceptance/weapon-spin-client.png",
+          "storage": "new-archive",
+          "sha256": "43fb69d333bf1bf196b41ea01260611c9802e55f667d9d10fd6431d1304b73a6"
+        }
+      ],
+      "excludedByPolicy": false
+    }
+  ],
+  "intentionallyExcludedReportReferences": [
+    {
+      "reference": "TestResults/SceneRecovery/clone-objects-ad943f734a384f74a4fc51b2d7cacd64.objects",
+      "kind": "file",
+      "primaryOrigin": "host",
+      "primaryAvailable": false,
+      "availableSources": [],
+      "excludedByPolicy": true
+    },
+    {
+      "reference": "TestResults/SceneRecovery/clone-objects-ad943f734a384f74a4fc51b2d7cacd64.objects.json",
+      "kind": "file",
+      "primaryOrigin": "host",
+      "primaryAvailable": false,
+      "availableSources": [],
+      "excludedByPolicy": true
+    },
+    {
+      "reference": "TestResults/SceneRecovery/clone-objects-e8750c08fd0345be931b39049fe24fba.objects",
+      "kind": "file",
+      "primaryOrigin": "host",
+      "primaryAvailable": false,
+      "availableSources": [],
+      "excludedByPolicy": true
+    },
+    {
+      "reference": "TestResults/SceneRecovery/host-c08d1600324e4904b141c927068d3aff.unity",
+      "kind": "file",
+      "primaryOrigin": "host",
+      "primaryAvailable": false,
+      "availableSources": [],
+      "excludedByPolicy": true
+    },
+    {
+      "reference": "TestResults/SceneRecovery/host-e7f53ad189394e0f95873128ba1c6964.unity",
+      "kind": "file",
+      "primaryOrigin": "host",
+      "primaryAvailable": false,
+      "availableSources": [],
+      "excludedByPolicy": true
+    },
+    {
+      "reference": "TestResults/Verification/40c782034fca4b989178a5369d95fa01.editor.log",
+      "kind": "file",
+      "primaryOrigin": "host",
+      "primaryAvailable": false,
+      "availableSources": [],
+      "excludedByPolicy": true
+    },
+    {
+      "reference": "TestResults/Verification/7161faadb01c4d3ebc058b4d6ba41f95.editor.log",
+      "kind": "file",
+      "primaryOrigin": "host",
+      "primaryAvailable": false,
+      "availableSources": [],
+      "excludedByPolicy": true
+    }
+  ],
+  "unsafeMemberNames": 0,
+  "duplicateMemberNames": 0,
+  "modelPromptsSent": 0,
+  "unityTestsRun": 0,
+  "limits": [
+    "Incremental archive requires the identified base archive.",
+    "Clone screenshot counterpart is preserved under its actual origin; the host link remains absent.",
+    "No commit, push or remote LFS availability verification was performed.",
+    "Pattern scanning is not a comprehensive security audit.",
+    "Historical validation status is not changed by byte-integrity verification.",
+    "Five historical fixture hashes remain without an exact source-file copy; eight references are listed in fixture-provenance.json."
+  ],
+  "fixtureProvenanceSummary": {
+    "fixtureHashReferences": 34,
+    "sourcePreservedReferences": 26,
+    "unavailableReferences": 8,
+    "distinctUnavailableHashes": 5,
+    "additionalSourceSnapshots": 12,
+    "otherLocalSourceFilesSearched": 737
+  },
+  "fixtureProvenanceSha256": "faf151217f32131cb2ce25b7e3f43194ecd6d1ad3ae396189cfe5188d276b8d7",
+  "verificationScope": "BYTE_INTEGRITY_ONLY",
+  "gameReadiness": "INCOMPLETE",
+  "fixtureProvenanceComplete": false,
+  "repositoryChecks": {
+    "testRepositoryPassed": true,
+    "assetEntries": 155,
+    "assetGuids": 155,
+    "gitIndexChecked": true,
+    "relativeLinksChecked": 173,
+    "documentsChecked": 10,
+    "missingRelativeLinks": 0,
+    "protectedFilesChecked": 9,
+    "protectedFileHashesUnchanged": true,
+    "sourceDigest": "17ca184c5c972cf38a2a112045f453da9335cea3fc54fe0f7acc3b52b2ccbd61",
+    "sourceDigestUnchanged": true,
+    "stagedFileCountAtReview": 0,
+    "headAtReview": "6a8b760cc68ba248ea81b9b8475ee71f8b2a6e40",
+    "githubLoginAtReview": "kenzorxuauj",
+    "lfsAttributesPresent": true
+  }
+}
