@@ -2,9 +2,15 @@
 
 Este arquivo preserva o handoff anterior ao ensaio 03. Afirmações de pergunta pendente e contagens abaixo são históricas, não instruções atuais. A situação vigente está em [CurrentTask.md](CurrentTask.md).
 
+## Ensaio 05 — primeiro handoff completo (13/11, 15:10)
+
+Aprovado pelo usuário com "fix flash" e iniciado por ele na tarefa Zed, após as correções do prompt (`finish`) e do deadline de 240 s. Flash concluiu em 27,1 s (uso CLI: 15.750 de entrada, 2.745 de raciocínio, 3.456 de saída). Claude Opus concluiu em 19,0 s, com `claude-opus-5-5` verificado, 0 buscas/fetch web, 0 negações de permissão e 2 turnos. Ambos reconheceram o mesmo `context_sha256`. Status final `needs_review` (`revise`); integridade com `changed: []`. Totais: 6 invocações Google e 1 Claude no pipeline. O conteúdo das respostas está em `run.json` deste run; o resumo da revisão está no [CurrentTask](CurrentTask.md).
+
 ## Ensaio 04 — após remover os MCPs Unity (13/11, 15:01)
 
 Aprovado pelo usuário e iniciado por ele pela tarefa Zed. Log `cli-20261113_150110`, lido com redação: `promptLength=21089`; nenhuma linha MCP "still connecting"; `streamGenerateContent` às 15:01:20 com ResponseID; `print timeout` de 1m20s às 15:02:32 (`printed=1`). Envelope com `num_turns: 1`, tokens 0, exit 3; Claude não chamado; integridade sem alteração. Recibos em `Artifacts/AIWorkflow/runs/checkpoint-20261113-04/`. Total Google: 5 invocações.
+
+Diagnóstico posterior, sem chamada de modelo: o registro local da conversa `ecaa5af1…` tem 2 passos e 1 `gen_metadata`. Do passo de resposta foram lidos só estrutura, horários, contadores e o trecho final do raciocínio. Contadores: cerca de 15.258 de entrada, 11.203 de raciocínio e 1.318 de saída. Os 13.322 caracteres de raciocínio tinham 113 frases únicas em 114 e terminavam deliberando se o JSON devia ser enviado pela ferramenta `finish`, já que o prompt proibia ferramentas. A string da CLI confirma que, com schema, o resultado é entregue por `finish`. Causa do 04: contradição do prompt do runner somada a um deadline curto para Flash High. Correções no [CurrentTask](CurrentTask.md).
 
 ## Revisão Claude no Zed — diagnóstico posterior (13/11)
 

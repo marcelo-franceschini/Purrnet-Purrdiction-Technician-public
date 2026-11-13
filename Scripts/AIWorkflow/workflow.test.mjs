@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { childEnvironment, sha, acknowledge, decodeResult, acquireLock, runChild, changedFiles, view, assertNoMcpServers, googleMcpSources, lockOwner, recoveryWarning, windowsCommandLineLength, assertTrustedWorkspace, approvedRunId, CHECKPOINT, RUN_ID, GOOGLE_POLICY } from './workflow.mjs';
+import { childEnvironment, sha, acknowledge, decodeResult, acquireLock, runChild, changedFiles, view, assertNoMcpServers, googleMcpSources, lockOwner, recoveryWarning, windowsCommandLineLength, assertTrustedWorkspace, approvedRunId, prompt, LIMITS, CHECKPOINT, RUN_ID, GOOGLE_POLICY } from './workflow.mjs';
 
 const context = { sha256: sha('test shared packet') };
 const result = (role = 'worker') => ({ task_id: RUN_ID, context_sha256: context.sha256, checkpoint_digest: CHECKPOINT, readiness: 'INCOMPLETE', summary: 'Keep the current evidence and inspect existing journals.', next_step: 'Compare missing identities without starting a new Unity test.', evidence: ['Documentation/ValidationStatus.md'], limitations: ['Causality is unproven.'], review_status: role === 'worker' ? 'not_applicable' : 'approved' });
@@ -68,6 +68,20 @@ test('exit-zero soft denial, tool attempts and provider errors are failures', ()
   assert.throws(() => decodeResult('google', JSON.stringify({ ...body, tool_calls: [{}] }), '', context));
   assert.throws(() => decodeResult('google', JSON.stringify({ ...body, error: 'quota' }), '', context));
   assert.throws(() => decodeResult('google', 'not json', '', context));
+});
+test('only the CLI answer-submission tool is accepted', () => {
+  const body = { status: 'SUCCESS', structured_output: result() };
+  assert.doesNotThrow(() => decodeResult('google', JSON.stringify({ ...body, tool_calls: [{ name: 'finish' }] }), '', context));
+  assert.doesNotThrow(() => decodeResult('claude', JSON.stringify({ result: JSON.stringify(result('reviewer')), tool_uses: [{ name: 'StructuredOutput' }] }), '', context));
+  for (const call of [{ name: 'view_file' }, { name: 'finish_and_run' }, { tool_name: 'run_command' }, {}]) assert.throws(() => decodeResult('google', JSON.stringify({ ...body, tool_calls: [{ name: 'finish' }, call] }), '', context), /tool use/);
+});
+test('Flash is told how to submit instead of a contradictory blanket tool ban', () => {
+  const packet = { sha256: context.sha256, text: 'context' };
+  const worker = prompt(packet, 'worker');
+  assert.match(worker, /calling the `finish` tool exactly once/); assert.doesNotMatch(worker, /Do not call tools/);
+  assert.match(worker, /Do not read\/write files, run commands, browse, use MCP/);
+  assert.doesNotMatch(prompt(packet, 'reviewer', result()), /Do not call tools/);
+  assert.ok(LIMITS.googleTimeoutMs > 72000 + 60000, 'run 04 thinking alone exceeded 72 s');
 });
 test('wrong provider model does not silently pass', () => {
   assert.throws(() => decodeResult('claude', JSON.stringify({ result: JSON.stringify(result('reviewer')), modelUsage: { 'claude-haiku-x': {} } }), '', context), /haiku/);

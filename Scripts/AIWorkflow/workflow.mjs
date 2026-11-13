@@ -14,7 +14,7 @@ const activeTaskFile = path.join(ROOT, 'Artifacts/AIWorkflow/active-task.json');
 export const RUN_ID = fs.existsSync(activeTaskFile) ? approvedRunId(JSON.parse(fs.readFileSync(activeTaskFile, 'utf8'))) : 'checkpoint-20261113-01';
 export const CHECKPOINT = '17ca184c5c972cf38a2a112045f453da9335cea3fc54fe0f7acc3b52b2ccbd61';
 export const BOARD = 'https://github.com/users/kenzorxuauj/projects/1';
-export const LIMITS = Object.freeze({ invocations: 2, timeoutMs: 180000, googleTimeoutMs: 90000, promptChars: 27500, outputBytes: 192000, resultChars: 5500 });
+export const LIMITS = Object.freeze({ invocations: 2, timeoutMs: 180000, googleTimeoutMs: 240000, promptChars: 27500, outputBytes: 192000, resultChars: 5500 });
 export const GOOGLE_POLICY = Object.freeze({
   useG1Credits: false, modelProvider: '', agentMode: '', toolPermission: 'strict', trustedWorkspaces: [ROOT],
   allowNonWorkspaceAccess: false, disableSlashCommands: true,
@@ -143,7 +143,9 @@ export function decodeResult(provider, stdout, stderr, context) {
   try { envelope = JSON.parse(stdout.trim()); } catch { throw new Error('Provider output is not valid JSON.'); }
   if (envelope.is_error || envelope.error || (envelope.status && !['SUCCESS', 'success', 'completed'].includes(envelope.status))) throw new Error('Provider reported an unsuccessful result.');
   if (envelope.permission_denials?.length) throw new Error('A tool permission was denied.');
-  if (envelope.tool_calls?.length || envelope.tool_uses?.length) throw new Error('Unexpected tool use.');
+  // The CLI's own answer-submission call (`finish` / StructuredOutput) is expected; anything else is a violation.
+  const submissionTool = call => /^(finish|StructuredOutput)$/.test(String(call?.name ?? call?.tool_name ?? call?.function?.name ?? ''));
+  if ([...(envelope.tool_calls ?? []), ...(envelope.tool_uses ?? [])].some(call => !submissionTool(call))) throw new Error('Unexpected tool use.');
   // Observed Google envelopes carry no `model`; Claude reports models as `modelUsage` keys. Record whether
   // the requested model was actually evidenced instead of implying a verification that did not happen.
   const reported = envelope.model ? [String(envelope.model)] : Object.keys(envelope.modelUsage ?? {});
@@ -206,11 +208,16 @@ function schema(context) {
     }
   };
 }
-function prompt(context, stage, worker) {
+export function prompt(context, stage, worker) {
   const instruction = stage === 'worker'
     ? 'You are Gemini Flash, the delegated worker. Follow the Codex plan in CurrentTask.md. Recommend one bounded OFFLINE investigation of the 87 missing legal actions using existing journals. Name observed boundaries, missing evidence and stop conditions. Do not execute the investigation. review_status must be not_applicable.'
     : `You are Claude, the independent architect reviewer. Review the Flash recommendation below against the shared files. Flag unsupported causality, repetition of accepted tests, scope expansion or lost evidence. Return an improved next step if needed. Set review_status to approved or revise.\nFLASH HANDOFF:\n${JSON.stringify(worker)}`;
-  const value = `READ-ONLY SUBSCRIPTION DEMONSTRATION. Task ${RUN_ID}. Shared context SHA-256 ${context.sha256}.\n${instruction}\nUse only the included context. Do not call tools, read/write files, run commands, browse, delegate, or ask for approval. Respond in concise English, at most 350 words, as the required JSON object. Echo the exact task_id, context_sha256, checkpoint_digest and readiness INCOMPLETE. Preserve historical validation identity; this is a recommendation, not a runtime test.\n${context.text}`;
+  // Run 04: with --json-schema the Google CLI returns structured output through its `finish` tool. A blanket
+  // "do not call tools" made Flash deliberate past the deadline about whether `finish` was allowed.
+  const submission = stage === 'worker'
+    ? 'Submit the JSON object by calling the `finish` tool exactly once; `finish` is the only permitted tool.'
+    : 'Return the JSON object as your structured final answer; the structured-output mechanism is the only permitted tool.';
+  const value = `READ-ONLY SUBSCRIPTION DEMONSTRATION. Task ${RUN_ID}. Shared context SHA-256 ${context.sha256}.\n${instruction}\nUse only the included context; it is complete, so keep deliberation brief. ${submission} Do not read/write files, run commands, browse, use MCP, delegate, or ask for approval. Respond in concise English, at most 350 words, as the required JSON object. Echo the exact task_id, context_sha256, checkpoint_digest and readiness INCOMPLETE. Preserve historical validation identity; this is a recommendation, not a runtime test.\n${context.text}`;
   if (value.length > LIMITS.promptChars) throw new Error('Prompt size limit exceeded before invocation.');
   return value;
 }
