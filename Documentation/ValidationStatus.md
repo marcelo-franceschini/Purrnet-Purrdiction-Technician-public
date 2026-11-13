@@ -2,6 +2,8 @@
 
 Síntese conferida em 2026-11-13, America/Sao_Paulo, a partir do [relatório acumulado](TestRun-AbilityCorrections-2026-11-10.md) e de artefatos locais. **Prontidão global: INCOMPLETE.** Não houve nova execução Unity nesta revisão. O [estado da migração](AIWorkflow/MigrationStatus.md) governa a troca de ferramentas e aprovações.
 
+**Atualização da automação:** a primeira versão local do workflow adicionou Scripts/AIWorkflow e ampliou o classificador para as instruções/configurações comuns. Isso muda o digest corrente mesmo sem editar gameplay. Os PASS abaixo conservam o candidato histórico `17ca184…`; os checks locais da automação não são um novo gate do jogo. Ver [handoff atual](AIWorkflow/CurrentTask.md).
+
 ## Identidade e cobertura
 
 - Candidato: **17ca184c5c972cf38a2a112045f453da9335cea3fc54fe0f7acc3b52b2ccbd61**. O digest recalculado nesta revisão corresponde ao gate registrado.

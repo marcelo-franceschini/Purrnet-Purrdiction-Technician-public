@@ -4,6 +4,8 @@ Este diretório faz parte do código-fonte compartilhado. A documentação descr
 
 ## Comece por aqui
 
+- [Tarefa operacional atual](AIWorkflow/CurrentTask.md): autorizações, modelos/esforço, orçamento, tentativas reais e bloqueio da demonstração; primeiro passo para uma sessão nova.
+- [Guia de operação das assinaturas](AIWorkflow/OperatingGuide.md): memória comum, Zed, quadro privado, comandos locais e recuperação.
 - [Contexto consolidado para continuar o desenvolvimento](ProjectContext.md): visão, decisões, base técnica, critérios e próximos trabalhos.
 - [Reavaliação corrigida do fluxo com três assinaturas](AIWorkflow-Reassessment-2026-11-13.md): procedência, suporte atual a Antigravity e limites da integração; instalações/ACP verificados, migração incompleta.
 - [Plano vigente da migração](AIWorkflow-ImplementationPlan.md): checkpoint de evidência, identidades/permissões, continuidade no Zed, memória, quadro, delegação e recuperação, com aprovações e critérios de saída.

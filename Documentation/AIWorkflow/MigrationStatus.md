@@ -2,6 +2,18 @@
 
 Data: 2026-11-13, America/Sao_Paulo. **Migração incompleta.** Este documento é a síntese operacional; o [plano](../AIWorkflow-ImplementationPlan.md) define as fases e a [validação](../ValidationStatus.md) conserva o ponto do jogo. Não é um recibo de nova execução Unity.
 
+## Atualização operacional posterior ao checkpoint
+
+O [handoff atual](CurrentTask.md) governa a retomada; o [guia operacional](OperatingGuide.md) descreve a primeira versão local. Zed está aberto na raiz correta, no monitor horizontal, com preview real do status e tarefas Status/Run/Cancel. [GitHub Projects 1](https://github.com/users/kenzorxuauj/projects/1) é privado, ligado ao repositório, com cinco colunas, Area/Blocked, issues 3/4 e PR 2 ainda draft. Instruções comuns e configurações de modelo foram adicionadas; nada desta implementação foi commitado/pushado.
+
+Defaults pedidos e conferidos por metadados novos: GPT-6.1 Sol High, Claude Opus High; Flash High fixo no runner e conexão Google. Extra High é exceção explícita desta conversa de migração. UI de faturamento: ChatGPT Plus com 0 créditos/automatic reload off; Claude Pro com US$ 0 de créditos de uso/toggle off. CLI Google identificou Google AI Pro. `useG1Credits:false` é passado explicitamente por sessão. São estados observados, não promessa de que configurações futuras nunca mudarão.
+
+Três ensaios headless Flash terminaram em timeout (210 s, 80 s e 80 s), sem resposta e sem chamar Claude. A remoção de startup MCP foi aprovada: os dois servidores Unity herdados no Google foram desativados preservando definições/backup. Isso não resolveu sozinho o bloqueio. A CLI interativa revelou confiança de projeto pendente; a revisão automática rejeitou a concessão mais ampla, o usuário a aprovou explicitamente e ela foi aceita. A inspeção de `/usage` foi interpretada como mensagem de modelo e cancelada. O usuário aprovou separadamente o terceiro ensaio real mesmo sem painel de quota verificado; ele também falhou no timeout. Total: quatro invocações Google, zero Claude. Run 03 registra nenhuma alteração em fontes protegidas; zero tokens reportados pela CLI não prova consumo financeiro zero. Causa ainda não determinada; nenhum retry posterior foi feito. Não declarar demonstração, memória recuperada pelos workers ou operação diária aprovadas. Ver [histórico](RunHistory-2026-11-13.md). Chamadas estão paradas; diagnóstico mínimo é proposta futura.
+
+Checks locais: 19 testes da automação PASS; Test-Repository PASS, 155 entradas/155 GUIDs. A comparação com o inventário inicial não encontrou alterações de gameplay; o único arquivo-fonte anterior editado é Scripts/Tools/Test-Repository.ps1, além de três fontes novas em Scripts/AIWorkflow. O digest corrente mudou com essas adições; não reaplicar recibos do candidato histórico. Nenhum Editor, build ou teste Unity foi executado.
+
+As seções de inventário abaixo preservam a auditoria anterior à implementação; seus estados Welcome, modelos default e falta de quadro não são a situação operacional mais recente.
+
 ## Pedido e autorização vigente
 
 ChatGPT/Codex e Claude serão arquitetos; Gemini Flash, por Antigravity CLI, será executor. O usuário exige três assinaturas próprias, visualização do trabalho, memória comum e procedência verificável. Exige proposta/aprovação antes de instalações ou mudanças. Identidades requeridas: GitHub **kenzorxuauj**; Unity vinculado ao Google **joaocolitti**.

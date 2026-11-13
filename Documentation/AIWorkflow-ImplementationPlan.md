@@ -1,5 +1,7 @@
 # Migração do fluxo com três assinaturas
 
+**Execução posterior ao plano:** consultar primeiro o [handoff atual](AIWorkflow/CurrentTask.md) e o [guia operacional](AIWorkflow/OperatingGuide.md). A configuração local, memória e quadro já existem; a demonstração continua sem aceite. Estados anteriores das fases abaixo são históricos e não autorizam repetir chamadas, campanhas do jogo ou publicações.
+
 Revisão: 2026-11-13, America/Sao_Paulo. **Migração em andamento; operação diária ainda não aceita.** Instalações e sessões ACP já foram verificadas; UI, continuidade, memória comum, quadro e delegação ainda têm critérios pendentes. O [estado conferido](AIWorkflow/MigrationStatus.md) registra evidência e autorizações; a [validação do jogo](ValidationStatus.md) preserva o trabalho anterior.
 
 ## Objetivo e limites vigentes

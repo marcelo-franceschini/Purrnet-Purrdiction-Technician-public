@@ -47,7 +47,7 @@ if (-not $SkipGitIndex) {
     $files = @(& git -C $root ls-files)
     if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect Git index.' }
     if ($files.Count -eq 0) { $problems.Add('Git index contains no files.') }
-    $rootFiles = @('README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', '.gitignore', '.gitattributes', '.editorconfig')
+    $rootFiles = @('README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', 'AGENTS.md', '.codex/config.toml', '.claude/settings.json', '.gitignore', '.gitattributes', '.editorconfig')
     foreach ($file in $files) {
         if ($file -notin $rootFiles -and $file -notmatch '^(Assets|Packages|ProjectSettings|Scripts|Documentation|\.github)/') {
             $problems.Add("Unclassified tracked path: $file")

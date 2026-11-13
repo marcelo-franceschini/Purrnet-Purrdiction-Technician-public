@@ -1,0 +1,3 @@
+# Normal architecture work. Extra High is an explicit per-task exception.
+model = "gpt-6.1-sol"
+model_reasoning_effort = "high"
