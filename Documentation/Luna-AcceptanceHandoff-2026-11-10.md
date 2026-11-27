@@ -1,6 +1,6 @@
 # Retomada para Luna: aceite das habilidades e relatório
 
-**Registro histórico; síntese vigente em 2026-11-13:** o [estado da validação](ValidationStatus.md) registra aceite funcional concluído no relato posterior e capacidade INCOMPLETE, com 87 ações ausentes e CPU acima do orçamento. Matriz/soak NOT RUN. O [estado da migração](AIWorkflow/MigrationStatus.md) registra publicação do checkpoint de evidência e a aprovação dos dois commits/push; não autoriza repetir esta campanha, alterar conta/licença ou ampliar a configuração do ambiente.
+**Registro histórico; síntese vigente em 2026-11-13:** o [estado da validação](ValidationStatus.md) registra aceite funcional concluído no relato posterior e capacidade INCOMPLETE, com 87 ações ausentes e CPU acima do orçamento. Matriz/soak NOT RUN. Consulte o [contexto atual](ProjectContext.md) para a continuidade; este registro histórico não autoriza repetir a campanha ou alterar conta/licença.
 
 Os rótulos “mais recente”, “atual” e “próxima” abaixo pertencem à campanha histórica. O relatório acumulado preserva seus resultados posteriores; não repetir casos concluídos por seguir uma instrução intermediária. A [retomada vigente](ValidationStatus.md) começa pela preservação de evidência/migração e propõe diagnóstico offline antes de nova carga.
 

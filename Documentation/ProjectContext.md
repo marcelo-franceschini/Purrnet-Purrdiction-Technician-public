@@ -1,10 +1,8 @@
 # Contexto do projeto para continuar o desenvolvimento
 
-Revisão de contexto: 2026-11-13. **Tarefa ativa: migração do fluxo de agentes, preservando o trabalho anterior de teste.** Leia o [estado da migração](AIWorkflow/MigrationStatus.md), o [plano vigente](AIWorkflow-ImplementationPlan.md) e a [síntese de validação](ValidationStatus.md) antes de escolher o próximo trabalho.
+Revisão de contexto: 2026-11-14. Leia a [síntese de validação](ValidationStatus.md), a base técnica e as decisões abaixo antes de escolher o próximo trabalho.
 
-**Handoff operacional posterior ao checkpoint:** começar por [Tarefa atual](AIWorkflow/CurrentTask.md) e [Guia operacional](AIWorkflow/OperatingGuide.md). A primeira versão local tem memória em arquivos, modelos High, controles Zed e [quadro GitHub privado](https://github.com/users/kenzorxuauj/projects/1). A demonstração ainda não passou: três ensaios Flash falharam no timeout, inclusive após a confiança nativa Google; uma inspeção de quota gerou mensagem indevida, cancelada. Total de quatro invocações Google e zero Claude. O run 03 confirmou nenhuma alteração em fontes protegidas. Chamadas paradas, sem repetição autorizada. Código/documentação locais continuam sem commit/push. As adições em Scripts alteraram o digest corrente; o digest abaixo é da validação histórica, sem novo teste Unity.
-
-**Autorização atual:** o usuário aprovou staging dos 23 caminhos revisados, criação dos dois commits e push para fix/readiness-hardening como kenzorxuauj, incluindo o novo objeto LFS de 62,96 MiB. O commit de evidência já foi publicado e os dois ZIPs necessários foram recuperados do GitHub em cache novo e conferidos. Esta síntese integra o segundo commit autorizado. Manter PR 2 em draft; sem force-push, merge, deploy, mudança de conta/licença ou testes Unity. Configurações Zed/memória/quadro continuam etapas separadas.
+**Limpeza local de 2026-11-14:** a orquestração de agentes e suas configurações foram removidas por solicitação do usuário, com cópia de recuperação fora do projeto. Fontes do jogo, evidências e histórico Git foram preservados. Essa limpeza não executa novos testes Unity nem altera o estado histórico de validação.
 
 **Base preservada:** V0.2.0.7, protocolo 12, conteúdo ability-examples-26-v3, 26 definições/seis modificadores; Unity 6000.6.8f1. Candidato **17ca184c5c972cf38a2a112045f453da9335cea3fc54fe0f7acc3b52b2ccbd61**, recalculado nesta auditoria e igual ao [gate e77397fd](../TestResults/Verification/e77397fd3bdf4b6d99c48a2aec659f8d.json). O gate registrou PASS em 2.258 checks/11 suites, quatro builds/manifests, inspeção release e smoke. Cargas curtas aprovadas conservam sua identidade e escopo; não houve novo teste Unity nesta revisão.
 
@@ -14,11 +12,11 @@ Revisão de contexto: 2026-11-13. **Tarefa ativa: migração do fluxo de agentes
 
 **Continuidade e backup:** o [checkpoint de evidência publicado](https://github.com/kenzorxuauj/Purrnet-Purrdiction-Technician/commit/1ae3978b9283773d6c3cc56f9e5bd485dd7e1601) conserva o trabalho de aceite/capacidade. Os dois objetos LFS foram baixados do GitHub para cache novo e conferidos por tamanho/SHA-256, usando kenzorxuauj; o complemento contém 3.459 entradas novas/alteradas e utiliza 786 selecionadas da base. Cinco hashes históricos de fixture sem fonte exata e a origem clone_2 da captura estão explícitos. A base da validação continua 6a8b760/17ca184…; esta publicação não altera gameplay nem aprova produção. A entrega final inclui o segundo commit de migração na mesma branch/PR draft.
 
-**Contas e ambiente:** GitHub deve ser kenzorxuauj; Unity, o login Google joaocolitti. As identidades CLI foram conferidas, mas Unity não tem pin por projeto e Hub/ativação têm conferência própria pendente. No Zed, as três sessões ACP passaram sem prompts; onboarding, retomada visual, memória comum, quadro e delegação continuam incompletos. A consulta à raiz principal não encontrou Editor conectado.
+**Contas e ambiente:** GitHub deve ser kenzorxuauj; Unity, o login Google joaocolitti. As identidades CLI foram conferidas, mas Unity não tem pin por projeto e Hub/ativação têm conferência própria pendente.
 
-**Próxima ação proposta:** depois da entrega dos dois commits, concluir a interface Zed e a continuidade da conversa, verificar identidades/permissões e implantar memória/quadro mediante aprovação própria. Depois, analisar offline as 87 identidades e a preservação de snapshots/métricas antes de propor nova carga. Não repetir campanhas aprovadas por seguir o [handoff Luna histórico](Luna-AcceptanceHandoff-2026-11-10.md).
+**Próxima ação proposta:** analisar offline as 87 identidades e a preservação de snapshots/métricas antes de propor nova carga. Não repetir campanhas aprovadas por seguir o [handoff Luna histórico](Luna-AcceptanceHandoff-2026-11-10.md).
 
-A investigação do legado está concluída em seu escopo. Fontes de intenção, limites e decisões abaixo permanecem úteis; o estado operacional vigente está nas três sínteses ligadas no início.
+A investigação do legado está concluída em seu escopo. Fontes de intenção, limites e decisões abaixo permanecem úteis; o estado operacional vigente está neste contexto e na síntese de validação ligada no início.
 
 ## O que estamos construindo
 
