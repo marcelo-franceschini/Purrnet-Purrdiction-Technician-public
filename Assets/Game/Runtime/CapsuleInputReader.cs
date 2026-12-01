@@ -74,6 +74,9 @@ namespace CapsuleGame
 #if CAPSULE_SMOKE_TESTS
             if (CapsuleSmokeAgent.TryRead(state, ref input)) return input;
 #endif
+#if !UNITY_SERVER
+            if (LabBotWalker.TryRead(ref input)) return input;
+#endif
             var k = Keyboard.current;
             if (k == null || !Application.isFocused || LabUiInput.KeyboardBlocked) return input;
             var keys = new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0),

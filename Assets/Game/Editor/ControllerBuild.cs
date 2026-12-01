@@ -67,6 +67,9 @@ public static class ControllerBuild
         return path.Replace('\\', '/') + "\t" + BitConverter.ToString(hash.ComputeHash(File.ReadAllBytes(path))).Replace("-", "").ToLowerInvariant();
     }).ToArray();
 
+    // Owner Linux launcher (December 1, 2026): set only by BuildLinuxOwnerBatch. Linux64 target,
+    // combat diagnostics (volumes, collision sources, freeze) without the smoke-test hooks.
+    static bool _linux;
     static void Preflight(string kind)
     {
         if (kind != "client" && kind != "server")
@@ -80,9 +83,10 @@ public static class ControllerBuild
             PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Standalone).Contains("CAPSULE_COMBAT_DIAGNOSTICS") ||
             PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Server).Contains("CAPSULE_COMBAT_DIAGNOSTICS"))
             throw new InvalidOperationException("Smoke/diagnostic hooks belong only in per-build extra defines.");
-        if (kind == "server" && !Directory.Exists(Path.Combine(EditorApplication.applicationContentsPath,
-            "PlaybackEngines/WindowsStandaloneSupport/Variations/win64_server_development_mono")))
-            throw new InvalidOperationException("Install Windows Dedicated Server Build Support for this Editor.");
+        if (kind == "server" && !Directory.Exists(Path.Combine(EditorApplication.applicationContentsPath, _linux
+            ? "PlaybackEngines/LinuxStandaloneSupport/Variations/linux64_server_nondevelopment_mono"
+            : "PlaybackEngines/WindowsStandaloneSupport/Variations/win64_server_development_mono")))
+            throw new InvalidOperationException("Install Dedicated Server Build Support for this Editor and target.");
     }
     public static string SourceDigest()
     {
@@ -110,7 +114,7 @@ public static class ControllerBuild
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Server, ScriptingImplementation.Mono2x);
         NormalizeBuildSettings();
-        var directory = Path.GetFullPath($"Build/V{ControllerContract.Release}/{(smoke ? "smoke" : "release")}/{kind}");
+        var directory = Path.GetFullPath(_linux ? $"Build/Linux/V{ControllerContract.Release}/owner/{kind}" : $"Build/V{ControllerContract.Release}/{(smoke ? "smoke" : "release")}/{kind}");
         Directory.CreateDirectory(directory);
         var state = new BuildState
         {
@@ -122,9 +126,9 @@ public static class ControllerBuild
             unity = Application.unityVersion,
             utc = DateTime.UtcNow.ToString("O"),
             smokeHooks = smoke,
-            diagnosticHooks = smoke,
+            diagnosticHooks = smoke || _linux,
             provenanceScope = "all-assets+scripts+project-settings+embedded-sdk-v4",
-            artifact = Path.Combine(directory, "CapsuleLab.exe")
+            artifact = Path.Combine(directory, Executable)
         };
         state.runId = BuildRunId;
         state.sourceCommit = SourceCommit();
@@ -141,11 +145,11 @@ public static class ControllerBuild
             report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ControllerSceneBuilder.ScenePath },
-                target = BuildTarget.StandaloneWindows64,
+                target = _linux ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64,
                 subtarget = (int)(kind == "server" ? StandaloneBuildSubtarget.Server : StandaloneBuildSubtarget.Player),
-                locationPathName = Path.Combine(staging, "CapsuleLab.exe"),
+                locationPathName = Path.Combine(staging, Executable),
                 options = smoke ? BuildOptions.Development : BuildOptions.None,
-                extraScriptingDefines = smoke ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>()
+                extraScriptingDefines = smoke ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : _linux ? new[] { "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>()
             });
         }
         catch (Exception e)
@@ -306,6 +310,23 @@ public static class ControllerBuild
         ToolingChecks.Run();
         AbilityExampleChecks.Run();
         AbilityNextChecks.Run();
+    }
+    static string Executable => _linux ? "CapsuleLab.x86_64" : "CapsuleLab.exe";
+    public static void BuildLinuxOwnerBatch()
+    {
+        if (!Application.isBatchMode)
+            throw new InvalidOperationException("Use a separate batch workspace.");
+        EditorSceneManager.OpenScene(ControllerSceneBuilder.ScenePath);
+        _linux = true;
+        try
+        {
+            Build("client", false);
+            Build("server", false);
+        }
+        finally
+        {
+            _linux = false;
+        }
     }
     public static void RunBatch()
     {
