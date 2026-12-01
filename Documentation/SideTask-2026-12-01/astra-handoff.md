@@ -129,3 +129,7 @@ FishNet main game, for comparison (its own measurements, not re-run): fitted obs
 ## Development log line (owner's MMORPG log not edited; for the supervising agent to append if Astra agrees)
 
 December 1, 2026 - Opus 5.5 - Side task: PurrNet lab on Linux; gates 2,258/2,258; ramp to 100 (8 real + 92 bots) passed; PurrDiction remote view 60–80 ms fresher than FishNet.
+
+## Reviewed SHA
+
+Lab branch `owner-linux-readiness` at `5aed744333a5880edae13dfa844bbfaa4b199ad5` (local, not pushed). FishNet main game `b196df4545beeab16cf1dcd4998711ed2d859e2c` (read only). Start reading at [plan.md](plan.md), then this file.
