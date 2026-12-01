@@ -66,6 +66,11 @@ namespace CapsuleGame
         {
             input = _input.Read(currentState);
 #if CAPSULE_SMOKE_TESTS
+            if (LabServerBots.IsBot(this))
+            {
+                LabServerBots.Observe(this, predictionManager.localTick, _actor ? _actor.ObjectId : 0);
+                LabServerBots.Drive(predictionManager.localTick, _actor ? _actor.ObjectId : 0, ref input);
+            }
             InputPipelineJournal.Commands(1, _actor ? _actor.ObjectId : 0, input, predictionManager.localTick,
                 owner: owner?.id.value ?? 0);
 #endif

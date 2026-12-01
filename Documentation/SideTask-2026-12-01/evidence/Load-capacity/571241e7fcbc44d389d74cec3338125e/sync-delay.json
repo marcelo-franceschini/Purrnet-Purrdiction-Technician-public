@@ -1,0 +1,13 @@
+{
+  "client1": {
+    "actor": 9,
+    "fittedDisplayAgeMs": 11,
+    "meanErrorAtFitM": 0.0329,
+    "p95ErrorAtFitM": 0.0696,
+    "maxErrorAtFitM": 0.3006,
+    "clientFrames": 3081,
+    "clientFrameMsP50": 66.77,
+    "clientFrameMsP95": 77.57,
+    "serverTicks": 12694
+  }
+}

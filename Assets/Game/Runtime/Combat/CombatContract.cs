@@ -36,7 +36,12 @@ namespace CapsuleGame.Combat
         public const int BindTicks=120, ModifierCount=6;
         public static bool KnownModifier(ModifierId id)=>(byte)id<ModifierCount;
         public static bool Spell(AbilityId id)=>Primary(id)&&id!=AbilityId.Strike;
+#if LAB_CAPACITY_100
+        // Side task (December 1, 2026): room for 100 players + server bots + authored targets.
+        public const int MaxActors=224, MaxCommands=4, MaxBoltsPerActor=8, MaxAreasPerActor=4;
+#else
         public const int MaxActors=64, MaxCommands=4, MaxBoltsPerActor=8, MaxAreasPerActor=4;
+#endif
         public const int MaxBolts=256, MaxAreas=128, MaxVictims=16, QueryCapacity=256, QueryBudget=1024, HitBudget=2048;
         public const int RespawnTicks=120, MaxChargeTicks=60, MinChargeTicks=12, MaxHoldTicks=120;
         public const float HurtHeight=2, HurtRadius=.4f, KnockSpeed=6, KnockDecay=18, MaxCoordinate=4096;

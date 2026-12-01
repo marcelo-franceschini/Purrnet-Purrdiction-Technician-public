@@ -70,6 +70,7 @@ public static class ControllerBuild
     // Owner Linux launcher (December 1, 2026): set only by BuildLinuxOwnerBatch. Linux64 target,
     // combat diagnostics (volumes, collision sources, freeze) without the smoke-test hooks.
     static bool _linux;
+    static bool _capacity; // side task: LAB_CAPACITY_100 smoke variant (100 players, server bots)
     static void Preflight(string kind)
     {
         if (kind != "client" && kind != "server")
@@ -114,7 +115,7 @@ public static class ControllerBuild
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Server, ScriptingImplementation.Mono2x);
         NormalizeBuildSettings();
-        var directory = Path.GetFullPath(_linux ? $"Build/Linux/V{ControllerContract.Release}/owner/{kind}" : $"Build/V{ControllerContract.Release}/{(smoke ? "smoke" : "release")}/{kind}");
+        var directory = Path.GetFullPath(_linux ? $"Build/Linux/V{ControllerContract.Release}/{(_capacity ? "capacity" : smoke ? "smoke" : "owner")}/{kind}" : $"Build/V{ControllerContract.Release}/{(smoke ? "smoke" : "release")}/{kind}");
         Directory.CreateDirectory(directory);
         var state = new BuildState
         {
@@ -149,7 +150,7 @@ public static class ControllerBuild
                 subtarget = (int)(kind == "server" ? StandaloneBuildSubtarget.Server : StandaloneBuildSubtarget.Player),
                 locationPathName = Path.Combine(staging, Executable),
                 options = smoke ? BuildOptions.Development : BuildOptions.None,
-                extraScriptingDefines = smoke ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : _linux ? new[] { "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>()
+                extraScriptingDefines = smoke && _capacity ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS", "LAB_CAPACITY_100" } : smoke ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : _linux ? new[] { "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>()
             });
         }
         catch (Exception e)
@@ -312,6 +313,36 @@ public static class ControllerBuild
         AbilityNextChecks.Run();
     }
     static string Executable => _linux ? "CapsuleLab.x86_64" : "CapsuleLab.exe";
+    // Side task (December 1, 2026): Linux smoke pair (CAPSULE_SMOKE_TESTS + diagnostics), the same
+    // hooks as the Windows smoke builds, for the Linux test runners in Scripts/Linux/tests.
+    public static void BuildLinuxSmokeBatch()
+    {
+        if (!Application.isBatchMode)
+            throw new InvalidOperationException("Use a separate batch workspace.");
+        EditorSceneManager.OpenScene(ControllerSceneBuilder.ScenePath);
+        _linux = true;
+        try
+        {
+            Build("client", true);
+            Build("server", true);
+        }
+        finally
+        {
+            _linux = false;
+        }
+    }
+    public static void BuildLinuxCapacityBatch()
+    {
+        _capacity = true;
+        try
+        {
+            BuildLinuxSmokeBatch();
+        }
+        finally
+        {
+            _capacity = false;
+        }
+    }
     public static void BuildLinuxOwnerBatch()
     {
         if (!Application.isBatchMode)

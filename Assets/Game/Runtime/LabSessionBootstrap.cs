@@ -25,6 +25,11 @@ namespace CapsuleGame
             int hurt=LayerMask.NameToLayer("Hurtbox");
             if(hurt!=Combat.CombatContract.HurtboxLayer)throw new System.InvalidOperationException("Hurtbox must occupy the contracted layer 9.");
             Physics.IgnoreLayerCollision(players,hurt,true);Physics.IgnoreLayerCollision(hurt,hurt,true);
+#if LAB_CAPACITY_100
+            // Capacity-ramp variant: the authored transport admits 30; raise it before the server starts.
+            var udp = FindAnyObjectByType<PurrNet.Transports.UDPTransport>();
+            if (udp) udp.maxConnections = ControllerContract.MaxPlayers;
+#endif
         }
     }
 }

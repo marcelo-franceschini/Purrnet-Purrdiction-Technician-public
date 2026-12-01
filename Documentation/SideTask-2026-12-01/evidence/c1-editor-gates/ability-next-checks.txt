@@ -1,0 +1,183 @@
+PASS minimum charged ray retains ten damage through final preparation
+PASS charged ray cannot fire before final windup
+PASS charged ray releases once with release power
+PASS repeated charged ray release inert
+PASS sustained field starts in placement windup
+PASS sustain creates one area and commits inclusive final tick
+PASS sustain owns six exact pulses beyond old hold limit
+PASS sustain emits no parallel ray or duplicate mana charge
+PASS sustain ends only after final pulse tick
+PASS release during sustain preparation prevents area
+PASS trap cannot detonate merely by reaching arm tick
+PASS triggered trap honors final warning
+PASS untriggered trap expires without damage
+PASS ring waits through warning
+PASS ring sweeps to outer edge before ending
+PASS return opens exactly one new hit passage
+PASS fan is deterministic and symmetric
+PASS ballistic trajectory reaches committed target at fuse
+PASS piercing hits both enemies before solid wall
+PASS piercing applies damage and modifier without passing wall
+PASS persistent projectile ledger prevents repeated tick damage
+PASS reference projectile preserves first-contact behavior
+PASS three pellets remain six distinct hits on two victims
+PASS same pellet hit is still deduplicated
+PASS new return passage has distinct damage identity
+PASS cone includes actor inside angular boundary
+PASS cone rejects actor beyond angular boundary
+PASS cone does not hit behind caster
+PASS ring leaves its interior safe
+PASS ring strikes the actual band
+PASS ring respects floor separation
+PASS homing chooses closest stable frontal target
+PASS armed trap sees eligible nearby target
+PASS trap trigger respects intervening world
+PASS Slash uses shared swept capsule
+PASS ChargedSlash uses shared swept capsule
+PASS Thrust uses shared swept capsule
+PASS LungeThrust uses shared swept capsule
+PASS WeaponSpin uses shared swept capsule
+PASS spear thrust extends along aim instead of rotating
+PASS breath emits travelling bounded orbs
+PASS breath does not emit between pulses
+PASS breath emits on pulse deadline
+PASS orb retains its pulse and modifier independently of channel
+PASS next orb pulse has a separate hit identity
+PASS held blizzard approaches cursor at three units per second
+PASS repeated area tick cannot move blizzard twice
+PASS invalid cursor cannot move blizzard
+PASS beam aim obeys per-tick angular ceiling
+PASS world does not overwrite limited beam direction
+PASS lunge displacement is applied through motor
+PASS world collision limits lunge without teleport
+PASS Slash repeated weapon pass is inert at 100
+PASS Slash repeated weapon pass is inert at 101
+PASS Slash repeated weapon pass is inert at 102
+PASS Slash repeated weapon pass is inert at 103
+PASS Slash repeated weapon pass is inert at 104
+PASS Slash repeated weapon pass is inert at 105
+PASS Slash damages a stationary victim exactly once across its active window
+PASS Slash repeated weapon pass is inert at 100
+PASS Slash repeated weapon pass is inert at 101
+PASS Slash repeated weapon pass is inert at 102
+PASS Slash repeated weapon pass is inert at 103
+PASS Slash repeated weapon pass is inert at 104
+PASS Slash repeated weapon pass is inert at 105
+PASS Slash restored entering state reproduces the complete weapon result
+PASS Slash repeated weapon pass is inert at 100
+PASS Slash repeated weapon pass is inert at 101
+PASS Slash repeated weapon pass is inert at 102
+PASS Slash repeated weapon pass is inert at 103
+PASS Slash repeated weapon pass is inert at 104
+PASS Slash repeated weapon pass is inert at 105
+PASS Slash cannot damage a victim through a solid wall
+PASS ChargedSlash repeated weapon pass is inert at 100
+PASS ChargedSlash repeated weapon pass is inert at 101
+PASS ChargedSlash repeated weapon pass is inert at 102
+PASS ChargedSlash repeated weapon pass is inert at 103
+PASS ChargedSlash repeated weapon pass is inert at 104
+PASS ChargedSlash repeated weapon pass is inert at 105
+PASS ChargedSlash damages a stationary victim exactly once across its active window
+PASS ChargedSlash repeated weapon pass is inert at 100
+PASS ChargedSlash repeated weapon pass is inert at 101
+PASS ChargedSlash repeated weapon pass is inert at 102
+PASS ChargedSlash repeated weapon pass is inert at 103
+PASS ChargedSlash repeated weapon pass is inert at 104
+PASS ChargedSlash repeated weapon pass is inert at 105
+PASS ChargedSlash restored entering state reproduces the complete weapon result
+PASS ChargedSlash repeated weapon pass is inert at 100
+PASS ChargedSlash repeated weapon pass is inert at 101
+PASS ChargedSlash repeated weapon pass is inert at 102
+PASS ChargedSlash repeated weapon pass is inert at 103
+PASS ChargedSlash repeated weapon pass is inert at 104
+PASS ChargedSlash repeated weapon pass is inert at 105
+PASS ChargedSlash cannot damage a victim through a solid wall
+PASS Thrust repeated weapon pass is inert at 100
+PASS Thrust repeated weapon pass is inert at 101
+PASS Thrust repeated weapon pass is inert at 102
+PASS Thrust repeated weapon pass is inert at 103
+PASS Thrust damages a stationary victim exactly once across its active window
+PASS Thrust repeated weapon pass is inert at 100
+PASS Thrust repeated weapon pass is inert at 101
+PASS Thrust repeated weapon pass is inert at 102
+PASS Thrust repeated weapon pass is inert at 103
+PASS Thrust restored entering state reproduces the complete weapon result
+PASS Thrust repeated weapon pass is inert at 100
+PASS Thrust repeated weapon pass is inert at 101
+PASS Thrust repeated weapon pass is inert at 102
+PASS Thrust repeated weapon pass is inert at 103
+PASS Thrust cannot damage a victim through a solid wall
+PASS LungeThrust repeated weapon pass is inert at 100
+PASS LungeThrust repeated weapon pass is inert at 101
+PASS LungeThrust repeated weapon pass is inert at 102
+PASS LungeThrust repeated weapon pass is inert at 103
+PASS LungeThrust repeated weapon pass is inert at 104
+PASS LungeThrust repeated weapon pass is inert at 105
+PASS LungeThrust damages a stationary victim exactly once across its active window
+PASS LungeThrust repeated weapon pass is inert at 100
+PASS LungeThrust repeated weapon pass is inert at 101
+PASS LungeThrust repeated weapon pass is inert at 102
+PASS LungeThrust repeated weapon pass is inert at 103
+PASS LungeThrust repeated weapon pass is inert at 104
+PASS LungeThrust repeated weapon pass is inert at 105
+PASS LungeThrust restored entering state reproduces the complete weapon result
+PASS LungeThrust repeated weapon pass is inert at 100
+PASS LungeThrust repeated weapon pass is inert at 101
+PASS LungeThrust repeated weapon pass is inert at 102
+PASS LungeThrust repeated weapon pass is inert at 103
+PASS LungeThrust repeated weapon pass is inert at 104
+PASS LungeThrust repeated weapon pass is inert at 105
+PASS LungeThrust cannot damage a victim through a solid wall
+PASS WeaponSpin repeated weapon pass is inert at 100
+PASS WeaponSpin repeated weapon pass is inert at 101
+PASS WeaponSpin repeated weapon pass is inert at 102
+PASS WeaponSpin repeated weapon pass is inert at 103
+PASS WeaponSpin repeated weapon pass is inert at 104
+PASS WeaponSpin repeated weapon pass is inert at 105
+PASS WeaponSpin repeated weapon pass is inert at 106
+PASS WeaponSpin repeated weapon pass is inert at 107
+PASS WeaponSpin repeated weapon pass is inert at 108
+PASS WeaponSpin repeated weapon pass is inert at 109
+PASS WeaponSpin repeated weapon pass is inert at 110
+PASS WeaponSpin repeated weapon pass is inert at 111
+PASS WeaponSpin damages a stationary victim exactly once across its active window
+PASS WeaponSpin repeated weapon pass is inert at 100
+PASS WeaponSpin repeated weapon pass is inert at 101
+PASS WeaponSpin repeated weapon pass is inert at 102
+PASS WeaponSpin repeated weapon pass is inert at 103
+PASS WeaponSpin repeated weapon pass is inert at 104
+PASS WeaponSpin repeated weapon pass is inert at 105
+PASS WeaponSpin repeated weapon pass is inert at 106
+PASS WeaponSpin repeated weapon pass is inert at 107
+PASS WeaponSpin repeated weapon pass is inert at 108
+PASS WeaponSpin repeated weapon pass is inert at 109
+PASS WeaponSpin repeated weapon pass is inert at 110
+PASS WeaponSpin repeated weapon pass is inert at 111
+PASS WeaponSpin restored entering state reproduces the complete weapon result
+PASS WeaponSpin repeated weapon pass is inert at 100
+PASS WeaponSpin repeated weapon pass is inert at 101
+PASS WeaponSpin repeated weapon pass is inert at 102
+PASS WeaponSpin repeated weapon pass is inert at 103
+PASS WeaponSpin repeated weapon pass is inert at 104
+PASS WeaponSpin repeated weapon pass is inert at 105
+PASS WeaponSpin repeated weapon pass is inert at 106
+PASS WeaponSpin repeated weapon pass is inert at 107
+PASS WeaponSpin repeated weapon pass is inert at 108
+PASS WeaponSpin repeated weapon pass is inert at 109
+PASS WeaponSpin repeated weapon pass is inert at 110
+PASS WeaponSpin repeated weapon pass is inert at 111
+PASS WeaponSpin cannot damage a victim through a solid wall
+PASS bound motor rejects run jump dash and clears pending locomotion
+PASS bound airborne actor still falls under gravity
+PASS bind suppresses a committed lunge in the actual motor
+PASS breath emits only on its eighteen tick deadlines before release
+PASS breath release stops subsequent emissions
+PASS each breath orb has one hit identity and later pulses remain distinct
+PASS breath directions span seventy degrees with a central orb
+PASS sustained area visits every exact pulse including its final tick
+PASS restored area reproduces pulse sequence and terminal state
+PASS example area rejects a dead owner or a different life
+PASS expired area cannot emit again
+PASS installed motion curve owns immutable samples
+PASS motion changes alter configuration identity
+PASS backward root motion rejected

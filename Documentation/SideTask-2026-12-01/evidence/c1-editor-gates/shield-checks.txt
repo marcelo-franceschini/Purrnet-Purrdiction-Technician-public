@@ -1,0 +1,31 @@
+PASS player starts shield30 without cast or cost
+PASS training targets remain health only
+PASS partial damage absorbed before health
+PASS no recharge inside five second wait
+PASS first point waits its recharge interval
+PASS first point after delay plus one sixth second
+PASS same tick cannot regenerate twice
+PASS six points per second after wait
+PASS partial shield fills exactly to cap
+PASS full shield never overfills or expires
+PASS depletion absorbs exact thirty
+PASS depleted shield remains zero through delay
+PASS depleted shield regenerates six in first second
+PASS full recharge takes five seconds after wait
+PASS overflow reaches health after shield
+PASS health damage while depleted restarts full wait
+PASS recharge resumes after newest damage
+PASS damage during recharge resets fractional progress
+PASS interrupted recharge restarts at one
+PASS status only zero damage does not delay recharge
+PASS negative damage cannot heal or reset delay
+PASS dead players never regenerate shield
+PASS dead damage does not restart timer
+PASS respawn restores passive shield
+PASS target respawn never gains player shield
+PASS missing owner input cannot stop passive recharge
+PASS rollback replay reproduces shield and schedule
+PASS snapshots own recharge state by value
+PASS forged retired Shield press cannot refill or spend
+PASS retired Shield cannot be equipped
+PASS catalogue contains only six active attacks
