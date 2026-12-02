@@ -262,7 +262,7 @@ namespace CapsuleGame
             }
             string address = _joinAddressField != null ? _joinAddressField.value : "";
             string token = _joinTokenField != null ? _joinTokenField.value : "";
-            float timeout = _bootstrap.RuntimeConfig != null ? _bootstrap.RuntimeConfig.TimeoutSeconds : SessionConfig.DefaultTimeoutSeconds;
+            float timeout = _bootstrap.RuntimeConfig != null ? _bootstrap.RuntimeConfig.TimeoutSeconds : SessionDefaults.TimeoutSeconds;
             _autoCloseOnConnectPending = true;
             if (!_bootstrap.StartClientSession(address, port, token, timeout, out string error))
             {
@@ -546,7 +546,7 @@ namespace CapsuleGame
             {
                 int players = network.players != null ? network.players.Count : 0;
                 int cap = cfg != null ? cfg.MaxPlayers : ControllerContract.MaxPlayers;
-                ushort port = cfg != null ? cfg.Port : SessionConfig.DefaultPort;
+                ushort port = cfg != null ? cfg.Port : SessionDefaults.Port;
                 return cfg != null && cfg.AccessMode == SessionAccessMode.PrivateInternet
                     ? $"Host Online (PrivateInternet) | UDP {port} | {players}/{cap} jogadores"
                     : $"Host (Lab Local) | 127.0.0.1:{port} | {players}/{cap}";
@@ -554,13 +554,13 @@ namespace CapsuleGame
             if (network.isClient)
             {
                 string addr = cfg != null ? cfg.RemoteAddress : "127.0.0.1";
-                ushort port = cfg != null ? cfg.Port : SessionConfig.DefaultPort;
+                ushort port = cfg != null ? cfg.Port : SessionDefaults.Port;
                 return $"Client | Conectado ({addr}:{port})";
             }
             if (network.clientState == ConnectionState.Connecting)
             {
                 string addr = cfg != null ? cfg.RemoteAddress : "127.0.0.1";
-                ushort port = cfg != null ? cfg.Port : SessionConfig.DefaultPort;
+                ushort port = cfg != null ? cfg.Port : SessionDefaults.Port;
                 return $"Conectando em {addr}:{port}...";
             }
             return "Desconectado — clique em Sessão";
@@ -575,20 +575,20 @@ namespace CapsuleGame
                 int players = network.players != null ? network.players.Count : 0;
                 int cap = cfg != null ? cfg.MaxPlayers : ControllerContract.MaxPlayers;
                 string mode = cfg != null ? cfg.AccessMode.ToString() : "Loopback";
-                ushort port = cfg != null ? cfg.Port : SessionConfig.DefaultPort;
+                ushort port = cfg != null ? cfg.Port : SessionDefaults.Port;
                 string tokenLabel = cfg != null && cfg.TokenConfigured ? "com token ativo" : "sem token";
                 return $"Hospedando ({mode}) na porta UDP {port} | {players}/{cap} jogador(es) | {tokenLabel}.";
             }
             if (network.isClient)
             {
                 string addr = cfg != null ? cfg.RemoteAddress : "127.0.0.1";
-                ushort port = cfg != null ? cfg.Port : SessionConfig.DefaultPort;
+                ushort port = cfg != null ? cfg.Port : SessionDefaults.Port;
                 return $"Conectado a {addr}:{port} (protocolo {ControllerContract.Protocol}).";
             }
             if (network.clientState == ConnectionState.Connecting)
             {
                 string addr = cfg != null ? cfg.RemoteAddress : "127.0.0.1";
-                ushort port = cfg != null ? cfg.Port : SessionConfig.DefaultPort;
+                ushort port = cfg != null ? cfg.Port : SessionDefaults.Port;
                 return $"Tentando handshake UDP com {addr}:{port}...";
             }
             return "Desconectado — escolha Hospedar, Entrar ou Lab Local.";

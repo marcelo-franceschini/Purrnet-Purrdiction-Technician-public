@@ -33,12 +33,12 @@ namespace CapsuleGame
         bool _hasLastSession;
         PendingStartKind _lastStartKind;
         string _lastHostInput = "127.0.0.1";
-        ushort _lastPort = SessionConfig.DefaultPort;
+        ushort _lastPort = SessionDefaults.Port;
         int _lastMaxPlayers = ControllerContract.MaxPlayers;
         string _lastSessionName = "CapsuleLab";
         string _lastRawToken = string.Empty;
         bool _lastAllowInternet;
-        float _lastTimeout = SessionConfig.DefaultTimeoutSeconds;
+        float _lastTimeout = SessionDefaults.TimeoutSeconds;
         double _connectStartedAt;
         ConnectionState _lastObservedClientState = ConnectionState.Disconnected;
 
@@ -229,7 +229,7 @@ namespace CapsuleGame
             bool allowInternet,
             out string error,
             string precomputedTokenHash = null,
-            float timeoutSeconds = SessionConfig.DefaultTimeoutSeconds)
+            float timeoutSeconds = SessionDefaults.TimeoutSeconds)
         {
             error = string.Empty;
             if (!ValidateNetworkReferences(out error)) return false;
@@ -248,7 +248,7 @@ namespace CapsuleGame
                 return false;
             }
 
-            string tokenHash = precomputedTokenHash ?? SessionConfig.HashToken(rawToken);
+            string tokenHash = precomputedTokenHash ?? SessionToken.Hash(rawToken);
             _config.Role = SessionBootRole.Host;
             _config.AccessMode = allowInternet ? SessionAccessMode.PrivateInternet : SessionAccessMode.Loopback;
             _config.BindAddress = allowInternet ? "0.0.0.0" : "127.0.0.1";
@@ -270,7 +270,7 @@ namespace CapsuleGame
 
         public bool StartLocalLabSession(out string error)
         {
-            return StartHostSession(SessionConfig.DefaultPort, ControllerContract.MaxPlayers, "CapsuleLab Local", string.Empty, false, out error);
+            return StartHostSession(SessionDefaults.Port, ControllerContract.MaxPlayers, "CapsuleLab Local", string.Empty, false, out error);
         }
 
         public bool StartClientSession(
@@ -284,7 +284,7 @@ namespace CapsuleGame
             error = string.Empty;
             if (!ValidateNetworkReferences(out error)) return false;
 
-            var resolution = SessionConfig.ResolveEndpoint(hostInput, port);
+            var resolution = SessionEndpoint.Resolve(hostInput, port);
             if (!resolution.Success)
             {
                 error = resolution.ErrorMessage;
@@ -293,8 +293,8 @@ namespace CapsuleGame
                 return false;
             }
 
-            string proof = precomputedTokenProof ?? SessionConfig.HashToken(rawToken);
-            bool loopbackTarget = SessionConfig.IsLoopbackHostString(resolution.ResolvedAddress);
+            string proof = precomputedTokenProof ?? SessionToken.Hash(rawToken);
+            bool loopbackTarget = SessionEndpoint.IsLoopbackHost(resolution.ResolvedAddress);
 
             _config.Role = SessionBootRole.Client;
             _config.AccessMode = loopbackTarget ? SessionAccessMode.Loopback : SessionAccessMode.PrivateInternet;

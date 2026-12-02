@@ -84,15 +84,15 @@ public static class SessionNetworkChecks
             Check("invalid tokenSha256 in JSON is rejected explicitly", !string.IsNullOrEmpty(badHashCfg.ConfigError));
 
             // 4. Token hashing and constant-time equality
-            string h1 = SessionConfig.HashToken("alpha-token");
-            string h2 = SessionConfig.HashToken("alpha-token");
-            string h3 = SessionConfig.HashToken("beta-token");
+            string h1 = SessionToken.Hash("alpha-token");
+            string h2 = SessionToken.Hash("alpha-token");
+            string h3 = SessionToken.Hash("beta-token");
             Check("token hashing is deterministic 64-hex and fixed-time equal rejects mismatches",
                 h1.Length == 64 &&
-                SessionConfig.FixedTimeEquals(h1, h2) &&
-                !SessionConfig.FixedTimeEquals(h1, h3) &&
-                !SessionConfig.FixedTimeEquals(h1, h1.Substring(0, 63)) &&
-                !SessionConfig.FixedTimeEquals(h1, string.Empty));
+                SessionToken.FixedTimeEquals(h1, h2) &&
+                !SessionToken.FixedTimeEquals(h1, h3) &&
+                !SessionToken.FixedTimeEquals(h1, h1.Substring(0, 63)) &&
+                !SessionToken.FixedTimeEquals(h1, string.Empty));
 
             // 5. Admission evaluator checks (Loopback vs PrivateInternet, Token, ServerFull, Contract precedence)
             var validAdmission = LabAdmission.Current;
@@ -128,12 +128,12 @@ public static class SessionNetworkChecks
                 LocalLabAuthenticator.EvaluateAdmission(badProto, remoteV4, SessionAccessMode.PrivateInternet, h1, 30, 12) == LabDenial.Protocol);
 
             // 6. DNS & IP endpoint resolution checks
-            var literalPort = SessionConfig.ResolveEndpoint("198.51.100.10:5055", 5000);
-            var ipv6Port = SessionConfig.ResolveEndpoint("[2001:db8::1]:5056", 5000);
-            var wildcardReject = SessionConfig.ResolveEndpoint("0.0.0.0", 5000);
-            var dnsPreferV4 = SessionConfig.ResolveEndpoint("lab.example.invalid", 5000,
+            var literalPort = SessionEndpoint.Resolve("198.51.100.10:5055", 5000);
+            var ipv6Port = SessionEndpoint.Resolve("[2001:db8::1]:5056", 5000);
+            var wildcardReject = SessionEndpoint.Resolve("0.0.0.0", 5000);
+            var dnsPreferV4 = SessionEndpoint.Resolve("lab.example.invalid", 5000,
                 _ => new[] { IPAddress.Parse("2001:db8::2"), IPAddress.Parse("198.51.100.25") });
-            var dnsFailure = SessionConfig.ResolveEndpoint("nxdomain.example.invalid", 5000,
+            var dnsFailure = SessionEndpoint.Resolve("nxdomain.example.invalid", 5000,
                 _ => throw new SocketException((int)SocketError.HostNotFound));
 
             Check("endpoint resolver handles host:port, [ipv6]:port, wildcard block, IPv4 DNS preference, and DNS errors",
@@ -209,7 +209,7 @@ public static class SessionNetworkChecks
         var tokenCfg = Load("-token", "abc");
         check("-token needs a value and forces PrivateInternet on 0.0.0.0",
             Fails("-token") && tokenCfg.TokenConfigured && tokenCfg.AccessMode == SessionAccessMode.PrivateInternet && tokenCfg.BindAddress == "0.0.0.0" &&
-            tokenCfg.RequiredTokenHash == SessionConfig.HashToken("abc") && tokenCfg.ClientTokenProof == tokenCfg.RequiredTokenHash);
+            tokenCfg.RequiredTokenHash == SessionToken.Hash("abc") && tokenCfg.ClientTokenProof == tokenCfg.RequiredTokenHash);
 
         var remote = Load("-connect", "203.0.113.5:6000");
         var remoteWithPort = Load("-connect", "203.0.113.5:6000", "-port", "7000");
@@ -231,7 +231,7 @@ public static class SessionNetworkChecks
             File.WriteAllText(path, json);
             return SessionConfig.LoadFromArguments(new[] { "-config", path }.Concat(extra).ToArray(), null, false, false, true).ConfigError;
         }
-        string upperHash = SessionConfig.HashToken("zeta").ToUpperInvariant();
+        string upperHash = SessionToken.Hash("zeta").ToUpperInvariant();
         var upperCfg = SessionConfig.LoadFromArguments(new[] { "-config", WriteTemp(tempDir, "upper.json", "{ \"tokenSha256\": \"" + upperHash + "\" }") }, null, false, false, true);
         check("config file rejects unknown mode and out-of-range port; tokenSha256 is normalised to lowercase",
             !string.IsNullOrEmpty(FileCfg("mode.json", "{ \"mode\": \"Wan\" }")) &&
@@ -240,14 +240,14 @@ public static class SessionNetworkChecks
 
         string host, error;
         ushort port;
-        bool plain = SessionConfig.SplitHostAndOptionalPort("lab.example:5001", 5000, out host, out port, out error) && host == "lab.example" && port == 5001;
-        bool bare = SessionConfig.SplitHostAndOptionalPort("lab.example", 5000, out host, out port, out error) && host == "lab.example" && port == 5000;
-        bool v6 = SessionConfig.SplitHostAndOptionalPort("[::1]:5002", 5000, out host, out port, out error) && host == "::1" && port == 5002;
-        bool bad1 = !SessionConfig.SplitHostAndOptionalPort("[::1", 5000, out host, out port, out error);
-        bool bad2 = !SessionConfig.SplitHostAndOptionalPort("lab.example:0", 5000, out host, out port, out error);
-        bool bad3 = !SessionConfig.SplitHostAndOptionalPort(":5000", 5000, out host, out port, out error);
+        bool plain = SessionEndpoint.TrySplit("lab.example:5001", 5000, out host, out port, out error) && host == "lab.example" && port == 5001;
+        bool bare = SessionEndpoint.TrySplit("lab.example", 5000, out host, out port, out error) && host == "lab.example" && port == 5000;
+        bool v6 = SessionEndpoint.TrySplit("[::1]:5002", 5000, out host, out port, out error) && host == "::1" && port == 5002;
+        bool bad1 = !SessionEndpoint.TrySplit("[::1", 5000, out host, out port, out error);
+        bool bad2 = !SessionEndpoint.TrySplit("lab.example:0", 5000, out host, out port, out error);
+        bool bad3 = !SessionEndpoint.TrySplit(":5000", 5000, out host, out port, out error);
         check("host:port splitting handles names, IPv6 brackets and malformed input", plain && bare && v6 && bad1 && bad2 && bad3);
-        check("fixed-time compare treats two empty values as equal", SessionConfig.FixedTimeEquals(string.Empty, string.Empty));
+        check("fixed-time compare treats two empty values as equal", SessionToken.FixedTimeEquals(string.Empty, string.Empty));
     }
 
     static string WriteTemp(string dir, string name, string content)
