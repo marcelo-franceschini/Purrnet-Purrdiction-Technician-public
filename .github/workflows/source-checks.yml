@@ -38,8 +38,10 @@ jobs:
             python3 -B Scripts/CI/check_formatting.py --project-path "$GITHUB_WORKSPACE" --base "HEAD~1"
           fi
 
-      - name: Check GitHub Actions SHA pinning and JSON syntax
-        run: python3 -B Scripts/CI/check_workflows.py "$GITHUB_WORKSPACE"
+      - name: Check workflow structure, JSON syntax and that every pinned action SHA exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B Scripts/CI/check_workflows.py "$GITHUB_WORKSPACE" --online
 
       - name: Check Python script syntax
         shell: bash
@@ -48,28 +50,6 @@ jobs:
           for py in Scripts/**/*.py; do
             python3 -B -c "import ast, sys; ast.parse(open(sys.argv[1], encoding='utf-8').read(), filename=sys.argv[1])" "$py"
           done
-
-      - name: Check Bash script syntax
-        shell: bash
-        run: |
-          shopt -s globstar nullglob
-          for sh in Scripts/**/*.sh .github/**/*.sh; do
-            bash -n "$sh"
-          done
-
-      - name: Check PowerShell AST syntax
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $errors = $null
-          $tokens = $null
-          foreach ($file in Get-ChildItem -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'Scripts') -Filter '*.ps1' -Recurse -File) {
-              [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
-              if ($errors.Count) {
-                  throw "PowerShell syntax errors in $($file.FullName): $($errors -join '; ')"
-              }
-          }
-          Write-Output 'PASS PowerShell AST syntax checks'
 
   static-analysis:
     name: Static Analysis and Verifier Tests
@@ -83,13 +63,8 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Validate source boundary and metadata (pwsh)
-        shell: pwsh
-        run: ./Scripts/Tools/Test-Repository.ps1 -ProjectPath $env:GITHUB_WORKSPACE
-
-      - name: Validate source boundary and metadata (Python fallback)
-        run: python3 -B Scripts/Tools/verify_repo.py --project-path "$GITHUB_WORKSPACE"
+      - name: Validate source boundary, metadata and the Python-only tooling rule
+        run: python3 -B Scripts/capsule.py check --project-path "$GITHUB_WORKSPACE"
 
       - name: Run offline verification tool tests
-        shell: pwsh
-        run: ./Scripts/Tests/Test-VerificationTools.ps1 -ProjectPath $env:GITHUB_WORKSPACE
+        run: python3 -B -m unittest discover -s Scripts/tests -t Scripts -v

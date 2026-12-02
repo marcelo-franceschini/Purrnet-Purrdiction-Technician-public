@@ -1,0 +1,28 @@
+name: Bug
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu
+      description: O que você esperava e o que viu.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Como reproduzir
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão (release) e sistema
+      placeholder: "0.2.7, Windows 11 / Linux"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Nunca cole tokens ou senhas.
+      render: text

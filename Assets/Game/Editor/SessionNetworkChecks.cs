@@ -67,7 +67,7 @@ public static class SessionNetworkChecks
                 "  \"timeoutSeconds\": 12\n" +
                 "}\n");
             var loaded = SessionConfig.LoadFromArguments(new[] { "-server", "-config", cfgPath, "-port", "5454" }, null, true, false, true);
-            string banner = LabSessionBootstrap.FormatServerBanner(loaded);
+            string banner = SessionMessages.ServerBanner(loaded);
             Check("JSON config + CLI override loads PrivateInternet policy and never logs raw token",
                 string.IsNullOrEmpty(loaded.ConfigError) &&
                 loaded.Role == SessionBootRole.DedicatedServer &&
@@ -84,15 +84,15 @@ public static class SessionNetworkChecks
             Check("invalid tokenSha256 in JSON is rejected explicitly", !string.IsNullOrEmpty(badHashCfg.ConfigError));
 
             // 4. Token hashing and constant-time equality
-            string h1 = SessionConfig.HashToken("alpha-token");
-            string h2 = SessionConfig.HashToken("alpha-token");
-            string h3 = SessionConfig.HashToken("beta-token");
+            string h1 = SessionToken.Hash("alpha-token");
+            string h2 = SessionToken.Hash("alpha-token");
+            string h3 = SessionToken.Hash("beta-token");
             Check("token hashing is deterministic 64-hex and fixed-time equal rejects mismatches",
                 h1.Length == 64 &&
-                SessionConfig.FixedTimeEquals(h1, h2) &&
-                !SessionConfig.FixedTimeEquals(h1, h3) &&
-                !SessionConfig.FixedTimeEquals(h1, h1.Substring(0, 63)) &&
-                !SessionConfig.FixedTimeEquals(h1, string.Empty));
+                SessionToken.FixedTimeEquals(h1, h2) &&
+                !SessionToken.FixedTimeEquals(h1, h3) &&
+                !SessionToken.FixedTimeEquals(h1, h1.Substring(0, 63)) &&
+                !SessionToken.FixedTimeEquals(h1, string.Empty));
 
             // 5. Admission evaluator checks (Loopback vs PrivateInternet, Token, ServerFull, Contract precedence)
             var validAdmission = LabAdmission.Current;
@@ -128,12 +128,12 @@ public static class SessionNetworkChecks
                 LocalLabAuthenticator.EvaluateAdmission(badProto, remoteV4, SessionAccessMode.PrivateInternet, h1, 30, 12) == LabDenial.Protocol);
 
             // 6. DNS & IP endpoint resolution checks
-            var literalPort = SessionConfig.ResolveEndpoint("198.51.100.10:5055", 5000);
-            var ipv6Port = SessionConfig.ResolveEndpoint("[2001:db8::1]:5056", 5000);
-            var wildcardReject = SessionConfig.ResolveEndpoint("0.0.0.0", 5000);
-            var dnsPreferV4 = SessionConfig.ResolveEndpoint("lab.example.invalid", 5000,
+            var literalPort = SessionEndpoint.Resolve("198.51.100.10:5055", 5000);
+            var ipv6Port = SessionEndpoint.Resolve("[2001:db8::1]:5056", 5000);
+            var wildcardReject = SessionEndpoint.Resolve("0.0.0.0", 5000);
+            var dnsPreferV4 = SessionEndpoint.Resolve("lab.example.invalid", 5000,
                 _ => new[] { IPAddress.Parse("2001:db8::2"), IPAddress.Parse("198.51.100.25") });
-            var dnsFailure = SessionConfig.ResolveEndpoint("nxdomain.example.invalid", 5000,
+            var dnsFailure = SessionEndpoint.Resolve("nxdomain.example.invalid", 5000,
                 _ => throw new SocketException((int)SocketError.HostNotFound));
 
             Check("endpoint resolver handles host:port, [ipv6]:port, wildcard block, IPv4 DNS preference, and DNS errors",
@@ -148,12 +148,14 @@ public static class SessionNetworkChecks
             using (var holder = new UdpClient(new IPEndPoint(IPAddress.Any, 0)))
             {
                 heldPort = (ushort)((IPEndPoint)holder.Client.LocalEndPoint).Port;
-                bool occupied = !LabSessionBootstrap.TryCheckUdpPortAvailable(heldPort, out string busyError);
+                bool occupied = !UdpPortProbe.TryCheckAvailable(heldPort, out string busyError);
                 Check("occupied UDP port is detected synchronously before starting host/server",
                     occupied && !string.IsNullOrEmpty(busyError));
             }
-            bool releasedOk = LabSessionBootstrap.TryCheckUdpPortAvailable(heldPort, out _);
+            bool releasedOk = UdpPortProbe.TryCheckAvailable(heldPort, out _);
             Check("released UDP port becomes available again", releasedOk);
+
+            ConfigParsingCases(Check, tempDir);
         }
         catch (Exception ex)
         {
@@ -164,27 +166,100 @@ public static class SessionNetworkChecks
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
         }
 
-        File.WriteAllLines("TestResults/session-network-checks.txt", cases.Select(c => (c.pass ? "PASS " : "FAIL ") + c.name));
-        using (var xml = XmlWriter.Create("TestResults/session-network-checks.xml", new XmlWriterSettings { Indent = true }))
-        {
-            xml.WriteStartElement("testsuite");
-            xml.WriteAttributeString("name", "SessionNetworkContract");
-            xml.WriteAttributeString("tests", cases.Count.ToString());
-            xml.WriteAttributeString("failures", cases.Count(c => !c.pass).ToString());
-            foreach (var c in cases)
-            {
-                xml.WriteStartElement("testcase");
-                xml.WriteAttributeString("name", c.name);
-                if (!c.pass) xml.WriteElementString("failure", c.name);
-                xml.WriteEndElement();
-            }
-            xml.WriteEndElement();
-        }
-
-        if (cases.Any(c => !c.pass))
-        {
-            throw new InvalidOperationException(string.Join("\n", cases.Where(c => !c.pass).Select(c => c.name)));
-        }
+        RegressionReport.Write("session-network-checks", "SessionNetworkContract", cases);
+        RegressionReport.ThrowIfFailed(cases);
         return cases.Count + " session network checks passed";
+    }
+
+    // Characterization of argument/file parsing, role precedence and endpoint splitting.
+    static void ConfigParsingCases(Action<string, bool> check, string tempDir)
+    {
+        SessionRuntimeConfig Load(params string[] args) => SessionConfig.LoadFromArguments(args, null, false, false, true);
+        bool Fails(params string[] args) => !string.IsNullOrEmpty(Load(args).ConfigError);
+
+        check("-port rejects zero and non-numeric values", Fails("-port", "0") && Fails("-port", "abc") && Load("-port", "6001").Port == 6001);
+        check("-maxPlayers enforces 1..MaxPlayers", Fails("-maxPlayers", "0") && Fails("-maxPlayers", "31") && Load("-maxPlayers", "7").MaxPlayers == 7);
+        check("-timeout enforces 1..60 seconds", Fails("-timeout", "0.5") && Fails("-timeout", "61") && Math.Abs(Load("-timeout", "7").TimeoutSeconds - 7f) < 0.001f);
+        check("-allowInternet accepts bare flag, true/1 and false/0 and rejects other values",
+            Load("-allowInternet").AccessMode == SessionAccessMode.PrivateInternet &&
+            Load("-allowInternet", "1").AccessMode == SessionAccessMode.PrivateInternet &&
+            Load("-allowInternet", "false").AccessMode == SessionAccessMode.Loopback &&
+            Load("-allowInternet", "0").AccessMode == SessionAccessMode.Loopback &&
+            Fails("-allowInternet", "maybe"));
+
+        var tokenCfg = Load("-token", "abc");
+        check("-token needs a value and forces PrivateInternet on 0.0.0.0",
+            Fails("-token") && tokenCfg.TokenConfigured && tokenCfg.AccessMode == SessionAccessMode.PrivateInternet && tokenCfg.BindAddress == "0.0.0.0" &&
+            tokenCfg.RequiredTokenHash == SessionToken.Hash("abc") && tokenCfg.ClientTokenProof == tokenCfg.RequiredTokenHash);
+
+        var remote = Load("-connect", "203.0.113.5:6000");
+        var remoteWithPort = Load("-connect", "203.0.113.5:6000", "-port", "7000");
+        var loopbackConnect = Load("-connect", "127.0.0.1");
+        check("-connect splits host and port, honours -port and keeps loopback targets in Loopback",
+            remote.Role == SessionBootRole.Client && remote.RemoteAddress == "203.0.113.5" && remote.Port == 6000 && remote.AccessMode == SessionAccessMode.PrivateInternet &&
+            remoteWithPort.Port == 7000 && loopbackConnect.AccessMode == SessionAccessMode.Loopback && Fails("-connect") && Fails("-config"));
+
+        check("role precedence: server build/-server beats -host beats -connect; GUI is menu; editor/batch is auto",
+            SessionConfig.LoadFromArguments(new[] { "-host", "-server" }, null, false, false, true).Role == SessionBootRole.DedicatedServer &&
+            SessionConfig.LoadFromArguments(Array.Empty<string>(), null, true, false, false).Role == SessionBootRole.DedicatedServer &&
+            SessionConfig.LoadFromArguments(new[] { "-host", "-connect", "10.0.0.2" }, null, false, false, true).Role == SessionBootRole.Host &&
+            SessionConfig.LoadFromArguments(Array.Empty<string>(), null, false, false, false).Role == SessionBootRole.InteractiveMenu &&
+            SessionConfig.LoadFromArguments(Array.Empty<string>(), null, false, true, false).Role == SessionBootRole.Auto);
+
+        string FileCfg(string name, string json, params string[] extra)
+        {
+            string path = Path.Combine(tempDir, name);
+            File.WriteAllText(path, json);
+            return SessionConfig.LoadFromArguments(new[] { "-config", path }.Concat(extra).ToArray(), null, false, false, true).ConfigError;
+        }
+        string upperHash = SessionToken.Hash("zeta").ToUpperInvariant();
+        var upperCfg = SessionConfig.LoadFromArguments(new[] { "-config", WriteTemp(tempDir, "upper.json", "{ \"tokenSha256\": \"" + upperHash + "\" }") }, null, false, false, true);
+        check("config file rejects unknown mode and out-of-range port; tokenSha256 is normalised to lowercase",
+            !string.IsNullOrEmpty(FileCfg("mode.json", "{ \"mode\": \"Wan\" }")) &&
+            !string.IsNullOrEmpty(FileCfg("port.json", "{ \"port\": 70000 }")) &&
+            string.IsNullOrEmpty(upperCfg.ConfigError) && upperCfg.RequiredTokenHash == upperHash.ToLowerInvariant());
+
+        string host, error;
+        ushort port;
+        bool plain = SessionEndpoint.TrySplit("lab.example:5001", 5000, out host, out port, out error) && host == "lab.example" && port == 5001;
+        bool bare = SessionEndpoint.TrySplit("lab.example", 5000, out host, out port, out error) && host == "lab.example" && port == 5000;
+        bool v6 = SessionEndpoint.TrySplit("[::1]:5002", 5000, out host, out port, out error) && host == "::1" && port == 5002;
+        bool bad1 = !SessionEndpoint.TrySplit("[::1", 5000, out host, out port, out error);
+        bool bad2 = !SessionEndpoint.TrySplit("lab.example:0", 5000, out host, out port, out error);
+        bool bad3 = !SessionEndpoint.TrySplit(":5000", 5000, out host, out port, out error);
+        check("host:port splitting handles names, IPv6 brackets and malformed input", plain && bare && v6 && bad1 && bad2 && bad3);
+        check("fixed-time compare treats two empty values as equal", SessionToken.FixedTimeEquals(string.Empty, string.Empty));
+
+        ushort parsedPort;
+        int parsedMax;
+        string formError;
+        check("form port accepts 1..65535 with surrounding spaces and rejects zero, text and overflow",
+            SessionFormParser.TryParsePort(" 5001 ", out parsedPort, out formError) && parsedPort == 5001 &&
+            !SessionFormParser.TryParsePort("0", out parsedPort, out formError) && !string.IsNullOrEmpty(formError) &&
+            !SessionFormParser.TryParsePort("abc", out parsedPort, out formError) &&
+            !SessionFormParser.TryParsePort("70000", out parsedPort, out formError) &&
+            !SessionFormParser.TryParsePort(null, out parsedPort, out formError));
+        check("form max players accepts 1..MaxPlayers and rejects 0, MaxPlayers+1 and text",
+            SessionFormParser.TryParseMaxPlayers("1", out parsedMax, out formError) && parsedMax == 1 &&
+            SessionFormParser.TryParseMaxPlayers(ControllerContract.MaxPlayers.ToString(), out parsedMax, out formError) &&
+            !SessionFormParser.TryParseMaxPlayers("0", out parsedMax, out formError) &&
+            !SessionFormParser.TryParseMaxPlayers((ControllerContract.MaxPlayers + 1).ToString(), out parsedMax, out formError) &&
+            !SessionFormParser.TryParseMaxPlayers("x", out parsedMax, out formError));
+        bool everyFailureHasText = true;
+        foreach (CombatFailure failure in Enum.GetValues(typeof(CombatFailure)))
+        {
+            everyFailureHasText &= !string.IsNullOrWhiteSpace(CombatFailureText.Describe(failure));
+        }
+        check("every combat failure has a player-facing explanation", everyFailureHasText);
+        check("denial messages never expose the token and name the cause",
+            SessionMessages.DescribeDenial(LabDenial.InvalidToken, PurrNet.Authentication.DenialKind.AuthenticatorRejected).Contains("Token") &&
+            SessionMessages.DescribeDenial(LabDenial.ServerFull, PurrNet.Authentication.DenialKind.AuthenticatorRejected).Contains("lotada"));
+    }
+
+    static string WriteTemp(string dir, string name, string content)
+    {
+        string path = Path.Combine(dir, name);
+        File.WriteAllText(path, content);
+        return path;
     }
 }

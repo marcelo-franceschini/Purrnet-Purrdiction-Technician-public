@@ -70,13 +70,8 @@ public static class ShieldChecks
             Check("catalogue contains only six active attacks",CombatContract.Defaults().Length==6&&!CombatContract.Known(AbilityId.Shield));
         }
         catch(Exception e){cases.Add(("setup/runtime "+e,false));}
-        File.WriteAllLines("TestResults/shield-checks.txt",cases.Select(c=>(c.pass?"PASS ":"FAIL ")+c.name));
-        using(var xml=XmlWriter.Create("TestResults/shield-checks.xml",new XmlWriterSettings{Indent=true}))
-        {
-            xml.WriteStartElement("testsuite");xml.WriteAttributeString("name","PassiveShieldRegression");xml.WriteAttributeString("tests",cases.Count.ToString());xml.WriteAttributeString("failures",cases.Count(c=>!c.pass).ToString());
-            foreach(var c in cases){xml.WriteStartElement("testcase");xml.WriteAttributeString("name",c.name);if(!c.pass)xml.WriteElementString("failure",c.name);xml.WriteEndElement();}xml.WriteEndElement();
-        }
-        if(cases.Any(c=>!c.pass))throw new InvalidOperationException(string.Join("\n",cases.Where(c=>!c.pass).Select(c=>c.name)));
+        RegressionReport.Write("shield-checks","PassiveShieldRegression",cases);
+        RegressionReport.ThrowIfFailed(cases);
         return cases.Count+" passive shield checks passed";
     }
 }

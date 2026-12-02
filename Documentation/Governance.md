@@ -19,15 +19,13 @@ Este documento define as regras declarativas de proteção da branch `main`, flu
 Execute em uma máquina com sessão `gh` autenticada e permissão administrativa no repositório:
 
 ```bash
-chmod +x .github/governance/apply-branch-protection.sh
-./.github/governance/apply-branch-protection.sh marcelo-franceschini/Purrnet-Purrdiction-Technician-public main
+python3 -B Scripts/capsule.py protect-branch marcelo-franceschini/Purrnet-Purrdiction-Technician-public --branch main
 ```
 
 Após confirmar os checks obrigatórios verdes em um PR:
 
 ```bash
-REQUIRED_CHECKS="PR Title (Conventional Commits),Format and Lint,Static Analysis and Verifier Tests" \
-  ./.github/governance/apply-branch-protection.sh marcelo-franceschini/Purrnet-Purrdiction-Technician-public main
+python3 -B Scripts/capsule.py protect-branch --required-checks "PR Title (Conventional Commits),Format and Lint,Static Analysis and Verifier Tests" marcelo-franceschini/Purrnet-Purrdiction-Technician-public --branch main
 ```
 
 > [!NOTE]

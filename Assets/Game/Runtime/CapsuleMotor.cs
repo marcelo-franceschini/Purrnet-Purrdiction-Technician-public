@@ -77,7 +77,7 @@ namespace CapsuleGame
         protected override void Simulate(MoveInput input, ref MoveState state, float dt)
         {
             ulong tick=predictionManager.localTickInContext;
-            bool Edge(uint value,uint consumed){uint n=unchecked(value-consumed);return input.hasSample&&n>0&&n<=ControllerContract.MaxActionAdvance;}
+            bool Edge(uint value,uint consumed)=>input.hasSample&&CapsuleSimulation.IsFreshAction(value,consumed);
             AbilitySimulation.Begin(ref state.combat,input.combat,input.hasSample,tick,transform.position,
                 Edge(input.jumpSequence,state.jumpConsumed),Edge(input.dashSequence,state.dashConsumed),state.dashLeft>0,lagCompensationTick,_actor?_actor.ObjectId:0);
             if(AbilitySimulation.Respawn(ref state.combat,tick))

@@ -368,6 +368,17 @@ public static class ControllerBuild
         InputTimingChecks.Run();
         InputClockSdkChecks.Run();
         SessionNetworkChecks.Run();
+        GoldenMasterChecks.Run();
+    }
+
+    /// <summary>Only the golden master: the fast loop while refactoring (capsule.py golden).</summary>
+    public static void RunGoldenBatch()
+    {
+        if (!Application.isBatchMode)
+            throw new InvalidOperationException("Use a separate batch workspace.");
+        NormalizeBuildSettings();
+        EditorSceneManager.OpenScene(ControllerSceneBuilder.ScenePath);
+        GoldenMasterChecks.Run();
     }
 
     static void EnsureBatchScene()

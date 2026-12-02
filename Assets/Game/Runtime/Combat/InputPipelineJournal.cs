@@ -57,7 +57,7 @@ namespace CapsuleGame.Combat
             _saved = false;
             _role = role;
             _directory = directory;
-            if (SessionConfig.TryGetArgValue(Environment.GetCommandLineArgs(), "-capsuleInputTrace") != "1")
+            if (CommandLineArguments.TryGetValue(Environment.GetCommandLineArgs(), "-capsuleInputTrace") != "1")
                 return;
             if (string.IsNullOrEmpty(directory))
                 return;
@@ -71,8 +71,8 @@ namespace CapsuleGame.Combat
 
         public static void BeginFromArgsIfEnabled(bool isServer)
         {
-            string dir = SessionConfig.TryGetArgValue(Environment.GetCommandLineArgs(), "-capsuleReports");
-            string role = SessionConfig.TryGetArgValue(Environment.GetCommandLineArgs(), "-capsuleSmoke")
+            string dir = CommandLineArguments.TryGetValue(Environment.GetCommandLineArgs(), "-capsuleReports");
+            string role = CommandLineArguments.TryGetValue(Environment.GetCommandLineArgs(), "-capsuleSmoke")
                 ?? (isServer ? "server" : "client");
             Begin(role, dir);
         }

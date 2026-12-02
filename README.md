@@ -10,7 +10,7 @@ A Unity multiplayer controller and combat laboratory using server authority, cli
   - **Linux Build Support (Mono)** + **Linux Dedicated Server Build Support** (for Linux builds).
   All builds use **Mono**.
 - Git on PATH. Git LFS retrieves optional historical evidence archives.
-- **PowerShell Core (`pwsh` 7+)** on Linux and Windows (Windows PowerShell 5.1+ also remains supported for Windows verification scripts), plus `bash` and `python3` (`-B`) wrappers on Linux.
+- **Python 3.10+** (`python3` on Linux, `python` on Windows) for the single tooling entry point `Scripts/capsule.py`. It uses only the standard library.
 
 PurrNet is pinned to a full Git revision. PurrDiction 1.4.1 is embedded with a reviewed local clock patch; its complete source is included. Unity downloads the remaining dependencies using the committed manifest and lockfile.
 
@@ -23,20 +23,20 @@ PurrNet is pinned to a full Git revision. PurrDiction 1.4.1 is embedded with a r
 
 For a normal checkout, check the environment and run the maintained verification workflow from the repository root:
 
-**Linux (`pwsh` / `bash`):**
+**Linux:**
 ```bash
-bash ./Scripts/Tools/test-repository.sh
-pwsh -NoProfile -File ./Scripts/Tools/Test-Environment.ps1 -Target Linux
-pwsh -NoProfile -File ./Scripts/CI/Invoke-ControllerVerification.ps1 -Target Linux
+python3 -B Scripts/capsule.py check
+python3 -B Scripts/capsule.py environment --target Linux
+python3 -B Scripts/capsule.py verify --target Linux
 ```
 
-**Windows (`pwsh` or PowerShell 5.1+):**
-```powershell
-pwsh -NoProfile -File .\Scripts\Tools\Test-Environment.ps1 -Target Windows
-pwsh -NoProfile -File .\Scripts\CI\Invoke-ControllerVerification.ps1 -Target Windows
+**Windows:**
+```bat
+python Scripts\capsule.py environment --target Windows
+python Scripts\capsule.py verify --target Windows
 ```
 
-The Unity CLI is optional for these scripts. A nonstandard Editor installation can be selected with `-EditorPath '<path to Unity or Unity.exe>'`. Run verification with this checkout closed in Unity.
+Run `python3 -B Scripts/capsule.py --help` (Windows: `python Scripts\capsule.py --help`) to list every command. The Unity CLI is optional for these commands. A nonstandard Editor installation can be selected with `--editor-path '<path to Unity or Unity.exe>'`. Run verification with this checkout closed in Unity.
 
 ## Repository layout
 
@@ -46,9 +46,10 @@ The Unity CLI is optional for these scripts. A nonstandard Editor installation c
 | `Assets/ParrelSync`, `Assets/Plugins`, `Assets/Settings` | Preserved development dependency and project assets/settings |
 | `Packages` | Dependency manifests and the patched embedded PurrDiction package |
 | `ProjectSettings` | Shared Unity configuration and required Editor version |
-| `Scripts/CI`, `Scripts/Tools`, `Scripts/Tests`, `Scripts/Linux` | Cross-platform verification, packaging, process runners and environment/repository checks |
+| `Scripts/capsule.py`, `Scripts/capsule/` | Single Python entry point (`python3 -B Scripts/capsule.py <command>`) and command modules for checks, verification, smokes, load runs, packaging and governance; standard library only |
+| `Scripts/CI`, `Scripts/Linux`, `Scripts/tests` | Formatting and workflow checkers, the qualification profile, the AppImage icon and the offline unit tests of the tooling |
 | `Documentation` | Current guidance, decisions, governance, release process and historical evidence |
-| `.github` | GitHub Actions CI/release workflows and declarative branch-protection scripts |
+| `.github` | GitHub Actions CI/release workflows; branch protection is applied with `python3 -B Scripts/capsule.py protect-branch` |
 
 Generated caches, builds, logs, `__pycache__`, local Editor settings and ParrelSync clones are excluded. The former `Game/GameFolder` workspace, if present locally, is an ignored migration reference and is not required by this repository.
 

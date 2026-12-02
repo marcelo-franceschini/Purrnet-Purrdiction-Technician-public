@@ -43,7 +43,7 @@ namespace CapsuleGame
         }
 
         public static bool Permits(IPAddress address)
-            => SessionConfig.IsLoopbackAddress(address);
+            => SessionEndpoint.IsLoopbackAddress(address);
 
         public static LabDenial EvaluateAdmission(
             in LabAdmission payload,
@@ -60,7 +60,7 @@ namespace CapsuleGame
             if (accessMode == SessionAccessMode.Loopback && !Permits(peerAddress)) return LabDenial.LocalOnly;
 
             if (!string.IsNullOrEmpty(requiredTokenHash) &&
-                !SessionConfig.FixedTimeEquals(requiredTokenHash, payload.tokenProof ?? string.Empty))
+                !SessionToken.FixedTimeEquals(requiredTokenHash, payload.tokenProof ?? string.Empty))
             {
                 return LabDenial.InvalidToken;
             }

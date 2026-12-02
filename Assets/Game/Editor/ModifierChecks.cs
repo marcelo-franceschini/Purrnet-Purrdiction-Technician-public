@@ -183,11 +183,8 @@ public static class ModifierChecks
             }
         }
         catch(Exception error){cases.Add(("setup/runtime "+error,false));}
-        File.WriteAllLines("TestResults/modifier-checks.txt",cases.Select(c=>(c.pass?"PASS ":"FAIL ")+c.name));
-        using(var xml=XmlWriter.Create("TestResults/modifier-checks.xml",new XmlWriterSettings{Indent=true})){
-            xml.WriteStartElement("testsuite");xml.WriteAttributeString("name","ModifierRegression");xml.WriteAttributeString("tests",cases.Count.ToString());xml.WriteAttributeString("failures",cases.Count(c=>!c.pass).ToString());
-            foreach(var c in cases){xml.WriteStartElement("testcase");xml.WriteAttributeString("name",c.name);if(!c.pass)xml.WriteElementString("failure",c.name);xml.WriteEndElement();}xml.WriteEndElement();}
-        if(cases.Any(c=>!c.pass))throw new InvalidOperationException(string.Join("\n",cases.Where(c=>!c.pass).Select(c=>c.name)));
+        RegressionReport.Write("modifier-checks","ModifierRegression",cases);
+        RegressionReport.ThrowIfFailed(cases);
         return cases.Count+" modifier/combinations/replay checks passed";
     }
 }

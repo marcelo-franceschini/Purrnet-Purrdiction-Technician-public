@@ -212,15 +212,14 @@ namespace CapsuleGame
         void OnStartHostClicked()
         {
             if (!_bootstrap) return;
-            if (!TryParsePort(_hostPortField != null ? _hostPortField.value : "5000", out ushort port, out string portErr))
+            if (!SessionFormParser.TryParsePort(_hostPortField != null ? _hostPortField.value : "5000", out ushort port, out string portErr))
             {
                 ShowSessionError(portErr);
                 return;
             }
-            if (!int.TryParse(_hostMaxPlayersField != null ? _hostMaxPlayersField.value : "30", NumberStyles.Integer, CultureInfo.InvariantCulture, out int maxPlayers) ||
-                maxPlayers < 1 || maxPlayers > ControllerContract.MaxPlayers)
+            if (!SessionFormParser.TryParseMaxPlayers(_hostMaxPlayersField != null ? _hostMaxPlayersField.value : "30", out int maxPlayers, out string maxPlayersError))
             {
-                ShowSessionError($"Limite de jogadores invalido. Informe entre 1 e {ControllerContract.MaxPlayers}.");
+                ShowSessionError(maxPlayersError);
                 return;
             }
 
@@ -255,14 +254,14 @@ namespace CapsuleGame
         void OnStartJoinClicked()
         {
             if (!_bootstrap) return;
-            if (!TryParsePort(_joinPortField != null ? _joinPortField.value : "5000", out ushort port, out string portErr))
+            if (!SessionFormParser.TryParsePort(_joinPortField != null ? _joinPortField.value : "5000", out ushort port, out string portErr))
             {
                 ShowSessionError(portErr);
                 return;
             }
             string address = _joinAddressField != null ? _joinAddressField.value : "";
             string token = _joinTokenField != null ? _joinTokenField.value : "";
-            float timeout = _bootstrap.RuntimeConfig != null ? _bootstrap.RuntimeConfig.TimeoutSeconds : SessionConfig.DefaultTimeoutSeconds;
+            float timeout = _bootstrap.RuntimeConfig != null ? _bootstrap.RuntimeConfig.TimeoutSeconds : SessionDefaults.TimeoutSeconds;
             _autoCloseOnConnectPending = true;
             if (!_bootstrap.StartClientSession(address, port, token, timeout, out string error))
             {
@@ -295,17 +294,6 @@ namespace CapsuleGame
             _bootstrap.DisconnectSession(true);
             ShowSessionError("");
             _refresh = 0;
-        }
-
-        static bool TryParsePort(string text, out ushort port, out string error)
-        {
-            if (!ushort.TryParse(text != null ? text.Trim() : "", NumberStyles.Integer, CultureInfo.InvariantCulture, out port) || port == 0)
-            {
-                error = "Porta UDP invalida. Informe um numero de 1 a 65535 (padrao: 5000).";
-                return false;
-            }
-            error = "";
-            return true;
         }
 
         void ShowSessionError(string message)
@@ -440,10 +428,10 @@ namespace CapsuleGame
                 _lastErrorShown = "";
             }
 
-            string connectionSummary = BuildConnectionSummary(bootstrapError);
+            string connectionSummary = SessionStatusText.ConnectionSummary(network, _bootstrap, _auth, bootstrapError);
             Text(_connection, connectionSummary);
-            if (_sessionStatus != null) Text(_sessionStatus, BuildDetailedSessionStatus());
-            ShowSessionError(!string.IsNullOrEmpty(bootstrapError) ? bootstrapError : (_auth && _auth.LastDenialKind.HasValue ? LabSessionBootstrap.FormatDenialMessage(_auth.LastDenial, _auth.LastDenialKind.Value) : ""));
+            if (_sessionStatus != null) Text(_sessionStatus, SessionStatusText.Detailed(network, _bootstrap));
+            ShowSessionError(!string.IsNullOrEmpty(bootstrapError) ? bootstrapError : (_auth && _auth.LastDenialKind.HasValue ? SessionMessages.DescribeDenial(_auth.LastDenial, _auth.LastDenialKind.Value) : ""));
             if (_reconnectButton != null) _reconnectButton.SetEnabled(_bootstrap && _bootstrap.CanReconnect);
             if (_disconnectButton != null) _disconnectButton.SetEnabled(network && (network.isServer || network.isClient || network.clientState == ConnectionState.Connecting));
             if (_sessionButton != null) _sessionButton.text = connected ? "Sessão · Online" : "Sessão";
@@ -486,7 +474,7 @@ namespace CapsuleGame
             Bar(_shield, s.shield);
             for (int i = 0; i < _modifierButtons.Length; i++) _modifierButtons[i].EnableInClassList("selected-modifier", (int)s.selectedModifier == i);
             if (_life != s.life) { _life = s.life; _rejections = s.rejections; _feedbackUntil = 0; }
-            if (s.rejections > _rejections) { _notice = Failure(s.lastFailure); _feedbackUntil = Time.unscaledTime + 1.5f; }
+            if (s.rejections > _rejections) { _notice = CombatFailureText.Describe(s.lastFailure); _feedbackUntil = Time.unscaledTime + 1.5f; }
             _rejections = s.rejections;
             Text(_feedback, !s.Alive ? "Defeated | respawning..." : Time.unscaledTime < _feedbackUntil ? _notice : s.phase != CastPhase.Ready ? $"{Name(s.ability)} | {s.phase}" : "Click a slot | 1–6 | wheel over world");
             RefreshTarget();
@@ -527,71 +515,6 @@ namespace CapsuleGame
 #else
             Text(_collisionDetail, "Collision capture is unavailable in this session.");
 #endif
-        }
-
-        string BuildConnectionSummary(string bootstrapError)
-        {
-            if (!network) return "Disconnected";
-            if (_auth && _auth.LastDenialKind.HasValue)
-            {
-                return "Connection denied | " + (_auth.LastDenial?.ToString() ?? _auth.LastDenialKind.ToString());
-            }
-            if (!string.IsNullOrEmpty(bootstrapError))
-            {
-                return _bootstrap != null ? _bootstrap.LastConnectionSummary : "Connection error";
-            }
-
-            var cfg = _bootstrap ? _bootstrap.RuntimeConfig : null;
-            if (network.isServer)
-            {
-                int players = network.players != null ? network.players.Count : 0;
-                int cap = cfg != null ? cfg.MaxPlayers : ControllerContract.MaxPlayers;
-                ushort port = cfg != null ? cfg.Port : SessionConfig.DefaultPort;
-                return cfg != null && cfg.AccessMode == SessionAccessMode.PrivateInternet
-                    ? $"Host Online (PrivateInternet) | UDP {port} | {players}/{cap} jogadores"
-                    : $"Host (Lab Local) | 127.0.0.1:{port} | {players}/{cap}";
-            }
-            if (network.isClient)
-            {
-                string addr = cfg != null ? cfg.RemoteAddress : "127.0.0.1";
-                ushort port = cfg != null ? cfg.Port : SessionConfig.DefaultPort;
-                return $"Client | Conectado ({addr}:{port})";
-            }
-            if (network.clientState == ConnectionState.Connecting)
-            {
-                string addr = cfg != null ? cfg.RemoteAddress : "127.0.0.1";
-                ushort port = cfg != null ? cfg.Port : SessionConfig.DefaultPort;
-                return $"Conectando em {addr}:{port}...";
-            }
-            return "Desconectado — clique em Sessão";
-        }
-
-        string BuildDetailedSessionStatus()
-        {
-            if (!network) return "Sem NetworkManager na cena.";
-            var cfg = _bootstrap ? _bootstrap.RuntimeConfig : null;
-            if (network.isServer)
-            {
-                int players = network.players != null ? network.players.Count : 0;
-                int cap = cfg != null ? cfg.MaxPlayers : ControllerContract.MaxPlayers;
-                string mode = cfg != null ? cfg.AccessMode.ToString() : "Loopback";
-                ushort port = cfg != null ? cfg.Port : SessionConfig.DefaultPort;
-                string tokenLabel = cfg != null && cfg.TokenConfigured ? "com token ativo" : "sem token";
-                return $"Hospedando ({mode}) na porta UDP {port} | {players}/{cap} jogador(es) | {tokenLabel}.";
-            }
-            if (network.isClient)
-            {
-                string addr = cfg != null ? cfg.RemoteAddress : "127.0.0.1";
-                ushort port = cfg != null ? cfg.Port : SessionConfig.DefaultPort;
-                return $"Conectado a {addr}:{port} (protocolo {ControllerContract.Protocol}).";
-            }
-            if (network.clientState == ConnectionState.Connecting)
-            {
-                string addr = cfg != null ? cfg.RemoteAddress : "127.0.0.1";
-                ushort port = cfg != null ? cfg.Port : SessionConfig.DefaultPort;
-                return $"Tentando handshake UDP com {addr}:{port}...";
-            }
-            return "Desconectado — escolha Hospedar, Entrar ou Lab Local.";
         }
 
         void UpdateActionLatencySample(in CapsuleMotor.MoveState motion, in CombatState s)
@@ -680,23 +603,6 @@ namespace CapsuleGame
             }
             return closest ? closest.Actor : null;
         }
-
-        static string Failure(CombatFailure value) => value switch
-        {
-            CombatFailure.Cooldown => "That ability is cooling down.",
-            CombatFailure.Resource => "Not enough mana.",
-            CombatFailure.Placement => "Choose a clear surface within range.",
-            CombatFailure.Aim => "Aim at the training floor or a surface.",
-            CombatFailure.Busy => "Finish the current action or recovery.",
-            CombatFailure.Stunned => "Actions unavailable while stunned.",
-            CombatFailure.NotEquipped => "Select that weapon first.",
-            CombatFailure.Expired => "That input expired; press again.",
-            CombatFailure.Silenced => "Silenced: spells are unavailable.",
-            CombatFailure.HistoryUnavailable => "Hit history unavailable for that shot.",
-            CombatFailure.Capacity => "Too many active attacks; try again shortly.",
-            CombatFailure.Cancelled => "Action cancelled.",
-            _ => "Action unavailable; press again."
-        };
 
         void ToggleVolumes()
         {

@@ -1,44 +1,39 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Net;
-using System.Net.Sockets;
 using CapsuleGame.Combat;
 using PurrNet;
-using PurrNet.Authentication;
 using PurrNet.Transports;
 using UnityEngine;
 
 namespace CapsuleGame
 {
+    /// <summary>
+    /// Applies the session settings at runtime (the scene's serialized transport values stay untouched), starts the
+    /// network as server, host or client, and keeps the player-facing connection status.
+    /// </summary>
     [DefaultExecutionOrder(-1100)]
     public sealed class LabSessionBootstrap : MonoBehaviour
     {
-        enum PendingStartKind : byte { None, Host, Client, Server }
+        const int MaxRememberedTransportErrors = 8;
+        const float MinTimeoutSeconds = 3f;
+        const float MaxTimeoutSeconds = 60f;
+        const float ConnectTimeoutGraceSeconds = 1.5f;
 
 #if !UNITY_SERVER
         [SerializeField] int clientFrameRate = 120;
 #endif
 
-        readonly List<string> _recentTransportErrors = new List<string>(8);
+        readonly List<string> _recentTransportErrors = new List<string>(MaxRememberedTransportErrors);
         NetworkManager _network;
         UDPTransport _transport;
         LocalLabAuthenticator _auth;
         SessionRuntimeConfig _config;
-        PendingStartKind _pendingStart;
+        RememberedSession _remembered;
+        SessionStartKind _pendingStart;
         bool _sawConnecting;
         bool _wasConnected;
         bool _userInitiatedDisconnect;
         bool _shutdownLogged;
-        bool _hasLastSession;
-        PendingStartKind _lastStartKind;
-        string _lastHostInput = "127.0.0.1";
-        ushort _lastPort = SessionConfig.DefaultPort;
-        int _lastMaxPlayers = ControllerContract.MaxPlayers;
-        string _lastSessionName = "CapsuleLab";
-        string _lastRawToken = string.Empty;
-        bool _lastAllowInternet;
-        float _lastTimeout = SessionConfig.DefaultTimeoutSeconds;
         double _connectStartedAt;
         ConnectionState _lastObservedClientState = ConnectionState.Disconnected;
 
@@ -48,63 +43,29 @@ namespace CapsuleGame
         public bool InteractiveMenuRequested { get; private set; }
         public string LastStatusError { get; private set; } = string.Empty;
         public string LastConnectionSummary { get; private set; } = "Desconectado";
-        public bool CanReconnect => _hasLastSession && _lastStartKind != PendingStartKind.None;
+        public bool CanReconnect => _remembered != null && _remembered.Kind != SessionStartKind.None;
+
+        // ---- Unity lifecycle ----------------------------------------------------------------------------------
 
         void Awake()
         {
             Instance = this;
             Application.runInBackground = true;
-#if UNITY_SERVER
-            Application.targetFrameRate = ControllerContract.TickRate;
-            foreach (var cam in FindObjectsByType<Camera>()) cam.gameObject.SetActive(false);
-            var overlay = GetComponent<SessionOverlay>();
-            if (overlay) overlay.enabled = false;
-#else
-            Application.targetFrameRate = clientFrameRate;
-#endif
+            ConfigureFrameRate();
             ConfigurePhysicsLayers();
-
-            _network = GetComponent<NetworkManager>();
-            _transport = GetComponent<UDPTransport>();
-            _auth = GetComponent<LocalLabAuthenticator>();
+            ResolveNetworkComponents();
 
             _config = SessionConfig.LoadFromEnvironment();
             if (_config.DeferToSmokeHarness || !_network || !_transport) return;
 
-#if !CAPSULE_SMOKE_TESTS && CAPSULE_COMBAT_DIAGNOSTICS
-            InputPipelineJournal.BeginFromArgsIfEnabled(_config.Role == SessionBootRole.DedicatedServer);
-#endif
-
+            BeginInputDiagnostics();
             ApplyPolicyAndTransport(_config);
-
-            if (!string.IsNullOrEmpty(_config.ConfigError))
+            if (_config.HasError)
             {
-                _network.startServerFlags = StartFlags.None;
-                _network.startClientFlags = StartFlags.None;
-                LastStatusError = _config.ConfigError;
-                LastConnectionSummary = "Erro de configuracao";
-                Debug.LogError("[CapsuleSession] " + _config.ConfigError, this);
-#if UNITY_SERVER
-                Application.Quit(1);
-#else
-                InteractiveMenuRequested = !Application.isEditor;
-#endif
+                RejectInvalidConfiguration();
                 return;
             }
-
-            if (_config.Role == SessionBootRole.DedicatedServer ||
-                _config.Role == SessionBootRole.Host ||
-                _config.Role == SessionBootRole.Client ||
-                _config.Role == SessionBootRole.InteractiveMenu)
-            {
-                _network.startServerFlags = StartFlags.None;
-                _network.startClientFlags = StartFlags.None;
-                InteractiveMenuRequested = _config.Role == SessionBootRole.InteractiveMenu;
-                if (InteractiveMenuRequested)
-                {
-                    LastConnectionSummary = "Desconectado — escolha Hospedar, Entrar ou Lab Local";
-                }
-            }
+            ApplyBootRole();
         }
 
         void OnEnable()
@@ -123,75 +84,30 @@ namespace CapsuleGame
 
         void Start()
         {
-            if (_config == null || _config.DeferToSmokeHarness || !string.IsNullOrEmpty(_config.ConfigError)) return;
-
-            string error;
-            switch (_config.Role)
-            {
-                case SessionBootRole.DedicatedServer:
-                    if (!StartDedicatedServerSession(_config, out error))
-                    {
-                        Debug.LogError("[CapsuleServer] Falha ao iniciar servidor dedicado: " + error, this);
-                        if (Application.isBatchMode) Application.Quit(2);
-                    }
-                    break;
-                case SessionBootRole.Host:
-                    StartHostSession(
-                        _config.Port,
-                        _config.MaxPlayers,
-                        _config.SessionName,
-                        string.Empty,
-                        _config.AccessMode == SessionAccessMode.PrivateInternet,
-                        out error,
-                        _config.RequiredTokenHash,
-                        _config.TimeoutSeconds);
-                    break;
-                case SessionBootRole.Client:
-                    StartClientSession(
-                        _config.RemoteAddress,
-                        _config.Port,
-                        string.Empty,
-                        _config.TimeoutSeconds,
-                        out error,
-                        _config.ClientTokenProof);
-                    break;
-            }
+            if (_config == null || _config.DeferToSmokeHarness || _config.HasError) return;
+            StartConfiguredRole();
         }
 
         void Update()
         {
             if (_network == null || _config == null || _config.DeferToSmokeHarness) return;
+            RunPendingStartWhenTransportIsIdle();
+            ObserveClientState();
+            EnforceConnectTimeout();
+        }
 
-            if (_pendingStart != PendingStartKind.None &&
-                !_network.isServer &&
-                !_network.isClient &&
-                _network.clientState == ConnectionState.Disconnected)
-            {
-                var next = _pendingStart;
-                _pendingStart = PendingStartKind.None;
-                ExecutePendingStart(next);
-            }
+        // ---- boot ---------------------------------------------------------------------------------------------
 
-            ConnectionState state = _network.clientState;
-            if (state != _lastObservedClientState)
-            {
-                HandleClientStateTransition(_lastObservedClientState, state);
-                _lastObservedClientState = state;
-            }
-
-            if (state == ConnectionState.Connecting && !_network.isServer && _connectStartedAt > 0)
-            {
-                double elapsed = Time.realtimeSinceStartupAsDouble - _connectStartedAt;
-                float limit = Mathf.Max(3f, _config.TimeoutSeconds) + 1.5f;
-                if (elapsed > limit)
-                {
-                    LastStatusError = $"Tempo esgotado tentando conectar em {_config.RemoteAddress}:{_config.Port} via UDP. Confira IP/DNS/VPN, firewall (UDP {_config.Port}), port forwarding ou CGNAT.";
-                    LastConnectionSummary = "Timeout UDP";
-                    _sawConnecting = false;
-                    _connectStartedAt = 0;
-                    _network.StopClient();
-                }
-            }
+        void ConfigureFrameRate()
+        {
+#if UNITY_SERVER
+            Application.targetFrameRate = ControllerContract.TickRate;
+            foreach (var cam in FindObjectsByType<Camera>()) cam.gameObject.SetActive(false);
+            var overlay = GetComponent<SessionOverlay>();
+            if (overlay) overlay.enabled = false;
+#else
+            Application.targetFrameRate = clientFrameRate;
+#endif
         }
 
         static void ConfigurePhysicsLayers()
@@ -205,6 +121,70 @@ namespace CapsuleGame
             Physics.IgnoreLayerCollision(hurt, hurt, true);
         }
 
+        void ResolveNetworkComponents()
+        {
+            _network = GetComponent<NetworkManager>();
+            _transport = GetComponent<UDPTransport>();
+            _auth = GetComponent<LocalLabAuthenticator>();
+        }
+
+        void BeginInputDiagnostics()
+        {
+#if !CAPSULE_SMOKE_TESTS && CAPSULE_COMBAT_DIAGNOSTICS
+            InputPipelineJournal.BeginFromArgsIfEnabled(_config.Role == SessionBootRole.DedicatedServer);
+#endif
+        }
+
+        void RejectInvalidConfiguration()
+        {
+            DisableAutoStart();
+            LastStatusError = _config.ConfigError;
+            LastConnectionSummary = "Erro de configuracao";
+            Debug.LogError("[CapsuleSession] " + _config.ConfigError, this);
+#if UNITY_SERVER
+            Application.Quit(1);
+#else
+            InteractiveMenuRequested = !Application.isEditor;
+#endif
+        }
+
+        // Any explicit role replaces the scene's auto-start flags; Auto keeps the laboratory behaviour.
+        void ApplyBootRole()
+        {
+            if (_config.Role == SessionBootRole.Auto) return;
+            DisableAutoStart();
+            InteractiveMenuRequested = _config.Role == SessionBootRole.InteractiveMenu;
+            if (InteractiveMenuRequested) LastConnectionSummary = "Desconectado — escolha Hospedar, Entrar ou Lab Local";
+        }
+
+        void DisableAutoStart()
+        {
+            _network.startServerFlags = StartFlags.None;
+            _network.startClientFlags = StartFlags.None;
+        }
+
+        void StartConfiguredRole()
+        {
+            string error;
+            switch (_config.Role)
+            {
+                case SessionBootRole.DedicatedServer:
+                    if (!StartDedicatedServerSession(_config, out error))
+                    {
+                        Debug.LogError("[CapsuleServer] Falha ao iniciar servidor dedicado: " + error, this);
+                        if (Application.isBatchMode) Application.Quit(2);
+                    }
+                    break;
+                case SessionBootRole.Host:
+                    StartHostSession(_config.Port, _config.MaxPlayers, _config.SessionName, string.Empty,
+                        _config.AccessMode == SessionAccessMode.PrivateInternet, out error, _config.RequiredTokenHash, _config.TimeoutSeconds);
+                    break;
+                case SessionBootRole.Client:
+                    StartClientSession(_config.RemoteAddress, _config.Port, string.Empty, _config.TimeoutSeconds, out error, _config.ClientTokenProof);
+                    break;
+            }
+        }
+
         void ApplyPolicyAndTransport(SessionRuntimeConfig cfg)
         {
             if (_transport)
@@ -213,13 +193,12 @@ namespace CapsuleGame
                 _transport.maxConnections = cfg.MaxPlayers;
                 // UDPTransport keeps its own no-data disconnect timeout private (default 5 s);
                 // cfg.TimeoutSeconds only bounds the connection attempt in this bootstrap and the overlay.
-                _transport.address = string.IsNullOrEmpty(cfg.RemoteAddress) ? "127.0.0.1" : cfg.RemoteAddress;
+                _transport.address = string.IsNullOrEmpty(cfg.RemoteAddress) ? SessionDefaults.LoopbackAddress : cfg.RemoteAddress;
             }
-            if (_auth)
-            {
-                _auth.ConfigurePolicy(cfg.AccessMode, cfg.MaxPlayers, cfg.RequiredTokenHash, cfg.ClientTokenProof);
-            }
+            if (_auth) _auth.ConfigurePolicy(cfg.AccessMode, cfg.MaxPlayers, cfg.RequiredTokenHash, cfg.ClientTokenProof);
         }
+
+        // ---- starting sessions (called by the UI and by the boot role) -----------------------------------------
 
         public bool StartHostSession(
             ushort port,
@@ -229,9 +208,8 @@ namespace CapsuleGame
             bool allowInternet,
             out string error,
             string precomputedTokenHash = null,
-            float timeoutSeconds = SessionConfig.DefaultTimeoutSeconds)
+            float timeoutSeconds = SessionDefaults.TimeoutSeconds)
         {
-            error = string.Empty;
             if (!ValidateNetworkReferences(out error)) return false;
             if (port == 0)
             {
@@ -241,36 +219,23 @@ namespace CapsuleGame
             }
 
             bool holdingSamePort = _network && _network.isServer && _transport && _transport.serverPort == port;
-            if (!holdingSamePort && !TryCheckUdpPortAvailable(port, out error))
+            if (!holdingSamePort && !UdpPortProbe.TryCheckAvailable(port, out error))
             {
                 LastStatusError = error;
                 LastConnectionSummary = "Porta UDP ocupada";
                 return false;
             }
 
-            string tokenHash = precomputedTokenHash ?? SessionConfig.HashToken(rawToken);
-            _config.Role = SessionBootRole.Host;
-            _config.AccessMode = allowInternet ? SessionAccessMode.PrivateInternet : SessionAccessMode.Loopback;
-            _config.BindAddress = allowInternet ? "0.0.0.0" : "127.0.0.1";
-            _config.RemoteAddress = "127.0.0.1";
-            _config.Port = port;
-            _config.MaxPlayers = Mathf.Clamp(maxPlayers <= 0 ? ControllerContract.MaxPlayers : maxPlayers, 1, ControllerContract.MaxPlayers);
-            _config.SessionName = string.IsNullOrWhiteSpace(sessionName) ? "CapsuleLab" : sessionName.Trim();
-            _config.RequiredTokenHash = tokenHash;
-            _config.ClientTokenProof = tokenHash;
-            _config.TimeoutSeconds = Mathf.Clamp(timeoutSeconds, 3f, 60f);
-
-            RememberLastSession(PendingStartKind.Host, "127.0.0.1", port, _config.MaxPlayers, _config.SessionName, rawToken ?? string.Empty, allowInternet, _config.TimeoutSeconds);
-            LastStatusError = string.Empty;
-            _recentTransportErrors.Clear();
-
-            QueueOrExecuteStart(PendingStartKind.Host);
+            string tokenHash = precomputedTokenHash ?? SessionToken.Hash(rawToken);
+            ApplyHostSettings(port, maxPlayers, sessionName, allowInternet, tokenHash, timeoutSeconds);
+            Remember(SessionStartKind.Host, SessionDefaults.LoopbackAddress, port, rawToken, allowInternet);
+            BeginStart(SessionStartKind.Host);
             return true;
         }
 
         public bool StartLocalLabSession(out string error)
         {
-            return StartHostSession(SessionConfig.DefaultPort, ControllerContract.MaxPlayers, "CapsuleLab Local", string.Empty, false, out error);
+            return StartHostSession(SessionDefaults.Port, ControllerContract.MaxPlayers, "CapsuleLab Local", string.Empty, false, out error);
         }
 
         public bool StartClientSession(
@@ -281,10 +246,9 @@ namespace CapsuleGame
             out string error,
             string precomputedTokenProof = null)
         {
-            error = string.Empty;
             if (!ValidateNetworkReferences(out error)) return false;
 
-            var resolution = SessionConfig.ResolveEndpoint(hostInput, port);
+            var resolution = SessionEndpoint.Resolve(hostInput, port);
             if (!resolution.Success)
             {
                 error = resolution.ErrorMessage;
@@ -293,30 +257,18 @@ namespace CapsuleGame
                 return false;
             }
 
-            string proof = precomputedTokenProof ?? SessionConfig.HashToken(rawToken);
-            bool loopbackTarget = SessionConfig.IsLoopbackHostString(resolution.ResolvedAddress);
-
-            _config.Role = SessionBootRole.Client;
-            _config.AccessMode = loopbackTarget ? SessionAccessMode.Loopback : SessionAccessMode.PrivateInternet;
-            _config.RemoteAddress = resolution.ResolvedAddress;
-            _config.Port = resolution.Port;
-            _config.RequiredTokenHash = string.Empty;
-            _config.ClientTokenProof = proof;
-            _config.TimeoutSeconds = Mathf.Clamp(timeoutSeconds, 3f, 60f);
-
-            RememberLastSession(PendingStartKind.Client, hostInput, resolution.Port, _config.MaxPlayers, _config.SessionName, rawToken ?? string.Empty, !loopbackTarget, _config.TimeoutSeconds);
-            LastStatusError = string.Empty;
-            _recentTransportErrors.Clear();
-
-            QueueOrExecuteStart(PendingStartKind.Client);
+            string proof = precomputedTokenProof ?? SessionToken.Hash(rawToken);
+            bool loopbackTarget = SessionEndpoint.IsLoopbackHost(resolution.ResolvedAddress);
+            ApplyClientSettings(resolution, loopbackTarget, proof, timeoutSeconds);
+            Remember(SessionStartKind.Client, hostInput, resolution.Port, rawToken, !loopbackTarget);
+            BeginStart(SessionStartKind.Client);
             return true;
         }
 
         bool StartDedicatedServerSession(SessionRuntimeConfig cfg, out string error)
         {
-            error = string.Empty;
             if (!ValidateNetworkReferences(out error)) return false;
-            if (!TryCheckUdpPortAvailable(cfg.Port, out error))
+            if (!UdpPortProbe.TryCheckAvailable(cfg.Port, out error))
             {
                 LastStatusError = error;
                 return false;
@@ -325,7 +277,7 @@ namespace CapsuleGame
             ApplyPolicyAndTransport(cfg);
             _recentTransportErrors.Clear();
             LastStatusError = string.Empty;
-            Debug.Log(FormatServerBanner(cfg));
+            Debug.Log(SessionMessages.ServerBanner(cfg));
             _network.StartServer();
             LastConnectionSummary = $"Dedicated Server | {_config.AccessMode} | {_config.BindAddress}:{_config.Port}";
             return true;
@@ -339,13 +291,14 @@ namespace CapsuleGame
                 LastStatusError = error;
                 return false;
             }
-            if (_lastStartKind == PendingStartKind.Host)
+            var last = _remembered;
+            if (last.Kind == SessionStartKind.Host)
             {
-                return StartHostSession(_lastPort, _lastMaxPlayers, _lastSessionName, _lastRawToken, _lastAllowInternet, out error, null, _lastTimeout);
+                return StartHostSession(last.Port, last.MaxPlayers, last.SessionName, last.RawToken, last.AllowInternet, out error, null, last.TimeoutSeconds);
             }
-            if (_lastStartKind == PendingStartKind.Client)
+            if (last.Kind == SessionStartKind.Client)
             {
-                return StartClientSession(_lastHostInput, _lastPort, _lastRawToken, _lastTimeout, out error);
+                return StartClientSession(last.HostInput, last.Port, last.RawToken, last.TimeoutSeconds, out error);
             }
             error = "Reconexao indisponivel para este modo.";
             LastStatusError = error;
@@ -354,11 +307,9 @@ namespace CapsuleGame
 
         public void DisconnectSession(bool userInitiated = true)
         {
-            _pendingStart = PendingStartKind.None;
+            _pendingStart = SessionStartKind.None;
             _userInitiatedDisconnect = userInitiated;
-            _sawConnecting = false;
-            _wasConnected = false;
-            _connectStartedAt = 0;
+            ResetConnectionProgress();
 
             if (_network)
             {
@@ -373,111 +324,219 @@ namespace CapsuleGame
             }
         }
 
-        void QueueOrExecuteStart(PendingStartKind kind)
+        void ApplyHostSettings(ushort port, int maxPlayers, string sessionName, bool allowInternet, string tokenHash, float timeoutSeconds)
         {
-            _userInitiatedDisconnect = false;
-            _sawConnecting = false;
-            _wasConnected = false;
-            _connectStartedAt = 0;
-
-            bool busy = _network.isServer || _network.isClient || _network.clientState != ConnectionState.Disconnected;
-            if (busy)
-            {
-                if (_network.isServer) _network.StopServer();
-                else _network.StopClient();
-                _pendingStart = kind;
-                LastConnectionSummary = "Reiniciando transporte...";
-                return;
-            }
-
-            ExecutePendingStart(kind);
+            _config.Role = SessionBootRole.Host;
+            _config.AccessMode = allowInternet ? SessionAccessMode.PrivateInternet : SessionAccessMode.Loopback;
+            _config.BindAddress = allowInternet ? SessionDefaults.AnyAddress : SessionDefaults.LoopbackAddress;
+            _config.RemoteAddress = SessionDefaults.LoopbackAddress;
+            _config.Port = port;
+            _config.MaxPlayers = Mathf.Clamp(maxPlayers <= 0 ? ControllerContract.MaxPlayers : maxPlayers, 1, ControllerContract.MaxPlayers);
+            _config.SessionName = string.IsNullOrWhiteSpace(sessionName) ? SessionDefaults.SessionName : sessionName.Trim();
+            _config.RequiredTokenHash = tokenHash;
+            _config.ClientTokenProof = tokenHash;
+            _config.TimeoutSeconds = Mathf.Clamp(timeoutSeconds, MinTimeoutSeconds, MaxTimeoutSeconds);
         }
 
-        void ExecutePendingStart(PendingStartKind kind)
+        void ApplyClientSettings(SessionEndpointResolution resolution, bool loopbackTarget, string proof, float timeoutSeconds)
+        {
+            _config.Role = SessionBootRole.Client;
+            _config.AccessMode = loopbackTarget ? SessionAccessMode.Loopback : SessionAccessMode.PrivateInternet;
+            _config.RemoteAddress = resolution.ResolvedAddress;
+            _config.Port = resolution.Port;
+            _config.RequiredTokenHash = string.Empty;
+            _config.ClientTokenProof = proof;
+            _config.TimeoutSeconds = Mathf.Clamp(timeoutSeconds, MinTimeoutSeconds, MaxTimeoutSeconds);
+        }
+
+        void Remember(SessionStartKind kind, string hostInput, ushort port, string rawToken, bool allowInternet)
+        {
+            _remembered = new RememberedSession
+            {
+                Kind = kind,
+                HostInput = hostInput,
+                Port = port,
+                MaxPlayers = _config.MaxPlayers,
+                SessionName = _config.SessionName,
+                RawToken = rawToken ?? string.Empty,
+                AllowInternet = allowInternet,
+                TimeoutSeconds = _config.TimeoutSeconds
+            };
+        }
+
+        bool ValidateNetworkReferences(out string error)
+        {
+            if (!_network || !_transport || !_auth)
+            {
+                error = "Componentes de rede (NetworkManager / UDPTransport / LocalLabAuthenticator) ausentes na cena.";
+                return false;
+            }
+            error = string.Empty;
+            return true;
+        }
+
+        // ---- start sequencing ---------------------------------------------------------------------------------
+
+        void BeginStart(SessionStartKind kind)
+        {
+            LastStatusError = string.Empty;
+            _recentTransportErrors.Clear();
+            QueueOrExecuteStart(kind);
+        }
+
+        // A running transport must stop first; the start then runs from Update once it is idle.
+        void QueueOrExecuteStart(SessionStartKind kind)
+        {
+            _userInitiatedDisconnect = false;
+            ResetConnectionProgress();
+
+            bool busy = _network.isServer || _network.isClient || _network.clientState != ConnectionState.Disconnected;
+            if (!busy)
+            {
+                ExecuteStart(kind);
+                return;
+            }
+            if (_network.isServer) _network.StopServer();
+            else _network.StopClient();
+            _pendingStart = kind;
+            LastConnectionSummary = "Reiniciando transporte...";
+        }
+
+        void RunPendingStartWhenTransportIsIdle()
+        {
+            if (_pendingStart == SessionStartKind.None || _network.isServer || _network.isClient ||
+                _network.clientState != ConnectionState.Disconnected) return;
+            var next = _pendingStart;
+            _pendingStart = SessionStartKind.None;
+            ExecuteStart(next);
+        }
+
+        void ExecuteStart(SessionStartKind kind)
         {
             ApplyPolicyAndTransport(_config);
-            if (kind == PendingStartKind.Host)
+            if (kind == SessionStartKind.Host)
             {
-                _transport.address = "127.0.0.1";
-                Debug.Log(FormatServerBanner(_config));
+                _transport.address = SessionDefaults.LoopbackAddress;
+                Debug.Log(SessionMessages.ServerBanner(_config));
                 _network.StartHost();
                 LastConnectionSummary = _config.AccessMode == SessionAccessMode.PrivateInternet
                     ? $"Host Online (PrivateInternet) | UDP {_config.Port} | {_config.SessionName}"
-                    : $"Host (Lab Local) | 127.0.0.1:{_config.Port}";
+                    : $"Host (Lab Local) | {SessionDefaults.LoopbackAddress}:{_config.Port}";
             }
-            else if (kind == PendingStartKind.Client)
+            else if (kind == SessionStartKind.Client)
             {
                 _sawConnecting = true;
                 _connectStartedAt = Time.realtimeSinceStartupAsDouble;
-                LastConnectionSummary = $"Conectando em {_config.RemoteAddress}:{_config.Port}...";
+                LastConnectionSummary = ConnectingSummary();
                 _network.StartClient();
             }
+        }
+
+        void ResetConnectionProgress()
+        {
+            _sawConnecting = false;
+            _wasConnected = false;
+            _connectStartedAt = 0;
+        }
+
+        // ---- connection status --------------------------------------------------------------------------------
+
+        void ObserveClientState()
+        {
+            ConnectionState state = _network.clientState;
+            if (state == _lastObservedClientState) return;
+            HandleClientStateTransition(_lastObservedClientState, state);
+            _lastObservedClientState = state;
+        }
+
+        void EnforceConnectTimeout()
+        {
+            if (_network.clientState != ConnectionState.Connecting || _network.isServer || _connectStartedAt <= 0) return;
+            double elapsed = Time.realtimeSinceStartupAsDouble - _connectStartedAt;
+            if (elapsed <= Mathf.Max(MinTimeoutSeconds, _config.TimeoutSeconds) + ConnectTimeoutGraceSeconds) return;
+
+            LastStatusError = SessionMessages.ConnectTimeout(_config);
+            LastConnectionSummary = "Timeout UDP";
+            _sawConnecting = false;
+            _connectStartedAt = 0;
+            _network.StopClient();
         }
 
         void HandleClientStateTransition(ConnectionState previous, ConnectionState current)
         {
             if (_network.isServer) return;
-
-            if (current == ConnectionState.Connecting)
+            switch (current)
             {
-                _sawConnecting = true;
-                if (_connectStartedAt <= 0) _connectStartedAt = Time.realtimeSinceStartupAsDouble;
-                LastConnectionSummary = $"Conectando em {_config.RemoteAddress}:{_config.Port}...";
-                return;
-            }
-
-            if (current == ConnectionState.Connected)
-            {
-                _wasConnected = true;
-                _sawConnecting = false;
-                _connectStartedAt = 0;
-                LastStatusError = string.Empty;
-                LastConnectionSummary = $"Conectado em {_config.RemoteAddress}:{_config.Port}";
-                return;
-            }
-
-            if (current == ConnectionState.Disconnected)
-            {
-                _connectStartedAt = 0;
-                if (_userInitiatedDisconnect)
-                {
-                    _userInitiatedDisconnect = false;
-                    _sawConnecting = false;
-                    _wasConnected = false;
-                    return;
-                }
-
-                if (_auth && _auth.LastDenialKind.HasValue)
-                {
-                    LastStatusError = FormatDenialMessage(_auth.LastDenial, _auth.LastDenialKind.Value);
-                    LastConnectionSummary = "Conexao recusada pelo servidor";
-                }
-                else if (_wasConnected)
-                {
-                    LastStatusError = $"Conexao perdida com {_config.RemoteAddress}:{_config.Port}. Verifique sua rede ou clique em Reconectar.";
-                    LastConnectionSummary = "Desconectado (queda de sessao)";
-                }
-                else if (_sawConnecting || previous == ConnectionState.Connecting)
-                {
-                    LastStatusError = TryExplainRecentTransportError() ??
-                        $"Nao foi possivel conectar em {_config.RemoteAddress}:{_config.Port} (timeout UDP). Confira IP/VPN, firewall (UDP {_config.Port}), port forwarding ou CGNAT.";
-                    LastConnectionSummary = "Falha de conexao UDP";
-                }
-
-                _sawConnecting = false;
-                _wasConnected = false;
+                case ConnectionState.Connecting:
+                    OnConnecting();
+                    break;
+                case ConnectionState.Connected:
+                    OnConnected();
+                    break;
+                case ConnectionState.Disconnected:
+                    OnDisconnected(previous);
+                    break;
             }
         }
 
-        string TryExplainRecentTransportError()
+        void OnConnecting()
+        {
+            _sawConnecting = true;
+            if (_connectStartedAt <= 0) _connectStartedAt = Time.realtimeSinceStartupAsDouble;
+            LastConnectionSummary = ConnectingSummary();
+        }
+
+        void OnConnected()
+        {
+            _wasConnected = true;
+            _sawConnecting = false;
+            _connectStartedAt = 0;
+            LastStatusError = string.Empty;
+            LastConnectionSummary = $"Conectado em {_config.RemoteAddress}:{_config.Port}";
+        }
+
+        void OnDisconnected(ConnectionState previous)
+        {
+            _connectStartedAt = 0;
+            if (_userInitiatedDisconnect)
+            {
+                _userInitiatedDisconnect = false;
+                _sawConnecting = false;
+                _wasConnected = false;
+                return;
+            }
+
+            if (_auth && _auth.LastDenialKind.HasValue)
+            {
+                LastStatusError = SessionMessages.DescribeDenial(_auth.LastDenial, _auth.LastDenialKind.Value);
+                LastConnectionSummary = "Conexao recusada pelo servidor";
+            }
+            else if (_wasConnected)
+            {
+                LastStatusError = SessionMessages.ConnectionLost(_config);
+                LastConnectionSummary = "Desconectado (queda de sessao)";
+            }
+            else if (_sawConnecting || previous == ConnectionState.Connecting)
+            {
+                LastStatusError = ExplainRecentTransportError() ?? SessionMessages.ConnectFailed(_config);
+                LastConnectionSummary = "Falha de conexao UDP";
+            }
+
+            _sawConnecting = false;
+            _wasConnected = false;
+        }
+
+        string ConnectingSummary() => $"Conectando em {_config.RemoteAddress}:{_config.Port}...";
+
+        string ExplainRecentTransportError()
         {
             for (int i = _recentTransportErrors.Count - 1; i >= 0; i--)
             {
-                string msg = _recentTransportErrors[i];
-                if (msg.IndexOf("AddressAlreadyInUse", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    msg.IndexOf("already in use", StringComparison.OrdinalIgnoreCase) >= 0)
+                string message = _recentTransportErrors[i];
+                if (message.IndexOf("AddressAlreadyInUse", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    message.IndexOf("already in use", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    return $"Porta UDP {_config.Port} ja esta em uso neste dispositivo. Escolha outra porta.";
+                    return SessionMessages.PortInUseOnThisDevice(_config.Port);
                 }
             }
             return null;
@@ -487,9 +546,11 @@ namespace CapsuleGame
         {
             if (type != LogType.Error && type != LogType.Exception) return;
             if (string.IsNullOrEmpty(condition)) return;
-            if (_recentTransportErrors.Count >= 8) _recentTransportErrors.RemoveAt(0);
+            if (_recentTransportErrors.Count >= MaxRememberedTransportErrors) _recentTransportErrors.RemoveAt(0);
             _recentTransportErrors.Add(condition);
         }
+
+        // ---- shutdown -----------------------------------------------------------------------------------------
 
         void HandleCancelKeyPress(object sender, ConsoleCancelEventArgs e)
         {
@@ -512,96 +573,6 @@ namespace CapsuleGame
             else if (_network && _network.isClient)
             {
                 _network.StopClient();
-            }
-        }
-
-        bool ValidateNetworkReferences(out string error)
-        {
-            if (!_network || !_transport || !_auth)
-            {
-                error = "Componentes de rede (NetworkManager / UDPTransport / LocalLabAuthenticator) ausentes na cena.";
-                return false;
-            }
-            error = string.Empty;
-            return true;
-        }
-
-        void RememberLastSession(PendingStartKind kind, string host, ushort port, int maxPlayers, string sessionName, string rawToken, bool allowInternet, float timeout)
-        {
-            _hasLastSession = true;
-            _lastStartKind = kind;
-            _lastHostInput = host;
-            _lastPort = port;
-            _lastMaxPlayers = maxPlayers;
-            _lastSessionName = sessionName;
-            _lastRawToken = rawToken;
-            _lastAllowInternet = allowInternet;
-            _lastTimeout = timeout;
-        }
-
-        public static string FormatDenialMessage(LabDenial? denial, DenialKind kind)
-        {
-            if (denial.HasValue)
-            {
-                switch (denial.Value)
-                {
-                    case LabDenial.Protocol:
-                        return $"Versao de protocolo incompativel (esperado protocolo {ControllerContract.Protocol}, release {ControllerContract.Release}). Atualize cliente e servidor para a mesma versao.";
-                    case LabDenial.Configuration:
-                    case LabDenial.Content:
-                        return "Build ou configuracao de jogo incompativel com o servidor.";
-                    case LabDenial.LocalOnly:
-                        return "Servidor esta aceitando apenas conexoes locais (127.0.0.1). Peca ao host para ativar PrivateInternet ('Permitir Internet').";
-                    case LabDenial.InvalidToken:
-                        return "Token / senha incorreta ou ausente para esta sessao privada.";
-                    case LabDenial.ServerFull:
-                        return "Sessao lotada: o limite de jogadores configurado no servidor foi atingido.";
-                }
-            }
-            return $"Conexao recusada pelo servidor ({kind}).";
-        }
-
-        public static string FormatServerBanner(SessionRuntimeConfig cfg)
-        {
-            return string.Format(
-                CultureInfo.InvariantCulture,
-                "[CapsuleServer] Ready | version={0} | protocol={1} | mode={2} | listen={3}:{4} | maxPlayers={5} | session=\"{6}\" | tokenConfigured={7} | source={8}",
-                ControllerContract.Release,
-                ControllerContract.Protocol,
-                cfg.AccessMode,
-                cfg.BindAddress,
-                cfg.Port,
-                cfg.MaxPlayers,
-                cfg.SessionName,
-                cfg.TokenConfigured,
-                cfg.ConfigSource);
-        }
-
-        public static bool TryCheckUdpPortAvailable(ushort port, out string error)
-        {
-            error = string.Empty;
-            try
-            {
-                // Explicit socket: on Linux/Mono a UdpClient may bind with SO_REUSEADDR and
-                // would not collide with a busy port, so reuse is disabled before binding.
-                using (var probe = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
-                {
-                    probe.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, false);
-                    probe.Bind(new IPEndPoint(IPAddress.Any, port));
-                    return true;
-                }
-            }
-            catch (SocketException ex)
-            {
-                if (ex.SocketErrorCode == SocketError.AddressAlreadyInUse)
-                {
-                    error = $"Porta UDP {port} ja esta em uso por outro processo. Escolha outra porta (ex.: 5001) ou feche o servidor anterior.";
-                }
-                else
-                {
-                    error = $"Nao foi possivel abrir a porta UDP {port} ({ex.SocketErrorCode}): {ex.Message}";
-                }
-                return false;
             }
         }
     }

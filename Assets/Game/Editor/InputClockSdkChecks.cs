@@ -29,13 +29,8 @@ public static class InputClockSdkChecks
         uint wrapped=unchecked(2U-uint.MaxValue);
         invalid=(ulong)method.Invoke(null,new object[]{wrapped,1U,0UL,94UL});
         cases.Add(("native uint tick wrap remains bounded",wrapped==3&&invalid==2));
-        File.WriteAllLines("TestResults/input-clock-sdk-checks.txt",cases.Select(c=>(c.pass?"PASS ":"FAIL ")+c.name));
-        using(var xml=XmlWriter.Create("TestResults/input-clock-sdk-checks.xml",new XmlWriterSettings{Indent=true}))
-        {
-            xml.WriteStartElement("testsuite");xml.WriteAttributeString("name","InputClockSdkRegression");xml.WriteAttributeString("tests",cases.Count.ToString());xml.WriteAttributeString("failures",cases.Count(c=>!c.pass).ToString());
-            foreach(var c in cases){xml.WriteStartElement("testcase");xml.WriteAttributeString("name",c.name);if(!c.pass)xml.WriteElementString("failure",c.name);xml.WriteEndElement();}xml.WriteEndElement();
-        }
-        if(cases.Any(c=>!c.pass))throw new InvalidOperationException("SDK input-clock regression failed");
+        RegressionReport.Write("input-clock-sdk-checks","InputClockSdkRegression",cases);
+        RegressionReport.ThrowIfFailed(cases,"SDK input-clock regression failed");
         return cases.Count+" SDK input-clock checks passed";
     }
 }
