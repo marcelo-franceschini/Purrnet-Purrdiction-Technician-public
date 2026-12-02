@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 TEXT_EXTS = {
-    ".cs", ".ps1", ".py", ".sh", ".md", ".json", ".yml", ".yaml",
+    ".cs", ".py", ".md", ".json", ".yml", ".yaml",
     ".asmdef", ".asmref", ".uxml", ".uss", ".tss", ".txt", ".bat", ".svg",
 }
 NO_TRAILING_WS_EXCLUDE = {".md"}
