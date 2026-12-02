@@ -2,7 +2,7 @@
 
 - **Início:** 2026-12-02T01:27:43-03:00
 - **Branch de integração:** `feat/base-multiplayer` (criada a partir de `feat/o0-o9-diagnostics-and-s4a`, `8ba8b6f`)
-- **PR:** [PR 1 em marcelo-franceschini](https://github.com/marcelo-franceschini/Purrnet-Purrdiction-Technician/pull/1) (aberto, não mesclado). O PR 6 em kenzorxuauj foi aberto por engano (ver entregas).
+- **PR:** [PR 1 em Purrnet-Purrdiction-Technician-public](https://github.com/marcelo-franceschini/Purrnet-Purrdiction-Technician-public/pull/1) (aberto, não mesclado). Repositório público não-fork do mantenedor; o PR 6 em `kenzorxuauj` foi fechado pelo usuário e o PR 1 do fork privado ficou sem uso.
 - **Status detalhado:** [Status-Execucao-Base-Multiplayer.md](Status-Execucao-Base-Multiplayer.md)
 - **Prompt da run:** [Prompt-Continuacao-Autonoma.md](Prompt-Continuacao-Autonoma.md)
 
@@ -74,6 +74,10 @@ Nenhum até o momento (inline).
 - 2026-12-02T02:55:00-03:00 — 1º run Unity no CI falhou: **3 SHAs de actions fixados não existiam** (`actions/cache`, `actions/download-artifact`, `game-ci/unity-builder`); `check_workflows.py` só valida o formato. Corrigidos para os commits reais das tags (`d4323d4d...`, `d3f86a10...`, `4423ee75...`) e conferidos por `gh api`. SHA `b8644a0`.
 - 2026-12-02T03:00:00-03:00 — 2º run falhou em "checkout limpo": `?? .vscode/`, gerado pelo Unity (`ide.visualstudio`). `.vscode/` no `.gitignore` (`86b88dd`).
 - 2026-12-02T03:06:00-03:00 — 3º run: `unity-ci / Unity Self-Hosted (Linux)` **pass (4m6s)**, `Format and Lint` pass, `Static Analysis` pass.
+- 2026-12-02T03:17:00-03:00 — Mudança de destino (decisão do usuário): fork privado não pode ser público e o plano gratuito não oferece proteção de branch em repositório privado. Criado `marcelo-franceschini/Purrnet-Purrdiction-Technician-public` (não-fork), inicialmente **privado**. Varredura do histórico antes de publicar: 107 commits, 0 segredos, sem caminhos pessoais relevantes; e-mails de autores (kenzorx e Marcelo) publicados com ciência e OK do usuário; 9 ZIPs LFS de evidência histórica (89 MB) mantidos (não usados por código/CI).
+- 2026-12-02T03:19:00-03:00 — Remotos: `origin` = repositório público, `private` = fork privado, `upstream` = kenzorx (leitura). Push de `main` e `feat/base-multiplayer` com 9 objetos LFS. Runner `boss-cachyos-unity` movido do fork para o repositório novo (token de remoção/registro por `gh api`); `UNITY_EXECUTION_MODE=self-hosted`. Um `pkill` casou com a própria linha de comando e interrompeu o shell; sem efeito colateral.
+- 2026-12-02T03:25:00-03:00 — PR 1 aberto no repositório novo: `Format and Lint` pass (8 s), `Static Analysis` pass (14 s), `Unity Self-Hosted (Linux)` pass (4m4s).
+- 2026-12-02T03:29:00-03:00 — Repositório tornado **público**; imediatamente: limite de interação `collaborators_only` (expira **2027-06-02**, renovar), aprovação de workflows de fork `all_external_contributors`. Proteção da `main` aplicada e conferida por `gh api`: checks obrigatórios (`Format and Lint`, `Static Analysis and Verifier Tests`, `unity-ci / Unity Self-Hosted (Linux)`), `strict true`, `enforce_admins true`, 0 aprovações, histórico linear, sem force push, sem exclusão; squash only e auto-delete de branch.
 
 ## Subagentes (final)
 Nenhum usado (inline). Worktrees e branches `task/*`: nenhum criado.
