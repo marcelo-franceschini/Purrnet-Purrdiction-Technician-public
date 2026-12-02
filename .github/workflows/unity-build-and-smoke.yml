@@ -66,11 +66,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - target: Windows
-            runner: [self-hosted, Windows, X64, unity-6000.6.8f1]
-          - target: Linux
-            runner: [self-hosted, Linux, X64, unity-6000.6.8f1]
+        # Windows entries are opt-in: set repository variable UNITY_SELF_HOSTED_WINDOWS=true
+        # only when a Windows runner labelled unity-6000.6.8f1 is online (otherwise the job queues forever).
+        include: ${{ fromJSON(vars.UNITY_SELF_HOSTED_WINDOWS == 'true' && '[{"target":"Windows","runner":["self-hosted","Windows","X64","unity-6000.6.8f1"]},{"target":"Linux","runner":["self-hosted","Linux","X64","unity-6000.6.8f1"]}]' || '[{"target":"Linux","runner":["self-hosted","Linux","X64","unity-6000.6.8f1"]}]') }}
     env:
       GIT_LFS_SKIP_SMUDGE: '1'
       PYTHONDONTWRITEBYTECODE: '1'
