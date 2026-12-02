@@ -56,12 +56,18 @@ foreach ($fps in $ClientFrameRates) {
                         '--stages', "$Clients"
                     )
                     if ($trace) { $pyArgs += '--input-trace' }
+                    $loadStart = [DateTime]::UtcNow
                     & python3 @pyArgs
-                    if ($LASTEXITCODE -ne 0) { throw "Linux load.py exited with $LASTEXITCODE" }
-                    $latestDir = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'TestResults/Linux') -Directory -Filter 'Load-smoke-*' | Sort-Object LastWriteTimeUtc -Descending)[0]
+                    $loadExit = $LASTEXITCODE
+                    # load.py writes TestResults/Linux/Load-<variant>/<runId>; harvest it even when the
+                    # run reports lost actions, because those lost actions are what S4-a measures.
+                    $loadRoot = Join-Path $projectRoot 'TestResults/Linux/Load-smoke'
+                    $latestDir = @(Get-ChildItem -LiteralPath $loadRoot -Directory -ErrorAction SilentlyContinue |
+                        Where-Object { $_.LastWriteTimeUtc -ge $loadStart } | Sort-Object LastWriteTimeUtc -Descending)[0]
                     if ($latestDir) {
                         Copy-Item -Path (Join-Path $latestDir.FullName '*') -Destination $cellDir -Recurse -Force
                     }
+                    if ($loadExit -ne 0) { throw "Linux load.py exited with $loadExit (artifacts harvested: $([bool]$latestDir))" }
                 } else {
                     $invokeArgs = @{
                         ProjectPath = $projectRoot
