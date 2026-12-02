@@ -22,12 +22,42 @@ namespace CapsuleGame.Combat
             s.phase=channel&&recovery?CastPhase.Recovery:CastPhase.Ready;
             s.phaseUntil=tick+(channel&&recovery?6u:0u);s.lastFailure=CombatFailure.Cancelled;
         }
+        // One tick of the ability state machine. The phases below run in this exact order; every one of them reads
+        // the state the previous one left, so reordering changes behaviour (the golden master will notice).
         public static void Begin(ref CombatState s,CombatInput input,bool hasSample,ulong tick,Vector3 position,
             bool jump,bool dash,bool activeDash,double lagTick,uint actorId=0)
         {
 #if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
             InputPipelineJournal.ClearCommand();
 #endif
+            if(!BeginTick(ref s,hasSample,tick))return;
+            Regenerate(ref s,tick);
+            bool forcedCancel=jump||dash||tick<s.stunUntil;
+            // Interruptions read the input as delivered (before it is sanitized below).
+            ApplyInterruptions(ref s,input,hasSample,forcedCancel,tick);
+            AdvanceCastPhase(ref s,tick,position);
+
+            if(hasSample)input=CombatInput.Sanitize(input);
+            ReadCommands(ref s,input,hasSample,tick,position,actorId,out bool selected,out bool released,out CombatCommand command);
+            // A press/release captured in one input tick is shorter than minimum charge.
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+            InputPipelineJournal.ClearCommand();
+            if (selected) InputPipelineJournal.BeginCommand(actorId, command);
+#endif
+            if(selected&&released&&command.ability==AbilityId.Charge)
+            {selected=false;Reject(ref s,CombatFailure.Cancelled);}
+            if(selected)ResolveSelection(ref s,command,tick,position,lagTick,actorId,activeDash,forcedCancel);
+            StartBuffered(ref s,selected,tick,position,lagTick,actorId,activeDash,forcedCancel);
+            if(s.phase==CastPhase.Charging&&hasSample&&!input.chargeHeld&&!released)Cancel(ref s,tick,false);
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+            InputPipelineJournal.ClearCommand();
+#endif
+            TickChannel(ref s,input,hasSample,tick,position);
+        }
+
+        // Initializes a fresh state, expires finished statuses and counts missing samples; false while dead.
+        static bool BeginTick(ref CombatState s,bool hasSample,ulong tick)
+        {
             if(!s.initialized)s=CombatState.Initial();
             if(s.lifeStart==0)s.lifeStart=tick;
             s.pending=false;
@@ -35,19 +65,34 @@ namespace CapsuleGame.Combat
             if(s.stunUntil>0&&tick>=s.stunUntil)s.stunUntil=0;
             if(s.silenceUntil>0&&tick>=s.silenceUntil)s.silenceUntil=0;
             s.missing=hasSample?0:Mathf.Min(CombatContract.HoldGrace+1,s.missing+1);
-            if(!s.Alive){s.hasBuffered=false;return;}
+            if(!s.Alive){s.hasBuffered=false;return false;}
+            return true;
+        }
+
+        static void Regenerate(ref CombatState s,ulong tick)
+        {
             RechargeShield(ref s,tick);
             if(s.mana<CombatContract.Mana&&++s.regen>=CombatContract.RegenTicks){s.mana++;s.regen=0;}
             if(s.mana>=CombatContract.Mana)s.regen=0;
-            bool forcedCancel=jump||dash||tick<s.stunUntil;
+        }
+
+        static bool IsCasting(in CombatState s)=>s.phase==CastPhase.Windup||s.phase==CastPhase.Active||s.phase==CastPhase.Channel||s.phase==CastPhase.Charging;
+
+        // Stun, dash, jump, silence, a lost hold and a released channel all cancel the current cast.
+        static void ApplyInterruptions(ref CombatState s,in CombatInput input,bool hasSample,bool forcedCancel,ulong tick)
+        {
             if(tick<s.stunUntil)s.hasBuffered=false;
-            if(forcedCancel&&(s.phase==CastPhase.Windup||s.phase==CastPhase.Active||s.phase==CastPhase.Channel||s.phase==CastPhase.Charging))Cancel(ref s,tick);
+            if(forcedCancel&&IsCasting(s))Cancel(ref s,tick);
             if(tick<s.silenceUntil&&CombatContract.Spell(s.ability)&&(s.phase==CastPhase.Windup||s.phase==CastPhase.Channel||s.phase==CastPhase.Charging))Cancel(ref s,tick);
             if((s.phase==CastPhase.Channel||s.phase==CastPhase.Charging)&&
                 (s.missing>CombatContract.HoldGrace||tick-s.startTick>=(ulong)CombatContract.MaxHoldTicks))Cancel(ref s,tick);
             if(s.phase==CastPhase.Channel&&hasSample&&!input.channelHeld)Cancel(ref s,tick);
-            if(s.phase==CastPhase.Recovery&&tick>=s.phaseUntil){s.phase=CastPhase.Ready;s.ClearVictims();}
+        }
 
+        // Recovery ends, a winding-up Strike turns active and a GroundBox places, an active cast starts recovering.
+        static void AdvanceCastPhase(ref CombatState s,ulong tick,Vector3 position)
+        {
+            if(s.phase==CastPhase.Recovery&&tick>=s.phaseUntil){s.phase=CastPhase.Ready;s.ClearVictims();}
             if(s.phase==CastPhase.Windup&&tick>=s.phaseUntil)
             {
                 var spec=CombatContract.Get(s.ability);
@@ -61,99 +106,100 @@ namespace CapsuleGame.Combat
             }
             if(s.phase==CastPhase.Active&&tick>=s.phaseUntil)
             {s.phase=CastPhase.Recovery;s.phaseUntil=tick+(ulong)CombatContract.Get(s.ability).recovery;}
+        }
 
-            bool selected=false,released=false;CombatCommand command=default;
-            if(hasSample)
+        // Validates and orders the delivered commands. At most one weapon press survives as `command`.
+        static void ReadCommands(ref CombatState s,in CombatInput input,bool hasSample,ulong tick,Vector3 position,uint actorId,
+            out bool selected,out bool released,out CombatCommand command)
+        {
+            selected=false;released=false;command=default;
+            if(!hasSample)return;
+            for(int i=0;i<input.count;i++)
             {
-                input=CombatInput.Sanitize(input);
-                for(int i=0;i<input.count;i++)
-                {
-                    var c=input.Get(i);
+                var c=input.Get(i);
 #if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
-                    InputPipelineJournal.BeginCommand(actorId, c);
+                InputPipelineJournal.BeginCommand(actorId, c);
 #endif
-                    bool modifierCommand=c.trigger==TriggerKind.SetModifier;
-                    if((int)c.trigger>3||!CombatContract.KnownModifier(c.modifier)||
-                        (modifierCommand?c.ability!=AbilityId.None:!CombatContract.Known(c.ability))){Reject(ref s,CombatFailure.Malformed);continue;}
-                    uint behind=unchecked(s.consumed-c.sequence);
-                    if(c.life==s.life&&c.tick<=tick&&tick-c.tick<=CombatContract.BufferTicks&&behind<=ControllerContract.MaxActionAdvance)
-                        continue; // Recent delivery repeats are intentionally inert, including previously rejected requests.
-                    if(!CapsuleSimulation.ConsumeAction(c.sequence,ref s.consumed)){Reject(ref s,CombatFailure.Sequence);continue;}
-                    if(c.life!=s.life){Reject(ref s,CombatFailure.Lifetime);continue;}
-                    if(c.tick>tick||tick-c.tick>CombatContract.BufferTicks){Reject(ref s,CombatFailure.Expired);continue;}
-                    if(modifierCommand){s.selectedModifier=c.modifier;continue;}
-                    if(c.trigger==TriggerKind.Equip)
+                bool modifierCommand=c.trigger==TriggerKind.SetModifier;
+                if((int)c.trigger>3||!CombatContract.KnownModifier(c.modifier)||
+                    (modifierCommand?c.ability!=AbilityId.None:!CombatContract.Known(c.ability))){Reject(ref s,CombatFailure.Malformed);continue;}
+                uint behind=unchecked(s.consumed-c.sequence);
+                if(c.life==s.life&&c.tick<=tick&&tick-c.tick<=CombatContract.BufferTicks&&behind<=ControllerContract.MaxActionAdvance)
+                    continue; // Recent delivery repeats are intentionally inert, including previously rejected requests.
+                if(!CapsuleSimulation.ConsumeAction(c.sequence,ref s.consumed)){Reject(ref s,CombatFailure.Sequence);continue;}
+                if(c.life!=s.life){Reject(ref s,CombatFailure.Lifetime);continue;}
+                if(c.tick>tick||tick-c.tick>CombatContract.BufferTicks){Reject(ref s,CombatFailure.Expired);continue;}
+                if(modifierCommand){s.selectedModifier=c.modifier;continue;}
+                if(c.trigger==TriggerKind.Equip)
+                {
+                    if(!CombatContract.Primary(c.ability)){Reject(ref s,CombatFailure.Malformed);continue;}
+                    if(s.equipped!=c.ability)
                     {
-                        if(!CombatContract.Primary(c.ability)){Reject(ref s,CombatFailure.Malformed);continue;}
-                        if(s.equipped!=c.ability)
-                        {
-                            s.equipped=c.ability;s.hasBuffered=false;
-                            if(s.phase==CastPhase.Channel||s.phase==CastPhase.Charging)Cancel(ref s,tick);
-                            selected=false;
-                        }
-                        continue;
+                        s.equipped=c.ability;s.hasBuffered=false;
+                        if(s.phase==CastPhase.Channel||s.phase==CastPhase.Charging)Cancel(ref s,tick);
+                        selected=false;
                     }
-                    if(c.ability!=s.equipped){Reject(ref s,CombatFailure.NotEquipped);continue;}
-                    if(c.trigger==TriggerKind.Release)
-                    {
-                        if(c.ability==AbilityId.Charge){released=true;ReleaseCharge(ref s,c,tick,position,actorId);}
-                        else Reject(ref s,CombatFailure.Malformed);
-                        continue;
-                    }
-                    // Freeze the server's ordered selection, never the client's claimed payload.
-                    c.modifier=s.selectedModifier;command=c;selected=true;
+                    continue;
                 }
+                if(c.ability!=s.equipped){Reject(ref s,CombatFailure.NotEquipped);continue;}
+                if(c.trigger==TriggerKind.Release)
+                {
+                    if(c.ability==AbilityId.Charge){released=true;ReleaseCharge(ref s,c,tick,position,actorId);}
+                    else Reject(ref s,CombatFailure.Malformed);
+                    continue;
+                }
+                // Freeze the server's ordered selection, never the client's claimed payload.
+                c.modifier=s.selectedModifier;command=c;selected=true;
             }
-            // A press/release captured in one input tick is shorter than minimum charge.
-#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
-            InputPipelineJournal.ClearCommand();
-            if (selected) InputPipelineJournal.BeginCommand(actorId, command);
-#endif
-            if(selected&&released&&command.ability==AbilityId.Charge)
-            {selected=false;Reject(ref s,CombatFailure.Cancelled);}
-            if(selected)
+        }
+
+        // The selected press starts now, waits in the buffer, or is refused (stun, silence, busy).
+        static void ResolveSelection(ref CombatState s,in CombatCommand command,ulong tick,Vector3 position,double lagTick,uint actorId,
+            bool activeDash,bool forcedCancel)
+        {
+            if(tick<s.stunUntil)
+            {s.hasBuffered=false;Reject(ref s,CombatFailure.Stunned);}
+            else if(CombatContract.Spell(command.ability)&&tick<s.silenceUntil)
+            {s.hasBuffered=false;Reject(ref s,CombatFailure.Silenced);}
+            else if(s.phase==CastPhase.Ready&&!s.pending&&!activeDash&&!forcedCancel)
             {
-                if(tick<s.stunUntil)
-                {s.hasBuffered=false;Reject(ref s,CombatFailure.Stunned);}
-                else if(CombatContract.Spell(command.ability)&&tick<s.silenceUntil)
-                {s.hasBuffered=false;Reject(ref s,CombatFailure.Silenced);}
-                else if(s.phase==CastPhase.Ready&&!s.pending&&!activeDash&&!forcedCancel)
-                {
-                    ulong deadline=s.cooldowns.Get(command.ability);
-                    if(Bufferable(command.ability)&&tick<deadline&&deadline-tick<=CombatContract.BufferTicks)
-                    {s.buffered=command;s.hasBuffered=true;}
-                    else {s.hasBuffered=false;Start(ref s,command,tick,position,lagTick,actorId);}
-                }
-                else if(Bufferable(command.ability)&&s.phase==CastPhase.Recovery)
+                ulong deadline=s.cooldowns.Get(command.ability);
+                if(Bufferable(command.ability)&&tick<deadline&&deadline-tick<=CombatContract.BufferTicks)
                 {s.buffered=command;s.hasBuffered=true;}
-                else Reject(ref s,tick<s.stunUntil?CombatFailure.Stunned:CombatFailure.Busy);
+                else {s.hasBuffered=false;Start(ref s,command,tick,position,lagTick,actorId);}
             }
-            if(s.hasBuffered)
+            else if(Bufferable(command.ability)&&s.phase==CastPhase.Recovery)
+            {s.buffered=command;s.hasBuffered=true;}
+            else Reject(ref s,tick<s.stunUntil?CombatFailure.Stunned:CombatFailure.Busy);
+        }
+
+        // A buffered press expires, or starts as soon as the cooldown allows.
+        static void StartBuffered(ref CombatState s,bool selected,ulong tick,Vector3 position,double lagTick,uint actorId,
+            bool activeDash,bool forcedCancel)
+        {
+            if(!s.hasBuffered)return;
+            if(s.buffered.life!=s.life||tick-s.buffered.tick>CombatContract.BufferTicks||CombatContract.Spell(s.buffered.ability)&&tick<s.silenceUntil)s.hasBuffered=false;
+            else if(!selected&&s.phase==CastPhase.Ready&&!s.pending&&!activeDash&&!forcedCancel)
             {
-                if(s.buffered.life!=s.life||tick-s.buffered.tick>CombatContract.BufferTicks||CombatContract.Spell(s.buffered.ability)&&tick<s.silenceUntil)s.hasBuffered=false;
-                else if(!selected&&s.phase==CastPhase.Ready&&!s.pending&&!activeDash&&!forcedCancel)
-                {
-                    ulong deadline=s.cooldowns.Get(s.buffered.ability);
-                    if(tick>=deadline||deadline-tick>CombatContract.BufferTicks)
-                    {var c=s.buffered;s.hasBuffered=false;Start(ref s,c,tick,position,lagTick,actorId);}
-                }
+                ulong deadline=s.cooldowns.Get(s.buffered.ability);
+                if(tick>=deadline||deadline-tick>CombatContract.BufferTicks)
+                {var c=s.buffered;s.hasBuffered=false;Start(ref s,c,tick,position,lagTick,actorId);}
             }
-            if(s.phase==CastPhase.Charging&&hasSample&&!input.chargeHeld&&!released)Cancel(ref s,tick,false);
-#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
-            InputPipelineJournal.ClearCommand();
-#endif
-            if(s.phase==CastPhase.Channel)
+        }
+
+        // An active channel follows the aim and pays for a pulse on schedule, or ends.
+        static void TickChannel(ref CombatState s,in CombatInput input,bool hasSample,ulong tick,Vector3 position)
+        {
+            if(s.phase!=CastPhase.Channel)return;
+            if(tick-s.startTick>=(ulong)CombatContract.Get(AbilityId.Channel).duration)Cancel(ref s,tick);
+            else
             {
-                if(tick-s.startTick>=(ulong)CombatContract.Get(AbilityId.Channel).duration)Cancel(ref s,tick);
-                else
+                if(hasSample&&input.validAim){s.aim=input.point;s.direction=Direction(position,input.point);}
+                if(tick>=s.nextPulse)
                 {
-                    if(hasSample&&input.validAim){s.aim=input.point;s.direction=Direction(position,input.point);}
-                    if(tick>=s.nextPulse)
-                    {
-                        var spec=CombatContract.Get(AbilityId.Channel);
-                        if(s.mana<spec.cost)Cancel(ref s,tick);
-                        else {s.mana-=spec.cost;s.pending=true;s.pulses++;s.pendingDamage=spec.damage;s.nextPulse=tick+(ulong)spec.pulse;}
-                    }
+                    var spec=CombatContract.Get(AbilityId.Channel);
+                    if(s.mana<spec.cost)Cancel(ref s,tick);
+                    else {s.mana-=spec.cost;s.pending=true;s.pulses++;s.pendingDamage=spec.damage;s.nextPulse=tick+(ulong)spec.pulse;}
                 }
             }
         }
