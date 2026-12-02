@@ -1400,6 +1400,9 @@ namespace PurrNet.Prediction
             {
                 if (queue.byTick.Remove(localTick, out var entry))
                 {
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+                    ObserveInputSpans(7, 1, player, localTick, localTick, 1, entry.inputPacket, entry.spans);
+#endif
                     RecordViewOffset(player, localTick, entry.viewOffset);
                     HandleIncomingInput(entry, player, queue);
                     entry.Dispose();
@@ -1426,7 +1429,12 @@ namespace PurrNet.Prediction
             for (var i = 0; i < _staleInputScratch.Count; i++)
             {
                 if (queue.byTick.Remove(_staleInputScratch[i], out var stale))
+                {
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+                    ObservePrunedInput(queue, _staleInputScratch[i], stale);
+#endif
                     stale.Dispose();
+                }
             }
         }
 
@@ -1542,6 +1550,9 @@ namespace PurrNet.Prediction
             using var payload = BitPackerPool.Get();
             payload.WriteBitsWithoutConsumingIt(_cachedInputPayload, _cachedInputPayload.positionInBits);
 
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+            InputPipelineDiagnostics.Emit(this, 3, 2, localPlayer ?? default, localTick, _cachedInputFirstTick, _cachedInputTickCount);
+#endif
             if (_cachedInputFragmented)
                 SendInputToServerFragmented(_cachedInputFirstTick, _cachedInputTickCount, _ackedServerTick, payload);
             else SendInputToServer(_cachedInputFirstTick, _cachedInputTickCount, _ackedServerTick, payload);
@@ -1588,6 +1599,9 @@ namespace PurrNet.Prediction
             {
                 var entry = GetUploadTickBlock(tick, ownedIdentities);
                 RecordUploadedInputs(tick, entry.block, entry.spans);
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+                ObserveInputSpans(2, 1, localPlayer ?? default, tick, firstTick, 0, entry.block, entry.spans);
+#endif
 
                 // The window's first tick has no predecessor in the payload, so it cannot repeat.
                 BitPacker wire = entry.standalone;
@@ -1613,6 +1627,9 @@ namespace PurrNet.Prediction
             CacheInputPayload(firstTick, tickCount, payload);
             _lastInputSendTime = Time.unscaledTimeAsDouble;
 
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+            InputPipelineDiagnostics.Emit(this, 3, 1, localPlayer ?? default, localTick, firstTick, tickCount);
+#endif
             if (payload.positionInBytes >= InputMtu)
                 SendInputToServerFragmented(firstTick, tickCount, _ackedServerTick, payload);
             else SendInputToServer(firstTick, tickCount, _ackedServerTick, payload);
@@ -3597,11 +3614,19 @@ namespace PurrNet.Prediction
 
         private void ReceivedInput(ulong firstTick, uint tickCount, ulong frameAck, BitPacker payload, RPCInfo info)
         {
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+            InputPipelineDiagnostics.Emit(this, 4, 1, info.sender, localTick, firstTick, tickCount);
+#endif
             using (payload)
             {
                 if (tickCount > MaxInputWindow ||
                     (tickCount > 0 && firstTick > ulong.MaxValue - (tickCount - 1)))
+                {
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+                    InputPipelineDiagnostics.Emit(this, 4, 7, info.sender, localTick, firstTick, tickCount);
+#endif
                     return;
+                }
 
                 if (!_clientTicks.TryGetValue(info.sender, out var ticks))
                 {
@@ -3646,7 +3671,12 @@ namespace PurrNet.Prediction
                 }
 
                 if (!anyTickNeeded)
+                {
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+                    InputPipelineDiagnostics.Emit(this, 4, 6, info.sender, localTick, firstTick, tickCount);
+#endif
                     return;
+                }
 
                 using var expandedA = BitPackerPool.Get();
                 using var expandedB = BitPackerPool.Get();
@@ -3756,6 +3786,14 @@ namespace PurrNet.Prediction
                     bool tooOld = tick < localTick || tick <= ticks.lastConsumedTick;
                     bool tooFar = tick > localTick && tick - localTick > MaxInputWindow * 2;
 
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+                    ObserveInputSpans(5, 1, info.sender, tick, firstTick, tickCount, curExpanded, curSpans);
+                    if (tooOld || tooFar || ticks.byTick.ContainsKey(tick))
+                    {
+                        byte queueDecision = tooOld ? (byte)4 : tooFar ? (byte)5 : (byte)3;
+                        ObserveInputSpans(6, queueDecision, info.sender, tick, firstTick, tickCount, curExpanded, curSpans);
+                    }
+#endif
                     if (!tooOld && !tooFar && !ticks.byTick.ContainsKey(tick))
                     {
                         var slice = BitPackerPool.Get();
@@ -3776,6 +3814,9 @@ namespace PurrNet.Prediction
                             viewOffset = viewOffset,
                             spans = spans
                         };
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+                        ObserveInputSpans(6, 2, info.sender, tick, firstTick, tickCount, curExpanded, curSpans);
+#endif
                     }
 
                     (prevExpanded, curExpanded) = (curExpanded, prevExpanded);

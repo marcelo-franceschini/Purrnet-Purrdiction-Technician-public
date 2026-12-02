@@ -43,7 +43,10 @@ namespace CapsuleGame
         LabSessionBootstrap _bootstrap;
         bool _drawerOpen, _helpOpen, _sessionModalOpen, _targetShown, _autoCloseOnConnectPending;
         int _width, _height;
-        float _refresh, _feedbackUntil;
+        float _refresh, _feedbackUntil, _smoothedFrameMs;
+        double _pendingActionTime, _lastPredictedActionMs;
+        uint _pendingActivations, _pendingJumps, _pendingDashes, _pendingRejections;
+        bool _trackingAction;
         uint _rejections, _life;
         AbilityId _shownWeapon;
         ModifierId _shownModifier;
@@ -390,15 +393,21 @@ namespace CapsuleGame
                 _local = CapsuleMotor.Local;
                 _input = _local ? _local.GetComponent<CapsuleInputReader>() : null;
                 _rejections = _life = 0;
+                _trackingAction = false;
+                _lastPredictedActionMs = 0;
                 _feedbackUntil = _refresh = 0;
                 _targetShown = false;
                 _target.style.display = DisplayStyle.None;
             }
+            float dtMs = Time.unscaledDeltaTime * 1000f;
+            _smoothedFrameMs = _smoothedFrameMs <= 0f ? dtMs : Mathf.Lerp(_smoothedFrameMs, dtMs, 0.1f);
             bool usable = _local && _local.Snapshot.combat.Alive;
             if (_weapons.enabledSelf != usable) _weapons.SetEnabled(usable);
             if (_local)
             {
-                var state = _local.Snapshot.combat;
+                var motionState = _local.Snapshot;
+                var state = motionState.combat;
+                UpdateActionLatencySample(motionState, state);
                 UpdateCast(state);
                 if (state.equipped != _shownWeapon) { _shownWeapon = state.equipped; _refresh = 0; }
                 if (state.selectedModifier != _shownModifier) { _shownModifier = state.selectedModifier; _refresh = 0; }
@@ -483,10 +492,32 @@ namespace CapsuleGame
             RefreshTarget();
             if (!_drawerOpen) return;
             Text(_playerDetail, $"Owner {_local.owner} | life {s.life}\nEquipped {Name(s.equipped)} | {s.ability}/{s.phase}\nHP {s.health} | mana {s.mana} | shield {s.shield}\nSpeed {_local.HorizontalSpeed:0.0} | {(motion.grounded ? "Grounded" : motion.sliding ? "Sliding" : "Airborne")}\nCasts {s.activations} | hits {s.hits}\nTraining: player attacks pass through players.");
+            var pm = _local.predictionManager;
             double rtt = network && network.TryGetModule<TickManager>(out var ticks, false) ? ticks.rtt * 1000 : 0;
+            ulong verifiedTick = pm ? pm.verifiedServerTick : 0;
+            ulong leadTicks = tick >= verifiedTick ? tick - verifiedTick : 0;
+            double verifiedConfirmMs = leadTicks * (1000.0 / ControllerContract.TickRate);
             var cfg = _bootstrap ? _bootstrap.RuntimeConfig : null;
             string modeLabel = cfg != null ? cfg.AccessMode.ToString() : "Loopback";
-            Text(_networkDetail, $"Version {ControllerContract.Release} | protocol {ControllerContract.Protocol} | {modeLabel}\nTick {tick} | {ControllerContract.TickRate} Hz\nObserved RTT {rtt:0.0} ms\nInput starvation jumps {_local.predictionManager.starvationJumpsTotal}\nPrediction for local input; server verifies effects.\nAll clients share LabSpawn. Inspection never pauses gameplay.");
+            double managedMiB = GC.GetTotalMemory(false) / (1024.0 * 1024.0);
+            double nativeMiB = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024.0 * 1024.0);
+            string pipelineLine = "";
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+            var pipe = InputPipelineJournal.Snapshot();
+            pipelineLine = pipe.enabled
+                ? $"\nPipeline O0-O9: {pipe.records}/{pipe.capacity} | drop {pipe.dropped} | faults {pipe.faults}"
+                : "\nPipeline O0-O9: inativo (passe -capsuleInputTrace 1)";
+#endif
+            Text(_networkDetail,
+                $"CapsuleLab {ControllerContract.Release} | proto {ControllerContract.Protocol} | {Application.platform} | {modeLabel}\n" +
+                $"Tick {tick} (verified {verifiedTick}) | {ControllerContract.TickRate} Hz | Frame {_smoothedFrameMs:0.1} ms\n" +
+                $"RTT transporte (ping): {rtt:0.0} ms\n" +
+                $"Acao -> predicao local: {_lastPredictedActionMs:0.1} ms | janela verificada: ~{verifiedConfirmMs:0.0} ms\n" +
+                $"Starvation jumps: {(pm ? pm.starvationJumpsTotal : 0)} | Clock skip/rec: {(pm ? pm.inputClockSkippedTicksTotal : 0)}/{(pm ? pm.inputClockRecoveredTicksTotal : 0)}\n" +
+                $"MinLead snaps/pauses: {(pm ? pm.minLeadSnapsTotal : 0)}/{(pm ? pm.leadPausesTotal : 0)} | Rejeitados: {s.rejections} ({s.lastFailure})\n" +
+                $"Mem processo (managed/native): {managedMiB:0.1}/{nativeMiB:0.1} MiB | Piso RAM S4-a: 768 MiB" +
+                pipelineLine +
+                "\nPrediction for local input; server verifies effects. RTT != acao->resultado visivel.");
 #if UNITY_EDITOR || CAPSULE_COMBAT_DIAGNOSTICS
             if (!_debug) _debug = FindAnyObjectByType<CombatDebugView>();
             Text(_collisionDetail, _debug ? _debug.Describe() : "Waiting for collision capture.");
@@ -561,6 +592,40 @@ namespace CapsuleGame
                 return $"Tentando handshake UDP com {addr}:{port}...";
             }
             return "Desconectado — escolha Hospedar, Entrar ou Lab Local.";
+        }
+
+        void UpdateActionLatencySample(in CapsuleMotor.MoveState motion, in CombatState s)
+        {
+            if (_trackingAction)
+            {
+                if (s.activations > _pendingActivations || motion.jumpActivations > _pendingJumps ||
+                    motion.dashActivations > _pendingDashes || s.rejections > _pendingRejections)
+                {
+                    _lastPredictedActionMs = (Time.realtimeSinceStartupAsDouble - _pendingActionTime) * 1000.0;
+                    _trackingAction = false;
+                }
+                else if (Time.realtimeSinceStartupAsDouble - _pendingActionTime > 1.0)
+                {
+                    _trackingAction = false;
+                }
+            }
+
+            if (Application.isFocused && !LabUiInput.KeyboardBlocked && !_helpOpen && !_sessionModalOpen)
+            {
+                var m = Mouse.current;
+                var k = Keyboard.current;
+                bool mouseAction = m != null && m.leftButton.wasPressedThisFrame && !BlocksPointer(m.position.ReadValue());
+                bool keyAction = k != null && (k.spaceKey.wasPressedThisFrame || k.leftCtrlKey.wasPressedThisFrame);
+                if (mouseAction || keyAction)
+                {
+                    _pendingActionTime = Time.realtimeSinceStartupAsDouble;
+                    _pendingActivations = s.activations;
+                    _pendingJumps = motion.jumpActivations;
+                    _pendingDashes = motion.dashActivations;
+                    _pendingRejections = s.rejections;
+                    _trackingAction = true;
+                }
+            }
         }
 
         void UpdateCast(in CombatState s)

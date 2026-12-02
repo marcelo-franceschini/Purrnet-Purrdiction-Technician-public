@@ -19,6 +19,8 @@ namespace CapsuleGame.Combat
         CombatGestureGate _gesture=new CombatGestureGate();
         CombatInput _sample;
         Camera _camera;
+        uint _actorId;
+        ulong _ownerId;
         public int Dropped {get;private set;}
         void Seed(in CombatState state)
         {
@@ -41,17 +43,27 @@ namespace CapsuleGame.Combat
             bool aim=(trigger==TriggerKind.Press||trigger==TriggerKind.Release)&&Aim(out point);
             var command=new CombatCommand {sequence=unchecked(_sequence+1),life=_life,tick=tick,
                 ability=ability,trigger=trigger,point=point,validAim=aim,modifier=modifier};
-            if(_delivery.Push(command)){_sequence=command.sequence;return true;}
+            if(_delivery.Push(command))
+            {
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+                InputPipelineJournal.Command(0, _actorId, command, tick, 1, _ownerId);
+#endif
+                _sequence=command.sequence;return true;
+            }
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
+            InputPipelineJournal.Command(0, _actorId, command, tick, 4, _ownerId);
+#endif
             Dropped++;return false;
         }
         public void RequestWeapon(AbilityId id){if(CombatContract.Primary(id))_requested=id;}
         public void RequestModifier(ModifierId id){if(CombatContract.KnownModifier(id)){_requestedModifier=id;_hasModifierRequest=true;_modifierRequestStarted=false;}}
-        public void Capture(in CombatState state,ulong tick)
+        public void Capture(in CombatState state,ulong tick,uint actorId=0,ulong ownerId=0)
         {
+            _actorId=actorId;_ownerId=ownerId;
             Seed(state);
             if(_frame==Time.frameCount)return;
             _frame=Time.frameCount;
-            _delivery.Prune(state.life,tick);
+            _delivery.Prune(state.life,tick,_actorId,_ownerId);
             var k=Keyboard.current;var m=Mouse.current;
             bool blocked=!Application.isFocused||LabUiInput.KeyboardBlocked||!state.Alive;
             bool overUi=m!=null&&LabUiInput.PointerBlocked(m.position.ReadValue());
@@ -94,11 +106,12 @@ namespace CapsuleGame.Combat
             _sample.chargeHeld=_gesture.Held&&_desired==AbilityId.Charge;
             if(_sample.channelHeld)_sample.validAim=Aim(out _sample.point);
         }
-        public CombatInput Read(in CombatState state,ulong tick)
+        public CombatInput Read(in CombatState state,ulong tick,uint actorId=0,ulong ownerId=0)
         {
+            _actorId=actorId;_ownerId=ownerId;
             Seed(state);
             if(!Application.isFocused||LabUiInput.KeyboardBlocked||!state.Alive){_delivery.Reset();return default;}
-            CombatInput result=_sample;_delivery.CopyInto(ref result,state.life,tick);
+            CombatInput result=_sample;_delivery.CopyInto(ref result,state.life,tick,_actorId,_ownerId);
             return result;
         }
         public void Reset(){_seeded=false;_delivery.Reset();_camera=null;_frame=-1;}

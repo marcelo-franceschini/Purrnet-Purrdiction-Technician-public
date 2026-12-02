@@ -12,8 +12,9 @@ namespace CapsuleGame
         bool _seeded;
         readonly CombatInputCapture _combat=new CombatInputCapture();
         CapsuleMotor _motor;
+        CombatActor _actor;
         int _captureFrame=-1,_recoveryFrame=-1,_clockFrame=-1;
-        void Awake()=>_motor=GetComponent<CapsuleMotor>();
+        void Awake(){_motor=GetComponent<CapsuleMotor>();_actor=GetComponent<CombatActor>();}
         void Update()
         {
             if(!_motor||!_motor.isOwner||!_motor.predictionManager)return;
@@ -54,7 +55,10 @@ namespace CapsuleGame
             _captureFrame=Time.frameCount;
             Seed(state);
             if(!_motor)_motor=GetComponent<CapsuleMotor>();
-            _combat.Capture(state.combat,_motor&&_motor.predictionManager?_motor.predictionManager.localTick:0);
+            if(!_actor)_actor=GetComponent<CombatActor>();
+            uint actorId=_actor?_actor.ObjectId:0;
+            ulong ownerId=_motor&&_motor.owner.HasValue?_motor.owner.Value.id.value:0;
+            _combat.Capture(state.combat,_motor&&_motor.predictionManager?_motor.predictionManager.localTick:0,actorId,ownerId);
             var k = Keyboard.current;
             if (k == null || !Application.isFocused || LabUiInput.KeyboardBlocked) return;
             if (k.spaceKey.wasPressedThisFrame) _jump = unchecked(_jump + 1);
@@ -66,7 +70,10 @@ namespace CapsuleGame
             Seed(state);
             var input = new CapsuleMotor.MoveInput { hasSample = true, jumpSequence = _jump, dashSequence = _dash };
             if(!_motor)_motor=GetComponent<CapsuleMotor>();
-            input.combat=_combat.Read(state.combat,_motor&&_motor.predictionManager?_motor.predictionManager.localTick:0);
+            if(!_actor)_actor=GetComponent<CombatActor>();
+            uint actorId=_actor?_actor.ObjectId:0;
+            ulong ownerId=_motor&&_motor.owner.HasValue?_motor.owner.Value.id.value:0;
+            input.combat=_combat.Read(state.combat,_motor&&_motor.predictionManager?_motor.predictionManager.localTick:0,actorId,ownerId);
 #if CAPSULE_SMOKE_TESTS
             if (CapsuleSmokeAgent.TryRead(state, ref input)) return input;
 #endif

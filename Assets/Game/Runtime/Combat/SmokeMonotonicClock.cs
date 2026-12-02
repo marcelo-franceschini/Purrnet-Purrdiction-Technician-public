@@ -1,4 +1,4 @@
-#if CAPSULE_SMOKE_TESTS
+#if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
 using System;
 using System.Runtime.InteropServices;
 

@@ -70,6 +70,10 @@ namespace CapsuleGame
             _config = SessionConfig.LoadFromEnvironment();
             if (_config.DeferToSmokeHarness || !_network || !_transport) return;
 
+#if !CAPSULE_SMOKE_TESTS && CAPSULE_COMBAT_DIAGNOSTICS
+            InputPipelineJournal.BeginFromArgsIfEnabled(_config.Role == SessionBootRole.DedicatedServer);
+#endif
+
             ApplyPolicyAndTransport(_config);
 
             if (!string.IsNullOrEmpty(_config.ConfigError))
@@ -494,6 +498,9 @@ namespace CapsuleGame
         {
             if (_shutdownLogged) return;
             _shutdownLogged = true;
+#if !CAPSULE_SMOKE_TESTS && CAPSULE_COMBAT_DIAGNOSTICS
+            InputPipelineJournal.SaveIfStarted();
+#endif
             if (_network && _network.isServer)
             {
                 Debug.Log("[CapsuleServer] Shutdown requested; stopping authoritative server cleanly.");

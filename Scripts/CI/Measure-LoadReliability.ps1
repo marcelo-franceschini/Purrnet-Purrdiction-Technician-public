@@ -120,6 +120,13 @@ $unaccepted = @($requests.GetEnumerator() | Where-Object { -not $accepted.Contai
 
 $result = [ordered]@{
     passed = ($problems.Count -eq 0)
+    executionHeader = [ordered]@{
+        release = Get-ProjectReleaseVersion (Join-Path $PSScriptRoot '../..')
+        utc = [DateTime]::UtcNow.ToString('O')
+        targetPlatform = if (Test-IsLinuxHost) { 'Linux' } else { 'Windows' }
+        profile = $Profile
+        rttVsActionDistinction = 'localEmissionToServerAcceptanceMs measures generator-to-authoritative acceptance, separate from Transport RTT (ping) and visible UI prediction.'
+    }
     attemptedUnique = $requests.Count
     acceptedUnique = $accepted.Count
     unacceptedUnique = ($requests.Count - $accepted.Count)

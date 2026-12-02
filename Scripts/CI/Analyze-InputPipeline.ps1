@@ -119,9 +119,27 @@ $rows = @(foreach ($item in $requests.Values) {
     }
 })
 
+$unknownCount = @($rows | Where-Object conclusion -eq 'etapa desconhecida').Count
+$lateOrPrunedCount = @($rows | Where-Object conclusion -eq 'original-external-tick-observed-old-or-pruned').Count
+$tooFarCount = @($rows | Where-Object conclusion -eq 'external-tick-observed-too-far').Count
+$rejectedAtGameplayCount = @($rows | Where-Object conclusion -eq 'reached-gameplay-see-domain-rejection-events').Count
+$duplicateQueueCount = @($rows | Where-Object { $_.explicitQueueDecisions -contains 3 }).Count
+
 [ordered]@{
-    analysisCompleted = $true; qualification = $false; cohort = $rows.Count
-    accepted = @($rows | Where-Object accepted).Count; windows = $windows
+    analysisCompleted = $true; qualification = $false
+    executionHeader = [ordered]@{
+        release = Get-ProjectReleaseVersion (Join-Path $PSScriptRoot '../..')
+        utc = [DateTime]::UtcNow.ToString('O')
+        targetPlatform = if (Test-IsLinuxHost) { 'Linux' } else { 'Windows' }
+    }
+    cohort = $rows.Count
+    accepted = @($rows | Where-Object accepted).Count
+    rejectedAtGameplay = $rejectedAtGameplayCount
+    lateOrPruned = $lateOrPrunedCount
+    tooFar = $tooFarCount
+    etapaDesconhecida = $unknownCount
+    duplicateQueueObservations = $duplicateQueueCount
+    windows = $windows
     commandObservationsOutsidePressCohort = $outsideCohort; journals = @($journalReports); requests = $rows
     scope = 'Complete emitted Press cohort retained. An observed old/pruned copy does not establish the fate of every resend. Repeated window headers are not physical packet identities; unlocalized losses without physical network observation are recorded as etapa desconhecida.'
 } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $output -Encoding UTF8

@@ -26,6 +26,7 @@ $forbidden = @(
     'InputPipelineDiagnosticHooks',
     'InputPipelineDiagnostics',
     'InputPipelineJournal',
+    'PredictionManagerInputDiagnostics',
     'HardwareTimingFixture',
     'CapsuleSmokeAgent',
     'CombatSmokeScenario',
@@ -59,7 +60,7 @@ foreach ($kind in @('client', 'server')) {
         $types = @($assembly.MainModule.Types)
         $names = @($types | ForEach-Object FullName)
         foreach ($name in $forbidden) {
-            if (@($types | Where-Object Name -eq $name).Count) {
+            if (@($types | Where-Object { $_.Name -eq $name -or $_.FullName -like "*.$name+*" -or $_.FullName -like "*.$name/*" }).Count) {
                 throw "$kind contains forbidden test/diagnostic type $name"
             }
         }
