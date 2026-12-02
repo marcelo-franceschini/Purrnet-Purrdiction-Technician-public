@@ -92,3 +92,14 @@ Nenhum usado (inline). Worktrees e branches `task/*`: nenhum criado.
 ## Próximos passos
 
 Run concluída. Retomada pelas pendências do PR #6: Windows, duas redes, proteção da `main`, variáveis do CI Unity, S4-a em escala real.
+
+
+## PR 2 (empilhado sobre o PR 1): ferramentas 100% Python e refatoração da camada de sessão
+
+- 2026-12-02T04:00 a 07:10 — Branch `refactor/clean-architecture` (base `feat/base-multiplayer`).
+- **Python-only:** pacote `Scripts/capsule/` (stdlib, 3.10+), entrada única `python3 -B Scripts/capsule.py <comando>`. Todos os `.ps1` e `.sh` removidos; regra no `repo_checks` impede a volta. O hash da fonte em Python é idêntico ao do C#/PowerShell. A inspeção de assemblies usa leitor ECMA-335 próprio (validado contra Mono.Cecil: 82 tipos e as constantes).
+- **Subagentes Haiku (effort max):** 10 lançamentos (environment, packaging, checkout+qualification, analysis, governance+launch, smoke, authority, input timing, load, package smoke+S4-a) mais testes e documentação. A conta bateu o limite de 5 h no meio da 1ª leva (HTTP 429, reset 6h); retomei por SendMessage e eles terminaram. Revisei cada relatório; integrei os contratos de `load` (assinatura de `combat_load`, diretório de evidência no `.result` da exceção, bytes privados via `process_private_mib`).
+- **Verificações pelo Python (Linux, Unity real):** `verify` completo PASS (9 suítes; `SessionNetworkContract` 31 casos); `verify --full` PASS (autoridade 30 casos, combate com 80±20 ms e 2%, matrizes de modificadores, matriz de tempo); `package` + `package-smoke` PASS (tar.gz e AppImage); `unittest` 59 testes (56 controles do verificador + 3). Windows e Python 3.10 não executados (só gramática).
+- **Refatoração (Fase 1):** `SessionConfig` (616 linhas) dividido em modelos, argumentos, token, endpoint e leitor de arquivo; `LabSessionBootstrap` com métodos curtos, memória da última sessão e textos extraídos; `SessionOverlay` sem validação de formulário, status e textos de falha. Defeito achado pelos testes de caracterização: `:5000` era aceito como host. Testes de sessão: 17 -> 31.
+- **Achados:** o `-Full` do PowerShell escolhia `docker0` (172.17.0.1) e falhava; o Python usa o endereço da rota padrão. Três SHAs de ações inexistentes foram corrigidos no PR 1.
+- **Pendente (PR 2):** Windows e Python 3.10 nunca executados; Fases 2 e 3 da refatoração (rede/predição e Editor); itens 2, 5, 7 e 8 do backlog.
