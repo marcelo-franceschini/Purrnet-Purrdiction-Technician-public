@@ -188,14 +188,20 @@ def main() -> int:
     if srv_apps and cli_apps:
         os.chmod(srv_apps[-1], 0o755)
         os.chmod(cli_apps[-1], 0o755)
-        results.append(
-            run_handshake(
-                [srv_apps[-1], "--appimage-extract-and-run"],
-                [cli_apps[-1], "--appimage-extract-and-run"],
-                "appimage",
-                reports_dir,
-            )
-        )
+        # The AppImage runtime in --appimage-extract-and-run mode does not forward SIGTERM to the
+        # player, so extract once and run AppRun (which execs the player) to test a real shutdown.
+        app_dir = tempfile.mkdtemp(prefix="capsule-appimage-unpack-")
+        try:
+            apprun = {}
+            for kind, path in (("server", srv_apps[-1]), ("client", cli_apps[-1])):
+                work = os.path.join(app_dir, kind)
+                os.makedirs(work)
+                subprocess.run([path, "--appimage-extract"], cwd=work, check=True,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+                apprun[kind] = os.path.join(work, "squashfs-root", "AppRun")
+            results.append(run_handshake([apprun["server"]], [apprun["client"]], "appimage", reports_dir))
+        finally:
+            shutil.rmtree(app_dir, ignore_errors=True)
 
     summary = {"passed": all(r["passed"] for r in results), "target": "Linux", "runs": results}
     with open(os.path.join(reports_dir, "package-smoke.json"), "w", encoding="utf-8") as f:
