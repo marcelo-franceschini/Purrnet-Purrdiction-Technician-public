@@ -31,6 +31,7 @@ public static class GoldenMasterChecks
     const uint MinimumActivations = 25;
     static readonly ulong[] CombatSeeds = { 1, 2, 3, 4, 5, 6, 7, 8 };
     static readonly ulong[] MotorSeeds = { 11, 12, 13 };
+    static readonly ulong[] VoidSeeds = { 21, 22 };
     static readonly long[] PhaseCoverage = new long[6];
 
     [Serializable]
@@ -289,7 +290,9 @@ public static class GoldenMasterChecks
             controller.height = template.height; controller.radius = template.radius; controller.center = template.center;
             controller.skinWidth = template.skinWidth; controller.stepOffset = template.stepOffset;
             controller.slopeLimit = template.slopeLimit; controller.minMoveDistance = template.minMoveDistance;
-            foreach (ulong seed in MotorSeeds) into["motor.walk." + seed] = RunMotor(controller, go, seed);
+            foreach (ulong seed in MotorSeeds) into["motor.walk." + seed] = RunMotor(controller, go, seed, new Vector3(-15, .04f, -12), MotorTicks);
+            // Far outside the arena nothing supports the capsule: it falls past the kill plane and recovers at its spawn.
+            foreach (ulong seed in VoidSeeds) into["motor.void." + seed] = RunMotor(controller, go, seed, new Vector3(500, 5, 500), 900);
         }
         finally
         {
@@ -299,11 +302,10 @@ public static class GoldenMasterChecks
         }
     }
 
-    static string RunMotor(CharacterController controller, GameObject go, ulong seed)
+    static string RunMotor(CharacterController controller, GameObject go, ulong seed, Vector3 start, int ticks)
     {
         var rng = new Rng(seed);
         var chain = new Chain();
-        var start = new Vector3(-15, .04f, -12);
         controller.enabled = false;
         go.transform.position = start;
         controller.enabled = true;
@@ -312,7 +314,7 @@ public static class GoldenMasterChecks
         uint jumpSequence = 0, dashSequence = 0;
         Vector2 move = Vector2.up;
         bool run = false;
-        for (int i = 0; i < MotorTicks; i++)
+        for (int i = 0; i < ticks; i++)
         {
             if (rng.Chance(8)) move = new Vector2(rng.Range(-1f, 1f), rng.Range(-1f, 1f));
             if (rng.Chance(4)) run = !run;
