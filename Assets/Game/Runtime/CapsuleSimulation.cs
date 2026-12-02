@@ -26,10 +26,16 @@ namespace CapsuleGame
             public Vector3 normal;
             public float separation;
         }
-        public static bool ConsumeAction(uint sequence, ref uint consumed)
+        // An action sequence is fresh when it is ahead of the last consumed one by at most MaxActionAdvance (uint wrap-around safe).
+        public static bool IsFreshAction(uint sequence, uint consumed)
         {
             uint advance = unchecked(sequence - consumed);
-            if (advance == 0 || advance > ControllerContract.MaxActionAdvance) return false;
+            return advance != 0 && advance <= ControllerContract.MaxActionAdvance;
+        }
+
+        public static bool ConsumeAction(uint sequence, ref uint consumed)
+        {
+            if (!IsFreshAction(sequence, consumed)) return false;
             consumed = sequence;
             return true;
         }
