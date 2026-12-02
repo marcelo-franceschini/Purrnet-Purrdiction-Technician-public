@@ -1,6 +1,24 @@
-# Plano de Pull Requests Empilhados (Stacked PRs)
+# Plano de Pull Requests
 
-Como esta estação não possui sessão `gh` autenticada (`gh auth status` sem login), nenhuma alteração foi enviada diretamente para `main` e todo o trabalho foi organizado em **4 branches empilhadas** (`Fase 1` -> `Fase 2` -> `Fase 3` -> `Fase 4`) com escopo pequeno e revisável por fase.
+## Decisão vigente (2026-12-02): PR único
+
+Com `gh` autenticado e permissão de `push` (sem `admin`) no remoto `upstream` (`kenzorxuauj/Purrnet-Purrdiction-Technician`), a entrega segue em **um PR único**:
+
+| Base | Head | Título (Conventional Commits) |
+| --- | --- | --- |
+| `main` | `feat/base-multiplayer` | `feat(multiplayer): add cross-platform CI, releases, private sessions and O0-O9 diagnostics` |
+
+- `feat/base-multiplayer` foi criada a partir de `feat/o0-o9-diagnostics-and-s4a` (topo da pilha), sem reescrever histórico; contém as quatro fases mais os commits desta run.
+- As branches empilhadas abaixo permanecem **apenas locais** (não foram enviadas ao remoto) e servem como histórico/roteiro de revisão por fase.
+- O PR **não é mesclado pela run**: a mesclagem é ato do mantenedor (preferencialmente *squash*, título já em Conventional Commits).
+- Os PRs #2 e #5 já existentes no alvo não pertencem a este trabalho e não foram alterados.
+- Acompanhamento: [Diario-Execucao-Base-Multiplayer.md](Diario-Execucao-Base-Multiplayer.md) e [Status-Execucao-Base-Multiplayer.md](Status-Execucao-Base-Multiplayer.md).
+
+---
+
+## Histórico: roteiro de PRs empilhados (não adotado)
+
+Na primeira passagem desta estação não havia sessão `gh` autenticada (`gh auth status` sem login); nenhuma alteração foi enviada diretamente para `main` e todo o trabalho foi organizado em **4 branches empilhadas** (`Fase 1` -> `Fase 2` -> `Fase 3` -> `Fase 4`) com escopo pequeno e revisável por fase.
 
 ```text
 main (2f12951)
@@ -23,7 +41,7 @@ main (2f12951)
 
 ---
 
-## Comandos Prontos Após `gh auth login`
+## Comandos do roteiro empilhado (histórico; não executar para o PR único)
 
 ```bash
 # 1. Subir as 4 branches empilhadas
