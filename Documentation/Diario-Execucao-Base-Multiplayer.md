@@ -70,6 +70,10 @@ Nenhum até o momento (inline).
 - 2026-12-02T02:38:00-03:00 — PR #6 aberto (`gh pr create`, base `main`). `ControllerLab.unity` sem diff contra `main`.
 - 2026-12-02T02:40:00-03:00 — CI: `Format and Lint` pass (7 s), `Static Analysis and Verifier Tests` pass (18 s), `PR Unity Verification` **skipped** (`vars.UNITY_EXECUTION_MODE` não definida), `PR Title` **não disparou**: usa `pull_request_target`, que só executa a versão do workflow já presente em `main`. Nenhuma falha causada pelo código.
 - 2026-12-02T02:50:00-03:00 — **Correção de destino:** o usuário informou que o PR deve ser único e no fork dele (`origin`, `marcelo-franceschini/...`), não em `kenzorxuauj`. O prompt mandava `upstream`; o PR #6 em `kenzorxuauj` foi aberto por esse motivo e **não foi fechado nem apagado** (ação em repo de terceiro, aguarda decisão do usuário). Branch enviada ao `origin` e PR único aberto lá (ver cabeçalho).
+- 2026-12-02T02:49:00-03:00 — Decisão do usuário: Unity no CI roda na máquina dele (self-hosted, sem secrets). Runner `boss-cachyos-unity` (actions/runner 2.338.2, sha256 `baebf204...` conferido) registrado no fork, label `unity-6000.6.8f1`; variável `UNITY_EXECUTION_MODE=self-hosted`. Windows self-hosted virou opt-in (`UNITY_SELF_HOSTED_WINDOWS=true`) para não ficar na fila sem runner Windows.
+- 2026-12-02T02:55:00-03:00 — 1º run Unity no CI falhou: **3 SHAs de actions fixados não existiam** (`actions/cache`, `actions/download-artifact`, `game-ci/unity-builder`); `check_workflows.py` só valida o formato. Corrigidos para os commits reais das tags (`d4323d4d...`, `d3f86a10...`, `4423ee75...`) e conferidos por `gh api`. SHA `b8644a0`.
+- 2026-12-02T03:00:00-03:00 — 2º run falhou em "checkout limpo": `?? .vscode/`, gerado pelo Unity (`ide.visualstudio`). `.vscode/` no `.gitignore` (`86b88dd`).
+- 2026-12-02T03:06:00-03:00 — 3º run: `unity-ci / Unity Self-Hosted (Linux)` **pass (4m6s)**, `Format and Lint` pass, `Static Analysis` pass.
 
 ## Subagentes (final)
 Nenhum usado (inline). Worktrees e branches `task/*`: nenhum criado.
