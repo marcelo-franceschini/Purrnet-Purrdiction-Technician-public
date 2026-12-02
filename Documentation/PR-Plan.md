@@ -2,7 +2,7 @@
 
 ## Decisão vigente (2026-12-02): PR único
 
-Com `gh` autenticado e permissão de `push` (sem `admin`) no remoto `upstream` (`kenzorxuauj/Purrnet-Purrdiction-Technician`), a entrega segue em **um PR único**:
+Com `gh` autenticado e permissão de `push` (sem `admin`) no remoto `upstream` (`marcelo-franceschini/Purrnet-Purrdiction-Technician`), a entrega segue em **um PR único**:
 
 | Base | Head | Título (Conventional Commits) |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ gh pr create --base feat/private-internet-multiplayer --head feat/o0-o9-diagnost
   --body "Implementa Fase 4: pipeline O0-O9, metricas SessionOverlay, smoke real de pacotes release e experimento S4-a."
 
 # 3. Aplicar branch protection na main (requer admin do repositorio)
-./.github/governance/apply-branch-protection.sh kenzorxuauj/Purrnet-Purrdiction-Technician main
+./.github/governance/apply-branch-protection.sh marcelo-franceschini/Purrnet-Purrdiction-Technician main
 ```
 
 > [!TIP]

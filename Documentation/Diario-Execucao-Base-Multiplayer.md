@@ -2,7 +2,7 @@
 
 - **Início:** 2026-12-02T01:27:43-03:00
 - **Branch de integração:** `feat/base-multiplayer` (criada a partir de `feat/o0-o9-diagnostics-and-s4a`, `8ba8b6f`)
-- **PR:** [#6](https://github.com/kenzorxuauj/Purrnet-Purrdiction-Technician/pull/6) (aberto, não mesclado)
+- **PR:** [PR 1 em marcelo-franceschini](https://github.com/marcelo-franceschini/Purrnet-Purrdiction-Technician/pull/1) (aberto, não mesclado). O PR 6 em kenzorxuauj foi aberto por engano (ver entregas).
 - **Status detalhado:** [Status-Execucao-Base-Multiplayer.md](Status-Execucao-Base-Multiplayer.md)
 - **Prompt da run:** [Prompt-Continuacao-Autonoma.md](Prompt-Continuacao-Autonoma.md)
 
@@ -69,6 +69,7 @@ Nenhum até o momento (inline).
 - 2026-12-02T02:36:00-03:00 — Status atualizado (`docs(status)`); `git push -u upstream feat/base-multiplayer` -> branch nova criada. Offline: `verify_repo` 144/144, `check_workflows` PASS, `check_formatting` PASS 95, `git diff --check` ok.
 - 2026-12-02T02:38:00-03:00 — PR #6 aberto (`gh pr create`, base `main`). `ControllerLab.unity` sem diff contra `main`.
 - 2026-12-02T02:40:00-03:00 — CI: `Format and Lint` pass (7 s), `Static Analysis and Verifier Tests` pass (18 s), `PR Unity Verification` **skipped** (`vars.UNITY_EXECUTION_MODE` não definida), `PR Title` **não disparou**: usa `pull_request_target`, que só executa a versão do workflow já presente em `main`. Nenhuma falha causada pelo código.
+- 2026-12-02T02:50:00-03:00 — **Correção de destino:** o usuário informou que o PR deve ser único e no fork dele (`origin`, `marcelo-franceschini/...`), não em `kenzorxuauj`. O prompt mandava `upstream`; o PR #6 em `kenzorxuauj` foi aberto por esse motivo e **não foi fechado nem apagado** (ação em repo de terceiro, aguarda decisão do usuário). Branch enviada ao `origin` e PR único aberto lá (ver cabeçalho).
 
 ## Subagentes (final)
 Nenhum usado (inline). Worktrees e branches `task/*`: nenhum criado.
