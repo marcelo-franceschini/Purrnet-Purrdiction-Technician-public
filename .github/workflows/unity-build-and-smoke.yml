@@ -80,7 +80,7 @@ jobs:
           persist-credentials: false
 
       - name: Restore Unity Library cache
-        uses: actions/cache@1c35272a3382761895a205a7672e61a6c0b93850 # v4.2.2
+        uses: actions/cache@d4323d4df104b026a6aa633fdb11d772146be0bf # v4.2.2
         with:
           path: Library
           key: unity-lib-${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
@@ -107,7 +107,7 @@ jobs:
 
       - name: Cache appimagetool for Linux AppImage packaging
         if: ${{ matrix.target == 'Linux' }}
-        uses: actions/cache@1c35272a3382761895a205a7672e61a6c0b93850 # v4.2.2
+        uses: actions/cache@d4323d4df104b026a6aa633fdb11d772146be0bf # v4.2.2
         with:
           path: ~/.local/share/capsule-tools
           key: appimagetool-x86_64-continuous
@@ -241,7 +241,7 @@ jobs:
           persist-credentials: false
 
       - name: Restore Unity Library cache
-        uses: actions/cache@1c35272a3382761895a205a7672e61a6c0b93850 # v4.2.2
+        uses: actions/cache@d4323d4df104b026a6aa633fdb11d772146be0bf # v4.2.2
         with:
           path: Library
           key: unity-gameci-${{ matrix.platform }}-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
@@ -249,7 +249,7 @@ jobs:
             unity-gameci-${{ matrix.platform }}-
 
       - name: Build Unity player via GameCI
-        uses: game-ci/unity-builder@4423ee73dfb201a09d3c50005d540203f563d6b0 # v4.8.2
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -294,7 +294,7 @@ jobs:
           persist-credentials: false
 
       - name: Download built endpoints
-        uses: actions/download-artifact@d3f86a161099684c31165466848be497561f93f6 # v4.3.0
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: raw-build-${{ matrix.raw_target }}-*
           path: Build
@@ -302,7 +302,7 @@ jobs:
 
       - name: Restore appimagetool cache (Linux)
         if: ${{ matrix.target == 'Linux' }}
-        uses: actions/cache@1c35272a3382761895a205a7672e61a6c0b93850 # v4.2.2
+        uses: actions/cache@d4323d4df104b026a6aa633fdb11d772146be0bf # v4.2.2
         with:
           path: ~/.local/share/capsule-tools
           key: appimagetool-x86_64-continuous
