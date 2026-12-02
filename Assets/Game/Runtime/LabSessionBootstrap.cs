@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Sockets;
 using CapsuleGame.Combat;
 using PurrNet;
+using PurrNet.Authentication;
 using PurrNet.Transports;
 using UnityEngine;
 
