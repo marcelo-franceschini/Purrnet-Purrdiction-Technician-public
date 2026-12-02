@@ -143,9 +143,6 @@ if (-not $SkipGitIndex) {
                 if ($psMatch.Groups[1].Value -ne $rpVersion) {
                     $problems.Add("Version mismatch: ProjectSettings bundleVersion=$($psMatch.Groups[1].Value) vs manifest=$rpVersion")
                 }
-                if ($psMatch.Groups[2].Value -notmatch 'x-release-please-version') {
-                    $problems.Add('ProjectSettings/ProjectSettings.asset bundleVersion missing x-release-please-version marker.')
-                }
             }
         }
     }

@@ -23,11 +23,11 @@ O manifesto [.release-please-manifest.json](../.release-please-manifest.json) e 
 | --- | --- | --- |
 | `.release-please-manifest.json` | `".": "0.2.7"` | Estado atual rastreado pelo Release Please. |
 | `Assets/Game/Runtime/ControllerContract.cs` | `public const string Release = "0.2.7", ... // x-release-please-version` | Versão compilada no binário cliente/servidor e lida dinamicamente pelos scripts de CI/empacotamento. |
-| `ProjectSettings/ProjectSettings.asset` | `bundleVersion: 0.2.7 # x-release-please-version` | Metadado de versão do Unity Player (`PlayerSettings.bundleVersion`). |
+| `ProjectSettings/ProjectSettings.asset` | `bundleVersion: 0.2.7` (sem marcador; **não** está em `extra-files`) | Metadado de versão do Unity Player (`PlayerSettings.bundleVersion`). Atualizado manualmente no PR de release (ver aviso abaixo). |
 | `CHANGELOG.md` | Gerenciado por `release-please` abaixo de `# Changelog` | Notas de versão contínuas, mantendo intacto o registro histórico `## Git repository migration`. |
 
 > [!WARNING]
-> **Preservação do marcador em `ProjectSettings.asset`:** Ao salvar *Project Settings* no Unity Editor, o serializador YAML da Unity pode remover o comentário `# x-release-please-version`. As checagens de repositório (`Scripts/Tools/Test-Repository.ps1` e `Scripts/Tools/verify_repo.py`) validam a paridade entre `.release-please-manifest.json`, `ControllerContract.Release` e `ProjectSettings.bundleVersion`, além da presença do marcador `x-release-please-version` em ambos os arquivos.
+> **`ProjectSettings.asset` fora do Release Please:** o Unity reserializa o asset a cada execução do Editor e **remove comentários YAML**, então o marcador `# x-release-please-version` não sobrevive (observado em Unity `6000.6.8f1`, 2026-12-02). O updater `yaml` do Release Please (17.11.2) também não consegue analisar esse asset (`%TAG !u!`). Por isso `bundleVersion` não é atualizado automaticamente. As checagens de repositório (`Scripts/Tools/Test-Repository.ps1` e `Scripts/Tools/verify_repo.py`) continuam exigindo a **paridade** entre `.release-please-manifest.json`, `ControllerContract.Release` (com marcador) e `ProjectSettings.bundleVersion`; no PR de release, o CI falha até o mantenedor sincronizar o asset com um commit na branch do PR: `sed -i 's/^\(  bundleVersion: \).*/\1X.Y.Z/' ProjectSettings/ProjectSettings.asset` (trocando `X.Y.Z` pela nova versão).
 
 ### Leitura Dinâmica nos Scripts
 

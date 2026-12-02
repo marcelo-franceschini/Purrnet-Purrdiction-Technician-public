@@ -182,8 +182,6 @@ def check_repository(project_path: str, skip_git_index: bool = False) -> dict:
                 else:
                     if m.group(1) != rp_version:
                         problems.append(f"Version mismatch: ProjectSettings bundleVersion={m.group(1)} vs manifest={rp_version}")
-                    if "x-release-please-version" not in m.group(2):
-                        problems.append("ProjectSettings/ProjectSettings.asset bundleVersion missing x-release-please-version marker.")
 
     if problems:
         raise RuntimeError("\n".join(problems))
