@@ -36,6 +36,7 @@ ROOT_FILES = {
     ".editorconfig",
     "release-please-config.json",
     ".release-please-manifest.json",
+    "server-config.example.json",
 }
 
 GUID_RE = re.compile(r"^guid:\s*([0-9a-f]{32})$", re.MULTILINE)

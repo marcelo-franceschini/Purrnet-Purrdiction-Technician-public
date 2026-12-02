@@ -28,7 +28,7 @@ $env:CAPSULE_BUILD_RUN_ID = $runId
 $passed = $false
 $failure = $null
 $suites = [Collections.Generic.List[object]]::new()
-$requiredSuites = @('motor', 'combat', 'training', 'shield', 'modifier', 'authority', 'input-timing', 'input-clock-sdk')
+$requiredSuites = @('motor', 'combat', 'training', 'shield', 'modifier', 'authority', 'input-timing', 'input-clock-sdk', 'session-network')
 $receiptPath = Join-Path $projectRoot ("TestResults/Verification/$runId.json")
 [void][IO.Directory]::CreateDirectory((Split-Path $receiptPath))
 $editorLogPath = Join-Path $projectRoot ("TestResults/Verification/$runId.editor.log")

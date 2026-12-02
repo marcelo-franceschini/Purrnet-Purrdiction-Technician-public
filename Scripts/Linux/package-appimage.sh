@@ -29,7 +29,9 @@ package_kind() {
   mkdir -p "$stage/$bundle_name"
   cp -a "$src/." "$stage/$bundle_name/"
 
-  if [ -f "$ROOT/Scripts/Linux/server-config.example.json" ]; then
+  if [ -f "$ROOT/server-config.example.json" ]; then
+    cp "$ROOT/server-config.example.json" "$stage/$bundle_name/server-config.example.json"
+  elif [ -f "$ROOT/Scripts/Linux/server-config.example.json" ]; then
     cp "$ROOT/Scripts/Linux/server-config.example.json" "$stage/$bundle_name/server-config.example.json"
   fi
 

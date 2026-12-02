@@ -13,6 +13,7 @@
       </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="toolbar" class="toolbar">
+      <ui:Button name="session-button" text="Sessão"/>
       <ui:Button name="volumes" text="Volumes ON"/>
       <ui:Button name="inspector" text="F1 · Lab"/>
       <ui:Button name="help-button" text="?"/>
@@ -57,6 +58,42 @@
         <ui:Label name="network-detail" class="detail"/>
         <ui:Label text="Inspection does not pause the session. Preview and prediction are not confirmed damage. Traces are bounded samples; drops are visible." class="muted detail"/>
       </ui:ScrollView>
+    </ui:VisualElement>
+    <ui:VisualElement name="session-modal" class="session-backdrop">
+      <ui:VisualElement class="session-card panel">
+        <ui:VisualElement class="drawer-title">
+          <ui:Label text="SESSÃO MULTIPLAYER / ONLINE" class="brand"/>
+          <ui:Button name="close-session-modal" text="×"/>
+        </ui:VisualElement>
+        <ui:Label name="session-status" text="Desconectado — escolha Hospedar, Entrar ou Lab Local." class="session-status"/>
+        <ui:Label name="session-error" text="" class="session-error"/>
+        <ui:ScrollView class="session-scroll" mode="Vertical">
+          <ui:Label text="HOSPEDAR (CLIENTE + SERVIDOR)" class="section"/>
+          <ui:VisualElement class="session-grid">
+            <ui:TextField name="host-name" label="Nome da sessão" value="CapsuleLab"/>
+            <ui:TextField name="host-port" label="Porta UDP" value="5000"/>
+            <ui:TextField name="host-max-players" label="Máx. jogadores (1–30)" value="30"/>
+            <ui:TextField name="host-token" label="Token / senha (opcional)" value=""/>
+            <ui:Toggle name="host-allow-internet" label="Permitir Internet (PrivateInternet — aceita IPs externos)" value="true"/>
+          </ui:VisualElement>
+          <ui:VisualElement class="session-actions">
+            <ui:Button name="start-host-button" text="Iniciar Host"/>
+            <ui:Button name="start-local-lab-button" text="Lab Local (127.0.0.1)"/>
+          </ui:VisualElement>
+          <ui:Label text="ENTRAR EM SESSÃO REMOTA" class="section"/>
+          <ui:VisualElement class="session-grid">
+            <ui:TextField name="join-address" label="IP, domínio ou IP VPN (ex.: Tailscale)" value="127.0.0.1"/>
+            <ui:TextField name="join-port" label="Porta UDP" value="5000"/>
+            <ui:TextField name="join-token" label="Token / senha (se exigida)" value=""/>
+          </ui:VisualElement>
+          <ui:VisualElement class="session-actions">
+            <ui:Button name="start-join-button" text="Conectar"/>
+            <ui:Button name="reconnect-button" text="Reconectar"/>
+            <ui:Button name="disconnect-button" text="Desconectar"/>
+          </ui:VisualElement>
+          <ui:Label text="Dica: libere a porta UDP no firewall e faça Port Forwarding no roteador. Sem IPv4 público (CGNAT), use Tailscale ou ZeroTier (veja Documentation/Guia-Sessao-Privada.md)." class="muted detail"/>
+        </ui:ScrollView>
+      </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="help" class="help-backdrop">
       <ui:VisualElement class="help-card panel">

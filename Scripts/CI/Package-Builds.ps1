@@ -27,7 +27,10 @@ if ($resolvedTarget -eq 'Linux') {
     & bash $script $Release $OutputDirectory
     if ($LASTEXITCODE -ne 0) { throw "Linux packaging failed: $LASTEXITCODE" }
 } else {
-    $exampleConfig = Join-Path $projectRoot 'Scripts/Linux/server-config.example.json'
+    $exampleConfig = Join-Path $projectRoot 'server-config.example.json'
+    if (-not (Test-Path -LiteralPath $exampleConfig -PathType Leaf)) {
+        $exampleConfig = Join-Path $projectRoot 'Scripts/Linux/server-config.example.json'
+    }
     foreach ($kind in @('client', 'server')) {
         $src = Join-Path $releaseRoot $kind
         $bundleName = "CapsuleLab-win64-$kind-v$Release"

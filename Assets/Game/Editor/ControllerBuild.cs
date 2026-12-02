@@ -367,6 +367,7 @@ public static class ControllerBuild
         AuthorityChecks.Run();
         InputTimingChecks.Run();
         InputClockSdkChecks.Run();
+        SessionNetworkChecks.Run();
     }
 
     static void EnsureBatchScene()
