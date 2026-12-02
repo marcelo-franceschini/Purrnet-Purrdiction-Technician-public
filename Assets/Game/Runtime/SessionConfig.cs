@@ -515,7 +515,7 @@ namespace CapsuleGame
 
             int firstColon = value.IndexOf(':');
             int lastColon = value.LastIndexOf(':');
-            if (firstColon > 0 && firstColon == lastColon)
+            if (firstColon >= 0 && firstColon == lastColon)
             {
                 string portPart = value.Substring(firstColon + 1);
                 if (!ushort.TryParse(portPart, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort p) || p == 0)
