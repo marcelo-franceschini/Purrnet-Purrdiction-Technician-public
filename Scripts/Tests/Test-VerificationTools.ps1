@@ -228,7 +228,7 @@ foreach ($targetName in @('Windows', 'Linux')) {
         @{ path = $relative; bytes = 7; sha256 = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() }
     })
     $artifactManifest = @{
-        schemaVersion = 2; status = 'completed'; target = $targetName.ToLowerInvariant(); kind = 'client'; release = '0.2.0.7'
+        schemaVersion = 2; status = 'completed'; target = $targetName.ToLowerInvariant(); kind = 'client'; release = '0.2.7'
         configuration = $configuration; sourceCommit = 'e' * 40; sourceDigest = $digest; smokeHooks = $true; diagnosticHooks = $true
         runId = 'c' * 32; unity = '6000.6.8f1'; provenanceScope = 'all-assets+scripts+project-settings+embedded-sdk-v4'; files = $inventory
     }

@@ -1,5 +1,7 @@
 # Changelog
 
+SemVer 2.0.0 automated releases start from baseline `0.2.7` (reconciling historical `V0.2.0.7`); see [ReleaseProcess](Documentation/ReleaseProcess.md).
+
 ## Git repository migration
 
 - Put the Unity project at the Git root and preserve asset metadata and gameplay baseline V0.2.0.7.

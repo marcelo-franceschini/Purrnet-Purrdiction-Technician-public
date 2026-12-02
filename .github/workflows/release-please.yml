@@ -1,0 +1,90 @@
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-please-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Create or Update Release PR / Tag
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+      version: ${{ steps.rp.outputs.version }}
+      upload_url: ${{ steps.rp.outputs.upload_url }}
+    steps:
+      - name: Run release-please
+        id: rp
+        uses: googleapis/release-please-action@c2a5a2bd6a758a0937f1ddb1e8950609867ed15c # v4.3.0
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  build-release-packages:
+    name: Build Official Release Packages
+    needs: release
+    if: ${{ needs.release.outputs.release_created == 'true' }}
+    uses: ./.github/workflows/unity-build-and-smoke.yml
+    with:
+      execution_mode: ${{ vars.UNITY_EXECUTION_MODE || 'self-hosted' }}
+      unity_builder_image: ${{ vars.UNITY_BUILDER_IMAGE || '' }}
+      upload_pr_artifacts: true
+      run_full_smoke: false
+      artifact_prefix: release
+      ref: ${{ needs.release.outputs.tag_name }}
+    secrets: inherit
+
+  publish-release-assets:
+    name: Publish Official Release Assets & Checksums
+    needs: [release, build-release-packages]
+    if: ${{ needs.release.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows and Linux distributables
+        uses: actions/download-artifact@d3f86a161099684c31165466848be497561f93f6 # v4.3.0
+        with:
+          pattern: release-dist-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          cd release-assets
+          rm -f SHA256SUMS.txt
+          assets=(*.zip *.tar.gz *.AppImage)
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "No release packages found to checksum." >&2
+            exit 1
+          fi
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload assets and checksums to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ needs.release.outputs.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(release-assets/*.zip release-assets/*.tar.gz release-assets/*.AppImage release-assets/SHA256SUMS.txt)
+          if [ "${#files[@]}" -lt 2 ]; then
+            echo "Expected built archives and SHA256SUMS.txt, found ${#files[@]} file(s)." >&2
+            exit 1
+          fi
+          gh release upload "$TAG_NAME" "${files[@]}" --clobber

@@ -34,6 +34,8 @@ ROOT_FILES = {
     ".gitignore",
     ".gitattributes",
     ".editorconfig",
+    "release-please-config.json",
+    ".release-please-manifest.json",
 }
 
 GUID_RE = re.compile(r"^guid:\s*([0-9a-f]{32})$", re.MULTILINE)
@@ -146,6 +148,41 @@ def check_repository(project_path: str, skip_git_index: bool = False) -> dict:
         ):
             if req not in files:
                 problems.append(f"Essential file missing from Git index: {req}")
+
+        rp_manifest_path = os.path.join(root, ".release-please-manifest.json")
+        rp_config_path = os.path.join(root, "release-please-config.json")
+        if os.path.isfile(rp_manifest_path) and os.path.isfile(rp_config_path):
+            with open(rp_manifest_path, encoding="utf-8") as f:
+                rp_manifest = json.load(f)
+            with open(rp_config_path, encoding="utf-8") as f:
+                json.load(f)
+            rp_version = str(rp_manifest.get(".", ""))
+            if not re.match(r"^\d+\.\d+\.\d+$", rp_version):
+                problems.append(f"Invalid SemVer in .release-please-manifest.json: {rp_version}")
+            contract_path = os.path.join(root, "Assets", "Game", "Runtime", "ControllerContract.cs")
+            if os.path.isfile(contract_path):
+                with open(contract_path, encoding="utf-8") as f:
+                    contract_text = f.read()
+                m = re.search(r'public const string Release = "([^"]+)"[^\r\n]*', contract_text)
+                if not m:
+                    problems.append("Missing ControllerContract.Release constant.")
+                else:
+                    if m.group(1) != rp_version:
+                        problems.append(f"Version mismatch: ControllerContract.Release={m.group(1)} vs manifest={rp_version}")
+                    if "x-release-please-version" not in m.group(0):
+                        problems.append("ControllerContract.Release line missing x-release-please-version marker.")
+            ps_path = os.path.join(root, "ProjectSettings", "ProjectSettings.asset")
+            if os.path.isfile(ps_path):
+                with open(ps_path, encoding="utf-8") as f:
+                    ps_text = f.read()
+                m = re.search(r"^\s*bundleVersion:\s*([^\s#\r\n]+)([^\r\n]*)$", ps_text, re.MULTILINE)
+                if not m:
+                    problems.append("Missing bundleVersion in ProjectSettings/ProjectSettings.asset.")
+                else:
+                    if m.group(1) != rp_version:
+                        problems.append(f"Version mismatch: ProjectSettings bundleVersion={m.group(1)} vs manifest={rp_version}")
+                    if "x-release-please-version" not in m.group(2):
+                        problems.append("ProjectSettings/ProjectSettings.asset bundleVersion missing x-release-please-version marker.")
 
     if problems:
         raise RuntimeError("\n".join(problems))

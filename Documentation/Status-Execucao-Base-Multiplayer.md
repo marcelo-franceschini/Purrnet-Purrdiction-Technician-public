@@ -46,10 +46,17 @@
 
 ## Fase 2 — Versionamento (Release Please) e Releases Automatizadas (`build/release-please-semver`)
 
-- [ ] `F2-T1` **Pendente** — Documentar decisão SemVer (`0.2.0.7` -> `0.2.7` baseline -> `0.3.0`, rejeitando `0.0.1` e preservando `Documentation/Releases.md`) em `Documentation/ReleaseProcess.md`.
-- [ ] `F2-T2` **Pendente** — Configurar `release-please-config.json`, `.release-please-manifest.json` (`0.2.7`), `extra-files` com `x-release-please-version` (`ControllerContract.cs`, `ProjectSettings.asset`, `Test-ReleaseAssemblies.ps1`) e `CHANGELOG.md` preservando histórico; atualizar `$rootFiles` em `Test-Repository.ps1` e `verify_repo.py`.
-- [ ] `F2-T3` **Pendente** — Unificar leitura dinâmica da versão a partir de `ControllerContract.cs` nos scripts `Scripts/CI/*.ps1` e `Scripts/Linux/tests/peers.py`.
-- [ ] `F2-T4` **Pendente** — Criar `.github/workflows/release-please.yml` com `googleapis/release-please-action`, trigger encadeado pós-`release_created` para build oficial Windows/Linux + `SHA256SUMS.txt` + `gh release upload` e documentação de `RELEASE_PLEASE_TOKEN`.
+- [x] `F2-T1` **Concluída** — Documentada a decisão SemVer (`0.2.0.7` -> `0.2.7` baseline -> próximo corte planejado `0.3.0`, rejeitando reset para `0.0.1` e preservando integralmente o histórico em `Documentation/Releases.md`) em `Documentation/ReleaseProcess.md`.
+  - *Evidência:* `python3 -B Scripts/Tools/verify_repo.py` e `python3 -B Scripts/CI/check_formatting.py --project-path .` aprovados após edição.
+- [ ] `F2-T2` **Implementação concluída / validação externa pendente** — Criados `release-please-config.json` e `.release-please-manifest.json` (`0.2.7`), atualizados `ControllerContract.cs` (`0.2.7` + `// x-release-please-version`), `ProjectSettings/ProjectSettings.asset` (`bundleVersion: 0.2.7 # x-release-please-version`), `CHANGELOG.md` (preservando `## Git repository migration`) e checagens de sincronia em `Scripts/Tools/Test-Repository.ps1` + `Scripts/Tools/verify_repo.py` (`$rootFiles`/`ROOT_FILES` e paridade de versão/marcador).
+  - *Evidência local executada:* `python3 -B Scripts/Tools/verify_repo.py` (`gitIndexChecked` e checagem de versão/marcador `0.2.7`) e `python3 -B Scripts/CI/check_workflows.py .` (validação JSON) aprovados.
+  - *Pendente (validação externa):* Executar `pwsh -NoProfile -File ./Scripts/Tools/Test-Repository.ps1` e `pwsh -NoProfile -File ./Scripts/Tests/Test-VerificationTools.ps1` em ambiente com `pwsh` 7+, além de compilar cliente/servidor na Unity `6000.6.8f1` validando `ControllerContract.Release == "0.2.7"` via `Test-ReleaseAssemblies.ps1`.
+- [ ] `F2-T3` **Implementação concluída / validação externa pendente** — Auditada a leitura dinâmica da versão a partir de `ControllerContract.cs` (`Get-ProjectReleaseVersion` em `Scripts/CI/Verification.Common.ps1` e `project_release()` em `Scripts/Linux/tests/peers.py`) e alinhado `Scripts/Tests/Test-VerificationTools.ps1` para `0.2.7` (zero referências fixas a `0.2.0.7` em scripts).
+  - *Evidência local executada:* `rg` nos diretórios `Scripts/`, `.github/`, `Assets/` e `ast.parse` em `Scripts/**/*.py` sem ocorrências residuais em código/scripts.
+  - *Pendente (validação externa):* Executar `Scripts/CI/Test-ReleaseAssemblies.ps1` e `Scripts/CI/Package-Builds.ps1` após build Unity real confirmando artefatos `V0.2.7` e `CapsuleLab-*-v0.2.7.*`.
+- [ ] `F2-T4` **Implementação concluída / validação externa pendente** — Criado `.github/workflows/release-please.yml` com `googleapis/release-please-action` (pinado por SHA), encadeamento pós-`release_created == 'true'` reutilizando `.github/workflows/unity-build-and-smoke.yml` na tag criada (`ref`, `artifact_prefix: release`), geração de `SHA256SUMS.txt` e upload via `gh release upload --clobber`, além de documentação sobre `GITHUB_TOKEN` vs `RELEASE_PLEASE_TOKEN` em `Documentation/ReleaseProcess.md`.
+  - *Evidência local executada:* `python3 -B Scripts/CI/check_workflows.py .` -> `PASS offline workflow SHA pinning and JSON syntax checks.`
+  - *Pendente (validação externa / ação administrativa):* Rodar `actionlint` no CI/localmente, configurar opcionalmente `RELEASE_PLEASE_TOKEN` nas secrets do repositório caso queira checks automáticos no PR do Release Please, e validar um ciclo completo de PR de release + publicação de release no GitHub Actions.
 
 ---
 
@@ -86,3 +93,10 @@
   - `ast.parse` em todos `.py` (`Scripts/Tools/*.py`, `Scripts/CI/*.py`, `Scripts/Linux/tests/*.py`) -> exit 0
   - `git diff --check` -> exit 0
   - `gh auth status` -> exit 1 (`You are not logged into any GitHub hosts.`)
+- **Fase 2 (`build/release-please-semver`, 2026-12-02):**
+  - `python3 -B Scripts/Tools/verify_repo.py` -> `{"passed": true, "assetEntries": 141, "assetGuids": 141, "gitIndexChecked": true}`
+  - `python3 -B Scripts/CI/check_workflows.py .` -> `PASS offline workflow SHA pinning and JSON syntax checks.`
+  - `python3 -B Scripts/CI/check_formatting.py --project-path .` -> `PASS formatting checks on 12 file(s).`
+  - `bash -n Scripts/Tools/*.sh Scripts/Linux/*.sh .github/governance/*.sh` -> exit 0
+  - `ast.parse` em `Scripts/**/*.py` -> exit 0
+  - `git diff --check` -> exit 0

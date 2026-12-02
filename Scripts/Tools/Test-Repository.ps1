@@ -86,7 +86,7 @@ if (-not $SkipGitIndex) {
     $files = @(& git -C $root ls-files)
     if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect Git index.' }
     if ($files.Count -eq 0) { $problems.Add('Git index contains no files.') }
-    $rootFiles = @('README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', '.gitignore', '.gitattributes', '.editorconfig')
+    $rootFiles = @('README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', '.gitignore', '.gitattributes', '.editorconfig', 'release-please-config.json', '.release-please-manifest.json')
     foreach ($file in $files) {
         if ($file -notin $rootFiles -and $file -notmatch '^(Assets|Packages|ProjectSettings|Scripts|Documentation|\.github)/') {
             $problems.Add("Unclassified tracked path: $file")
@@ -107,6 +107,47 @@ if (-not $SkipGitIndex) {
         'ProjectSettings/ProjectVersion.txt'
     )) {
         if ($required -notin $files) { $problems.Add("Essential file missing from Git index: $required") }
+    }
+
+    $rpManifestPath = Join-Path $root '.release-please-manifest.json'
+    $rpConfigPath = Join-Path $root 'release-please-config.json'
+    if ((Test-Path -LiteralPath $rpManifestPath -PathType Leaf) -and (Test-Path -LiteralPath $rpConfigPath -PathType Leaf)) {
+        $rpManifest = Get-Content -LiteralPath $rpManifestPath -Raw | ConvertFrom-Json
+        $null = Get-Content -LiteralPath $rpConfigPath -Raw | ConvertFrom-Json
+        $rpVersion = [string]$rpManifest.'.'
+        if ($rpVersion -notmatch '^\d+\.\d+\.\d+$') {
+            $problems.Add("Invalid SemVer in .release-please-manifest.json: $rpVersion")
+        }
+        $contractPath = Join-Path $root 'Assets/Game/Runtime/ControllerContract.cs'
+        if (Test-Path -LiteralPath $contractPath -PathType Leaf) {
+            $contractText = [IO.File]::ReadAllText($contractPath)
+            $contractMatch = [regex]::Match($contractText, 'public const string Release = "([^"]+)"[^\r\n]*')
+            if (-not $contractMatch.Success) {
+                $problems.Add('Missing ControllerContract.Release constant.')
+            } else {
+                if ($contractMatch.Groups[1].Value -ne $rpVersion) {
+                    $problems.Add("Version mismatch: ControllerContract.Release=$($contractMatch.Groups[1].Value) vs manifest=$rpVersion")
+                }
+                if ($contractMatch.Value -notmatch 'x-release-please-version') {
+                    $problems.Add('ControllerContract.Release line missing x-release-please-version marker.')
+                }
+            }
+        }
+        $psPath = Join-Path $root 'ProjectSettings/ProjectSettings.asset'
+        if (Test-Path -LiteralPath $psPath -PathType Leaf) {
+            $psText = [IO.File]::ReadAllText($psPath)
+            $psMatch = [regex]::Match($psText, '(?m)^\s*bundleVersion:\s*([^\s#\r\n]+)([^\r\n]*)$')
+            if (-not $psMatch.Success) {
+                $problems.Add('Missing bundleVersion in ProjectSettings/ProjectSettings.asset.')
+            } else {
+                if ($psMatch.Groups[1].Value -ne $rpVersion) {
+                    $problems.Add("Version mismatch: ProjectSettings bundleVersion=$($psMatch.Groups[1].Value) vs manifest=$rpVersion")
+                }
+                if ($psMatch.Groups[2].Value -notmatch 'x-release-please-version') {
+                    $problems.Add('ProjectSettings/ProjectSettings.asset bundleVersion missing x-release-please-version marker.')
+                }
+            }
+        }
     }
 }
 

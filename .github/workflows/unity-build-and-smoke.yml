@@ -19,6 +19,14 @@ on:
         description: Run full authority, modifier matrix, and input timing suites
         type: boolean
         default: false
+      artifact_prefix:
+        description: Prefix for uploaded distributable artifact names
+        type: string
+        default: pr
+      ref:
+        description: Optional git ref or SHA to checkout
+        type: string
+        default: ''
     secrets:
       UNITY_LICENSE:
         required: false
@@ -69,6 +77,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ inputs.ref }}
           lfs: false
           persist-credentials: false
 
@@ -155,7 +164,7 @@ jobs:
         if: ${{ inputs.upload_pr_artifacts }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: pr-dist-${{ matrix.target }}
+          name: ${{ inputs.artifact_prefix || 'pr' }}-dist-${{ matrix.target }}
           path: |
             ${{ env.CAPSULE_PROJECT_PATH }}/Dist/*.zip
             ${{ env.CAPSULE_PROJECT_PATH }}/Dist/*.tar.gz
@@ -229,6 +238,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ inputs.ref }}
           lfs: false
           persist-credentials: false
 
@@ -281,6 +291,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ inputs.ref }}
           lfs: false
           persist-credentials: false
 
@@ -348,7 +359,7 @@ jobs:
         if: ${{ inputs.upload_pr_artifacts }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: pr-dist-${{ matrix.target }}
+          name: ${{ inputs.artifact_prefix || 'pr' }}-dist-${{ matrix.target }}
           path: |
             Dist/*.zip
             Dist/*.tar.gz
