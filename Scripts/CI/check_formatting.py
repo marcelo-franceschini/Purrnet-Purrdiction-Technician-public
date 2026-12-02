@@ -13,6 +13,12 @@ TEXT_EXTS = {
     ".asmdef", ".asmref", ".uxml", ".uss", ".tss", ".txt", ".bat", ".svg",
 }
 NO_TRAILING_WS_EXCLUDE = {".md"}
+# Evidence imported byte-for-byte from the upstream repository. Some of these files are pinned by
+# sha256 entries in the evidence manifests (for example combat-checks.txt and motor-checks.txt), so
+# the gate must not ask for an edit that adds a final newline or removes trailing spaces. Only those
+# two rules are relaxed for these paths; CRLF, UTF-8 and tab checks still apply to them.
+VERBATIM_PREFIXES = ("Documentation/SideTask-2026-12-01/",)
+VERBATIM_FILES = frozenset({"Documentation/TestRun-AbilityCorrections-2026-11-10.md"})
 TWO_SPACE_EXTS = {".md", ".json", ".yml", ".yaml", ".asmdef", ".asmref", ".uxml", ".uss"}
 HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
@@ -81,9 +87,10 @@ def check_file(root: str, rel: str, touched_lines: set[int] | None) -> list[str]
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
         return [f"{rel}: file is not valid UTF-8"]
-    if raw and not text.endswith("\n"):
+    verbatim = rel.startswith(VERBATIM_PREFIXES) or rel in VERBATIM_FILES
+    if raw and not text.endswith("\n") and not verbatim:
         issues.append(f"{rel}: missing final newline")
-    if ext not in NO_TRAILING_WS_EXCLUDE:
+    if ext not in NO_TRAILING_WS_EXCLUDE and not verbatim:
         lines = text.splitlines()
         for idx, line in enumerate(lines, start=1):
             if touched_lines and idx not in touched_lines:
