@@ -125,6 +125,10 @@ namespace CapsuleGame
         {
             _network = GetComponent<NetworkManager>();
             _transport = GetComponent<UDPTransport>();
+#if LAB_CAPACITY_100
+            // Capacity-ramp variant: the authored transport admits 30; raise it before the server starts.
+            if (_transport) _transport.maxConnections = ControllerContract.MaxPlayers;
+#endif
             _auth = GetComponent<LocalLabAuthenticator>();
         }
 

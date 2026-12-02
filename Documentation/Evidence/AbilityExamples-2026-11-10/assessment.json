@@ -1,0 +1,153 @@
+{
+    "date":  "2026-11-10",
+    "status":  "READY_FOR_MANUAL_TEST",
+    "scope":  "Local working-tree ability prototype; long qualification explicitly deferred by user.",
+    "baseCommit":  "847fb7aa9de92c23bd3cff465222384e617ea28f",
+    "workingTreeModified":  true,
+    "sourceDigest":  "3e57008c35508e8de55ce3f8ecfc402708ac1dc44a2eb9b29b64b61a19b0ede3",
+    "sourceDigestScope":  "ControllerBuild.SourceDigest: assets, scripts, project settings and embedded SDK",
+    "protocol":  10,
+    "content":  "ability-examples-12-v1",
+    "configuration":  "f2b123ff62f8b29ddf48c9165389ff1a3baa552451d7da82dd7768e2249f6689",
+    "selectableExamples":  12,
+    "ui":  [
+               "Abilities dropdown",
+               "Modifiers dropdown with allowed options"
+           ],
+    "fastEditorChecks":  {
+                             "passed":  true,
+                             "total":  1836,
+                             "suites":  {
+                                            "motor":  103,
+                                            "combat":  101,
+                                            "training":  41,
+                                            "shield":  31,
+                                            "modifier":  304,
+                                            "authority":  913,
+                                            "input-timing":  173,
+                                            "input-clock-sdk":  100,
+                                            "tooling":  4,
+                                            "ability-example":  66
+                                        },
+                             "localReports":  "TestResults/*-checks.xml and TestResults/ability-examples-fast-checks.json"
+                         },
+    "shortHostChecks":  [
+                            {
+                                "kind":  "training-ui-pointer-keyboard",
+                                "result":  "PASS ability dropdown selection without fire; drag capture; LMB Bolt15; modal help movement/attack capture; RMB inert; passive shield30; charge switch cancellation; one HUD and settled authoritative equipment/pose",
+                                "utc":  "2026-11-10T04:38:55.3733126Z",
+                                "configuration":  "f2b123ff62f8b29ddf48c9165389ff1a3baa552451d7da82dd7768e2249f6689"
+                            },
+                            {
+                                "kind":  "combat-Strike",
+                                "result":  "PASS Strike/ChargedSlash: server casts=1, target damage=40, pulses=0, local/server casts=2/2, phase=Active",
+                                "utc":  "2026-11-10T04:30:59.9557603Z",
+                                "configuration":  "f2b123ff62f8b29ddf48c9165389ff1a3baa552451d7da82dd7768e2249f6689"
+                            },
+                            {
+                                "kind":  "combat-Ray",
+                                "result":  "PASS Ray/TelegraphedRay: server casts=1, target damage=35, pulses=0, local/server casts=3/3, phase=Ready",
+                                "utc":  "2026-11-10T04:31:31.7648410Z",
+                                "configuration":  "f2b123ff62f8b29ddf48c9165389ff1a3baa552451d7da82dd7768e2249f6689"
+                            },
+                            {
+                                "kind":  "combat-GroundBox",
+                                "result":  "PASS GroundBox/Blizzard: server casts=1, target damage=24, pulses=0, local/server casts=1/1, phase=Ready",
+                                "utc":  "2026-11-10T04:30:15.7508447Z",
+                                "configuration":  "f2b123ff62f8b29ddf48c9165389ff1a3baa552451d7da82dd7768e2249f6689"
+                            }
+                        ],
+    "repository":  {
+                       "passed":  true,
+                       "assetEntries":  149,
+                       "assetGuids":  149,
+                       "gitIndexChecked":  true,
+                       "diffWhitespacePassed":  true
+                   },
+    "handoff":  {
+                    "scene":  "Assets/Game/Scenes/ControllerLab.unity",
+                    "catalogue":  "AbilityExamples",
+                    "saved":  true,
+                    "playMode":  "stopped",
+                    "compiling":  false,
+                    "consoleErrors":  0,
+                    "consoleWarnings":  0
+                },
+    "deferred":  [
+                     "User review of all twelve abilities and provisional visuals",
+                     "Fresh ordinary and smoke client/server builds",
+                     "Independent-client and impaired network qualification",
+                     "Capacity, long mixed runs and soak",
+                     "Second physical PC",
+                     "Final animation clips and VFX"
+                 ],
+    "limits":  [
+                   "Short runtime probes used the local host, not an independent server/client pair.",
+                   "Initial clone automation timed out; subsequent connection recovery is recorded in cloneRecoveryFollowup. Full independent-client gameplay qualification remains deferred.",
+                   "Earlier fixture/probe failures were corrected; final fast suites and the corrected UI probe passed.",
+                   "No SDK source or pinned package versions changed.",
+                   "No commit, push or release publication was performed."
+               ],
+    "modifierAvailabilityFollowup":  {
+                                         "date":  "2026-11-10",
+                                         "request":  "Make modifiers available for all skills for now.",
+                                         "status":  "PASS_FOCUSED_CHECKS",
+                                         "configuration":  "29c5b345691c336d0769ede3efb80bed879f3395b74d3871556b5cafd2aebc3d",
+                                         "sourceDigest":  "302542bc6b611ab386bddb4abe5cc4f2318fc044c9a8d4e31d310468d2478887",
+                                         "modifiers":  [
+                                                           "None",
+                                                           "Slow",
+                                                           "Stun",
+                                                           "Silence",
+                                                           "DamageOverTime"
+                                                       ],
+                                         "abilities":  12,
+                                         "availability":  "All five options on every ability, with server validation and selection retained across equipment changes.",
+                                         "checks":  {
+                                                        "total":  472,
+                                                        "ability-example":  127,
+                                                        "modifier":  304,
+                                                        "training":  41,
+                                                        "selectionAndCommitmentPairs":  60,
+                                                        "unknownModifierRejection":  true
+                                                    },
+                                         "renderedDropdownCheckedIn":  [
+                                                                           "host",
+                                                                           "clone"
+                                                                       ],
+                                         "longTestsRun":  false,
+                                         "note":  "Earlier full-suite and runtime receipts above retain their original configuration; only the focused suites were rerun for this change."
+                                     },
+    "cloneRecoveryFollowup":  {
+                                  "date":  "2026-11-10",
+                                  "status":  "CONNECTED_CLEAN_AFTER_SESSION_RESET",
+                                  "observedErrors":  [
+                                                         "PurrMonoBehaviour.OnEnable NullReferenceException",
+                                                         "ModulesCollection.TriggerOnUpdate NullReferenceException",
+                                                         "PurrMonoBehaviour.OnDisable NullReferenceException"
+                                                     ],
+                                  "action":  "Stopped the failing clone Play session, reloaded the saved ControllerLab, checked compilation, started host then clone, and stopped clone before host after verification.",
+                                  "sdkChanged":  false,
+                                  "cause":  "Consistent with lost network state across a live script reload; not reproduced in a controlled reload experiment.",
+                                  "configuration":  "29c5b345691c336d0769ede3efb80bed879f3395b74d3871556b5cafd2aebc3d",
+                                  "hostClientState":  "Connected",
+                                  "cloneClientState":  "Connected",
+                                  "pawns":  2,
+                                  "hostOwner":  "001",
+                                  "cloneOwner":  "002",
+                                  "visibleAbilitiesPerEditor":  12,
+                                  "visibleModifierOptionsPerEditor":  5,
+                                  "hostConsoleErrors":  0,
+                                  "hostConsoleWarnings":  0,
+                                  "cloneConsoleErrors":  0,
+                                  "cloneConsoleWarnings":  0,
+                                  "cloneRetainedErrorCursorBefore":  16820,
+                                  "cloneRetainedErrorCursorAfter":  16820,
+                                  "consolesManuallyCleared":  false,
+                                  "finalPlayMode":  {
+                                                        "host":  "stopped",
+                                                        "clone":  "stopped"
+                                                    },
+                                  "limit":  "Short independent-Editor connection and presentation check; full gameplay and impairment matrices remain deferred."
+                              }
+}

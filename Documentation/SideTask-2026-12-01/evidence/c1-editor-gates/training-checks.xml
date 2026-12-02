@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<testsuite name="TrainingRegression" tests="41" failures="0">
+  <testcase name="fresh join defaults to Bolt" />
+  <testcase name="unequipped attack rejected and consumed" />
+  <testcase name="equip changes only selection" />
+  <testcase name="Shield cannot become primary" />
+  <testcase name="unknown equipment rejected" />
+  <testcase name="equip checks lifetime" />
+  <testcase name="expired equip rejected" />
+  <testcase name="future equip rejected" />
+  <testcase name="ordered same-tick equip then fire" />
+  <testcase name="repeated equip/fire costs once" />
+  <testcase name="later switch invalidates unexecuted primary" />
+  <testcase name="switch preserves committed melee windup" />
+  <testcase name="original melee becomes active after switch" />
+  <testcase name="equip preserves recovery and original cooldown" />
+  <testcase name="selected recovery request can buffer" />
+  <testcase name="switch invalidates old buffered request" />
+  <testcase name="switch back cannot reset cooldown" />
+  <testcase name="switch cancels charge without releasing or paying" />
+  <testcase name="switch cancels channel with existing recovery" />
+  <testcase name="retired Shield cannot be activated" />
+  <testcase name="respawn preserves selected weapon and cooldown" />
+  <testcase name="equipment supports sequence wrap" />
+  <testcase name="equipment state copy independent" />
+  <testcase name="equipment replay reproduces result" />
+  <testcase name="UI press does not attack" />
+  <testcase name="dragging out remains captured" />
+  <testcase name="UI release never releases charge" />
+  <testcase name="fresh world press admitted" />
+  <testcase name="held world action is not repeated press" />
+  <testcase name="world release preserved" />
+  <testcase name="fresh equip and press may share sample" />
+  <testcase name="switch while held cancels gesture" />
+  <testcase name="switch never releases old charge" />
+  <testcase name="focus loss never creates release" />
+  <testcase name="held input after focus needs neutral" />
+  <testcase name="startup held button does not activate" />
+  <testcase name="training excludes player to player" />
+  <testcase name="training retains player to dummy" />
+  <testcase name="dummy to player remains eligible" />
+  <testcase name="overlapping player does not consume projectile contact" />
+  <testcase name="area ignores overlapping other player" />
+</testsuite>

@@ -1,0 +1,328 @@
+PASS default modifier is None
+PASS Strike/None one accepted frozen cast
+PASS Strike/None selection preserves committed cast and cost
+PASS Strike/None target effect contract
+PASS Strike/Slow one accepted frozen cast
+PASS Strike/Slow selection preserves committed cast and cost
+PASS Strike/Slow target effect contract
+PASS Strike/Stun one accepted frozen cast
+PASS Strike/Stun selection preserves committed cast and cost
+PASS Strike/Stun target effect contract
+PASS Strike/Silence one accepted frozen cast
+PASS Strike/Silence selection preserves committed cast and cost
+PASS Strike/Silence target effect contract
+PASS Strike/DamageOverTime one accepted frozen cast
+PASS Strike/DamageOverTime selection preserves committed cast and cost
+PASS Strike/DamageOverTime target effect contract
+PASS Strike/Bind one accepted frozen cast
+PASS Strike/Bind selection preserves committed cast and cost
+PASS Strike/Bind target effect contract
+PASS Bolt/None one accepted frozen cast
+PASS Bolt/None selection preserves committed cast and cost
+PASS Bolt/None target effect contract
+PASS Bolt/Slow one accepted frozen cast
+PASS Bolt/Slow selection preserves committed cast and cost
+PASS Bolt/Slow target effect contract
+PASS Bolt/Stun one accepted frozen cast
+PASS Bolt/Stun selection preserves committed cast and cost
+PASS Bolt/Stun target effect contract
+PASS Bolt/Silence one accepted frozen cast
+PASS Bolt/Silence selection preserves committed cast and cost
+PASS Bolt/Silence target effect contract
+PASS Bolt/DamageOverTime one accepted frozen cast
+PASS Bolt/DamageOverTime selection preserves committed cast and cost
+PASS Bolt/DamageOverTime target effect contract
+PASS Bolt/Bind one accepted frozen cast
+PASS Bolt/Bind selection preserves committed cast and cost
+PASS Bolt/Bind target effect contract
+PASS Ray/None one accepted frozen cast
+PASS Ray/None selection preserves committed cast and cost
+PASS Ray/None target effect contract
+PASS Ray/Slow one accepted frozen cast
+PASS Ray/Slow selection preserves committed cast and cost
+PASS Ray/Slow target effect contract
+PASS Ray/Stun one accepted frozen cast
+PASS Ray/Stun selection preserves committed cast and cost
+PASS Ray/Stun target effect contract
+PASS Ray/Silence one accepted frozen cast
+PASS Ray/Silence selection preserves committed cast and cost
+PASS Ray/Silence target effect contract
+PASS Ray/DamageOverTime one accepted frozen cast
+PASS Ray/DamageOverTime selection preserves committed cast and cost
+PASS Ray/DamageOverTime target effect contract
+PASS Ray/Bind one accepted frozen cast
+PASS Ray/Bind selection preserves committed cast and cost
+PASS Ray/Bind target effect contract
+PASS GroundBox/None one accepted frozen cast
+PASS GroundBox/None selection preserves committed cast and cost
+PASS GroundBox/None target effect contract
+PASS GroundBox/Slow one accepted frozen cast
+PASS GroundBox/Slow selection preserves committed cast and cost
+PASS GroundBox/Slow target effect contract
+PASS GroundBox/Stun one accepted frozen cast
+PASS GroundBox/Stun selection preserves committed cast and cost
+PASS GroundBox/Stun target effect contract
+PASS GroundBox/Silence one accepted frozen cast
+PASS GroundBox/Silence selection preserves committed cast and cost
+PASS GroundBox/Silence target effect contract
+PASS GroundBox/DamageOverTime one accepted frozen cast
+PASS GroundBox/DamageOverTime selection preserves committed cast and cost
+PASS GroundBox/DamageOverTime target effect contract
+PASS GroundBox/Bind one accepted frozen cast
+PASS GroundBox/Bind selection preserves committed cast and cost
+PASS GroundBox/Bind target effect contract
+PASS Channel/None one accepted frozen cast
+PASS Channel/None selection preserves committed cast and cost
+PASS Channel/None target effect contract
+PASS Channel/Slow one accepted frozen cast
+PASS Channel/Slow selection preserves committed cast and cost
+PASS Channel/Slow target effect contract
+PASS Channel/Stun one accepted frozen cast
+PASS Channel/Stun selection preserves committed cast and cost
+PASS Channel/Stun target effect contract
+PASS Channel/Silence one accepted frozen cast
+PASS Channel/Silence selection preserves committed cast and cost
+PASS Channel/Silence target effect contract
+PASS Channel/DamageOverTime one accepted frozen cast
+PASS Channel/DamageOverTime selection preserves committed cast and cost
+PASS Channel/DamageOverTime target effect contract
+PASS Channel/Bind one accepted frozen cast
+PASS Channel/Bind selection preserves committed cast and cost
+PASS Channel/Bind target effect contract
+PASS Charge/None one accepted frozen cast
+PASS Charge/None selection preserves committed cast and cost
+PASS Charge/None release retains original modifier
+PASS Charge/None repeated release does not recreate impact
+PASS Charge/None target effect contract
+PASS Charge/Slow one accepted frozen cast
+PASS Charge/Slow selection preserves committed cast and cost
+PASS Charge/Slow release retains original modifier
+PASS Charge/Slow repeated release does not recreate impact
+PASS Charge/Slow target effect contract
+PASS Charge/Stun one accepted frozen cast
+PASS Charge/Stun selection preserves committed cast and cost
+PASS Charge/Stun release retains original modifier
+PASS Charge/Stun repeated release does not recreate impact
+PASS Charge/Stun target effect contract
+PASS Charge/Silence one accepted frozen cast
+PASS Charge/Silence selection preserves committed cast and cost
+PASS Charge/Silence release retains original modifier
+PASS Charge/Silence repeated release does not recreate impact
+PASS Charge/Silence target effect contract
+PASS Charge/DamageOverTime one accepted frozen cast
+PASS Charge/DamageOverTime selection preserves committed cast and cost
+PASS Charge/DamageOverTime release retains original modifier
+PASS Charge/DamageOverTime repeated release does not recreate impact
+PASS Charge/DamageOverTime target effect contract
+PASS Charge/Bind one accepted frozen cast
+PASS Charge/Bind selection preserves committed cast and cost
+PASS Charge/Bind release retains original modifier
+PASS Charge/Bind repeated release does not recreate impact
+PASS Charge/Bind target effect contract
+PASS later selection does not rewrite earlier same-tick press
+PASS client cannot claim a different cast modifier
+PASS repeated selection and press have one payment
+PASS buffer freezes modifier at request
+PASS buffer cannot bypass original cooldown
+PASS buffered attack uses its frozen earlier selection
+PASS modifier state snapshots are independent
+PASS respawn preserves selection and clears received effects
+PASS bind permits spells while blocking locomotion
+PASS bind expires on its exact deadline
+PASS bind refresh extends one deadline
+PASS death clears bind
+PASS invalid selection rejected without resource/cast changes
+PASS ability selection rejected without resource/cast changes
+PASS lifetime selection rejected without resource/cast changes
+PASS expired selection rejected without resource/cast changes
+PASS future selection rejected without resource/cast changes
+PASS silence permission Strike
+PASS silence permits locomotion Strike
+PASS silence permission Bolt
+PASS silence permits locomotion Bolt
+PASS rejected silence input never fires on expiry Bolt
+PASS fresh post-silence cast Bolt
+PASS silence permission Ray
+PASS silence permits locomotion Ray
+PASS rejected silence input never fires on expiry Ray
+PASS fresh post-silence cast Ray
+PASS silence permission GroundBox
+PASS silence permits locomotion GroundBox
+PASS rejected silence input never fires on expiry GroundBox
+PASS fresh post-silence cast GroundBox
+PASS silence permission Channel
+PASS silence permits locomotion Channel
+PASS rejected silence input never fires on expiry Channel
+PASS fresh post-silence cast Channel
+PASS silence permission Charge
+PASS silence permits locomotion Charge
+PASS rejected silence input never fires on expiry Charge
+PASS fresh post-silence cast Charge
+PASS silence intentionally interrupts GroundBox
+PASS silence intentionally interrupts Channel
+PASS silence intentionally interrupts Charge
+PASS stun rejects recovery input instead of buffering it
+PASS rejected stunned input never fires after expiry
+PASS stun clears an earlier queued attack
+PASS slow refreshes duration without magnitude stacking
+PASS separate status types coexist
+PASS stun exact end boundary
+PASS slow exact end boundary
+PASS None is not a dispel
+PASS DoT has no immediate or early damage
+PASS first DoT tick is2
+PASS same DoT tick cannot repeat
+PASS unrefreshed DoT exact three ticks total6
+PASS DoT expires without fourth tick
+PASS rapid refresh never postpones first tick
+PASS refresh after last due pulse preserves next deadline
+PASS another source refreshes one schedule with explicit credit
+PASS DoT uses shield absorption and recharge reset
+PASS DoT death clears old-life schedule
+PASS DoT never leaks across target respawn
+PASS DoT rollback replay reproduces every state field
+PASS world processes tick0 once
+PASS world rejects repeated and older passes
+PASS restored world permits replay
+PASS shot advances once per tick
+PASS terminal shot cannot hit next tick
+PASS restored shot can replay with original modifier
+PASS area detonates only once
+PASS restored area can replay with original modifier
+PASS duplicate same activation pulse and target suppressed
+PASS legitimate next Channel pulse retained
+PASS separate cast retained
+PASS different source lifetime retained
+PASS different target lifetime retained
+PASS scratch keys do not leak into later passes
+PASS colliding hashes retain distinct exact keys
+PASS scratch generation wrap clears stale keys
+PASS hash collisions resolve and capacity stays bounded
+PASS random combinations preserve resources/tallies seed0
+PASS random entering-state replay identical seed0
+PASS random combinations preserve resources/tallies seed1
+PASS random entering-state replay identical seed1
+PASS random combinations preserve resources/tallies seed2
+PASS random entering-state replay identical seed2
+PASS random combinations preserve resources/tallies seed3
+PASS random entering-state replay identical seed3
+PASS random combinations preserve resources/tallies seed4
+PASS random entering-state replay identical seed4
+PASS random combinations preserve resources/tallies seed5
+PASS random entering-state replay identical seed5
+PASS random combinations preserve resources/tallies seed6
+PASS random entering-state replay identical seed6
+PASS random combinations preserve resources/tallies seed7
+PASS random entering-state replay identical seed7
+PASS random combinations preserve resources/tallies seed8
+PASS random entering-state replay identical seed8
+PASS random combinations preserve resources/tallies seed9
+PASS random entering-state replay identical seed9
+PASS random combinations preserve resources/tallies seed10
+PASS random entering-state replay identical seed10
+PASS random combinations preserve resources/tallies seed11
+PASS random entering-state replay identical seed11
+PASS random combinations preserve resources/tallies seed12
+PASS random entering-state replay identical seed12
+PASS random combinations preserve resources/tallies seed13
+PASS random entering-state replay identical seed13
+PASS random combinations preserve resources/tallies seed14
+PASS random entering-state replay identical seed14
+PASS random combinations preserve resources/tallies seed15
+PASS random entering-state replay identical seed15
+PASS random combinations preserve resources/tallies seed16
+PASS random entering-state replay identical seed16
+PASS random combinations preserve resources/tallies seed17
+PASS random entering-state replay identical seed17
+PASS random combinations preserve resources/tallies seed18
+PASS random entering-state replay identical seed18
+PASS random combinations preserve resources/tallies seed19
+PASS random entering-state replay identical seed19
+PASS random combinations preserve resources/tallies seed20
+PASS random entering-state replay identical seed20
+PASS random combinations preserve resources/tallies seed21
+PASS random entering-state replay identical seed21
+PASS random combinations preserve resources/tallies seed22
+PASS random entering-state replay identical seed22
+PASS random combinations preserve resources/tallies seed23
+PASS random entering-state replay identical seed23
+PASS random combinations preserve resources/tallies seed24
+PASS random entering-state replay identical seed24
+PASS random combinations preserve resources/tallies seed25
+PASS random entering-state replay identical seed25
+PASS random combinations preserve resources/tallies seed26
+PASS random entering-state replay identical seed26
+PASS random combinations preserve resources/tallies seed27
+PASS random entering-state replay identical seed27
+PASS random combinations preserve resources/tallies seed28
+PASS random entering-state replay identical seed28
+PASS random combinations preserve resources/tallies seed29
+PASS random entering-state replay identical seed29
+PASS random combinations preserve resources/tallies seed30
+PASS random entering-state replay identical seed30
+PASS random combinations preserve resources/tallies seed31
+PASS random entering-state replay identical seed31
+PASS random combinations preserve resources/tallies seed32
+PASS random entering-state replay identical seed32
+PASS random combinations preserve resources/tallies seed33
+PASS random entering-state replay identical seed33
+PASS random combinations preserve resources/tallies seed34
+PASS random entering-state replay identical seed34
+PASS random combinations preserve resources/tallies seed35
+PASS random entering-state replay identical seed35
+PASS random combinations preserve resources/tallies seed36
+PASS random entering-state replay identical seed36
+PASS random combinations preserve resources/tallies seed37
+PASS random entering-state replay identical seed37
+PASS random combinations preserve resources/tallies seed38
+PASS random entering-state replay identical seed38
+PASS random combinations preserve resources/tallies seed39
+PASS random entering-state replay identical seed39
+PASS random combinations preserve resources/tallies seed40
+PASS random entering-state replay identical seed40
+PASS random combinations preserve resources/tallies seed41
+PASS random entering-state replay identical seed41
+PASS random combinations preserve resources/tallies seed42
+PASS random entering-state replay identical seed42
+PASS random combinations preserve resources/tallies seed43
+PASS random entering-state replay identical seed43
+PASS random combinations preserve resources/tallies seed44
+PASS random entering-state replay identical seed44
+PASS random combinations preserve resources/tallies seed45
+PASS random entering-state replay identical seed45
+PASS random combinations preserve resources/tallies seed46
+PASS random entering-state replay identical seed46
+PASS random combinations preserve resources/tallies seed47
+PASS random entering-state replay identical seed47
+PASS random combinations preserve resources/tallies seed48
+PASS random entering-state replay identical seed48
+PASS random combinations preserve resources/tallies seed49
+PASS random entering-state replay identical seed49
+PASS random combinations preserve resources/tallies seed50
+PASS random entering-state replay identical seed50
+PASS random combinations preserve resources/tallies seed51
+PASS random entering-state replay identical seed51
+PASS random combinations preserve resources/tallies seed52
+PASS random entering-state replay identical seed52
+PASS random combinations preserve resources/tallies seed53
+PASS random entering-state replay identical seed53
+PASS random combinations preserve resources/tallies seed54
+PASS random entering-state replay identical seed54
+PASS random combinations preserve resources/tallies seed55
+PASS random entering-state replay identical seed55
+PASS random combinations preserve resources/tallies seed56
+PASS random entering-state replay identical seed56
+PASS random combinations preserve resources/tallies seed57
+PASS random entering-state replay identical seed57
+PASS random combinations preserve resources/tallies seed58
+PASS random entering-state replay identical seed58
+PASS random combinations preserve resources/tallies seed59
+PASS random entering-state replay identical seed59
+PASS random combinations preserve resources/tallies seed60
+PASS random entering-state replay identical seed60
+PASS random combinations preserve resources/tallies seed61
+PASS random entering-state replay identical seed61
+PASS random combinations preserve resources/tallies seed62
+PASS random entering-state replay identical seed62
+PASS random combinations preserve resources/tallies seed63
+PASS random entering-state replay identical seed63

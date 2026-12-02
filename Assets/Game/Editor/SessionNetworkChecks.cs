@@ -32,7 +32,7 @@ public static class SessionNetworkChecks
             Check("scene validators remain green with PrivateInternet runtime layer", true);
 
             Check("protocol updated and LabDenial enum preserves existing wire values",
-                ControllerContract.Protocol == 10 &&
+                ControllerContract.Protocol == 13 &&
                 (byte)LabDenial.LocalOnly == 4 &&
                 (byte)LabDenial.InvalidToken == 5 &&
                 (byte)LabDenial.ServerFull == 6 &&

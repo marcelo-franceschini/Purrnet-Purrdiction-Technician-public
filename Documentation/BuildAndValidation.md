@@ -30,7 +30,7 @@ For quick static repository integrity checks, without Unity:
 python3 -B Scripts/capsule.py check
 ```
 
-The Editor suites are `motor`, `combat`, `training`, `shield`, `modifier`, `authority`, `input-timing`, and `input-clock-sdk` (with JUnit XML outputs in `TestResults/*-checks.xml`).
+The Editor suites are `motor`, `combat`, `training`, `shield`, `modifier`, `authority`, `input-timing`, `input-clock-sdk`, `tooling`, `ability-example` and `ability-next` (with JUnit XML outputs in `TestResults/*-checks.xml`). `ability-example` covers the 28 ability definitions, input/state, selection and modifier commitment; `ability-next` covers piercing, emission and pass ledgers, finite cone/ring queries, channel and area lifecycles and lunge collision. Those two are custom gates: Unity Test Runner does not discover them.
 
 Build output layout:
 - **Windows:** `Build/V<Release>/{smoke,release}/{client,server}/CapsuleLab.exe` + `build-manifest.json` (schema v2 with SHA-256 inventory).

@@ -99,7 +99,7 @@ public static class AuthorityChecks
                 AbilitySimulation.Begin(ref s,new CombatInput{count=1,a=c},true,100,point,false,false,false,100);
                 Check("invalid trigger cannot activate "+trigger,s.activations==0&&s.mana==100&&s.shield==30&&s.lastFailure==CombatFailure.Malformed);
             }
-            for(int modifier=5;modifier<=255;modifier++)
+            for(int modifier=6;modifier<=255;modifier++)
             {
                 var s=CombatState.Initial(true);var c=Command();c.trigger=TriggerKind.SetModifier;c.ability=AbilityId.None;c.modifier=(ModifierId)modifier;
                 AbilitySimulation.Begin(ref s,new CombatInput{count=1,a=c},true,100,point,false,false,false,100);

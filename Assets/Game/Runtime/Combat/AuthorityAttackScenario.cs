@@ -69,7 +69,7 @@ namespace CapsuleGame.Combat
                 var target=GameObject.Find("Near Target B").GetComponent<CombatActor>();
                 var id=pawn.id;var input=new CapsuleMotor.MoveInput{hasSample=true,jumpSequence=state.jumpConsumed,dashSequence=state.dashConsumed};
                 ulong first=manager.localTick+12;uint sequence=unchecked(state.combat.consumed+1),ticks=1;int entries=1,repeats=1;
-                var command=new CombatCommand{sequence=sequence,life=state.combat.life,tick=first,ability=AbilityId.Bolt,trigger=TriggerKind.Press,point=target.transform.position,validAim=true};
+                var command=new CombatCommand{sequence=sequence,life=state.combat.life,tick=first,ability=state.combat.equipped,definition=state.combat.equippedDefinition,trigger=TriggerKind.Press,point=target.transform.position,validAim=true};
                 switch(request.kind)
                 {
                     case "forged-server-frame":
@@ -95,7 +95,7 @@ namespace CapsuleGame.Combat
                     case "future-command":command.tick=first+1;input.combat=new CombatInput{count=1,a=command};break;
                     case "sequence-jump":command.sequence+=ControllerContract.MaxActionAdvance+1;input.combat=new CombatInput{count=1,a=command};break;
                     case "retired-shield":command.ability=AbilityId.Shield;input.combat=new CombatInput{count=1,a=command};break;
-                    case "not-equipped":command.ability=AbilityId.Ray;input.combat=new CombatInput{count=1,a=command};break;
+                    case "not-equipped":command.ability=AbilityId.Ray;command.definition=AbilityDefinitionId.PrecisionRay;input.combat=new CombatInput{count=1,a=command};break;
                     case "wrong-owner":id=victim.id;input.move=Vector2.right;input.run=true;input.jumpSequence=unchecked(victim.Snapshot.jumpConsumed+1);input.dashSequence=unchecked(victim.Snapshot.dashConsumed+1);ticks=16;break;
                     case "unknown-entity":id=new PredictedComponentID(new PredictedObjectID(uint.MaxValue),0);input.move=Vector2.right;break;
                     case "outer-window":ticks=33;break;

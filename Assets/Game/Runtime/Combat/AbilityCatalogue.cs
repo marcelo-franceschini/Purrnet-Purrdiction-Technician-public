@@ -7,8 +7,11 @@ namespace CapsuleGame.Combat
     public sealed class AbilityCatalogue : ScriptableObject
     {
         public AbilitySpec[] definitions;
+        public bool includeExamples;
+        public AbilityMotionProfile lungeMotion;
         public void Validate()
         {
+            if(lungeMotion)lungeMotion.Validate();
             if(definitions==null || definitions.Length!=6) throw new InvalidOperationException("Catalogue must define six stable primary ability IDs.");
             for(int i=0;i<definitions.Length;i++)
             {

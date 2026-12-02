@@ -1,16 +1,16 @@
-# User manual — V0.2.0.7
+# User manual — ability examples candidate on V0.2.0.7
 
-This is the input-timing correction version of the capsule training lab. The [V0.2.0.6 manual](History/Releases/V0.2.0.6/UserManual.md) describes the unchanged controller, combat, UI, status, shield and damage systems in detail. This manual explains the new behavior and the version's validation limits.
+The current working scene offers 28 ability examples in the capsule training lab. Use the separate **Abilities** and **Modifiers** dropdowns; this is a test interface. The [original ability notes](abilities-real-examples.md) and [16 additions](abilities-next-implementation-plan.md) list definitions and checks. The earlier input-clock work and its historical qualification are described below; they do not qualify the new content.
 
 ## Playing
 
 Use Unity6000.6.8f1. PurrNet remains1.25.0. PurrDiction is the installed1.4.1 source plus the local clock correction under Packages; keep that folder with the project. There is no new gameplay checkbox or animation dependency.
 
-Open `Assets/Game/Scenes/ControllerLab.unity` in the original Editor and the existing ParrelSync clone. Author changes in the original. Packages are copied separately by ParrelSync: stop the clone and sync its Packages folder before reopening it after a package change. The original and clone must use protocol9 and the same configuration/content.
+Open `Assets/Game/Scenes/ControllerLab.unity` in the original Editor. The scene uses `AbilityExamples.asset` and starts with Arcane dart selected. Author changes in the original. To use the existing ParrelSync clone, reload the saved scene and confirm both Editors compile the current code. Packages are copied separately by ParrelSync: stop the clone and sync its Packages folder before reopening it after a package change. Both peers must use **protocol 11**, content `ability-examples-28-v2` and the same configuration; previously built executables are incompatible with this candidate.
 
-Start Play in the original first and wait for its pawn; then Play the clone. Focus the desired Game view. Stop the clone before the host. Each client owns a different pawn at the same shared spawn; players do not physically block one another.
+Stop Play in both Editors before changing C# scripts, then start fresh sessions after compilation. Start Play in the original first and wait for its pawn; then Play the clone. Focus the desired Game view. Stop the clone before the host. Each client owns a different pawn at the same shared spawn; players do not physically block one another.
 
-WASD moves relative to the camera; Shift runs30% faster; Ctrl dashes at twice walking speed for0.15s with2s cooldown; Space jumps. Stairs use ramp colliders. Keys1–6, slots and wheel select the six skills; LMB uses the selected skill. Hold Channel/Charge and release Charge. RMB has no ability. The modifier row, health/mana/shield and dark-red dummy damage numbers work as before.
+WASD moves relative to the camera; Shift runs30% faster; Ctrl dashes at twice walking speed for0.15s with2s cooldown; Space jumps. Stairs use ramp colliders. Choose any of the 28 definitions in **Abilities**, aim at the floor near a dummy and use LMB. Hold/release LMB for Charged orb, Charged slash or Charged ray. Keep LMB held for beams, Cone breath, Drain or Sustained blizzard. Drain only damages its bound enemy; it restores nothing. Expanding ring has a safe center: place its travelling band across the enemy. Proximity trap arms before triggering on a nearby enemy. **Modifiers** offers None, Slow, Stun, Silence and Damage over time for every ability; switching abilities preserves the modifier. Keys1–6 and the wheel select the first example in each family. RMB has no ability. Health, mana, passive shield and dummy damage numbers remain available. Shapes, rings, trails and lunge motion are provisional; final animation clips and effects are pending.
 
 ## What changed behind the scenes
 
@@ -41,7 +41,7 @@ Runtime files are under `Assets/Game/Runtime`; regression/build code is under `A
 
 ## Validation and its meaning
 
-All1,766 regression assertions passed. The final clean artifacts accepted43/43 controlled timing requests, including recorded one-second client pauses and simulated latency/loss. Each identity joined to server validation and activated once. The rendered before/after device-input comparison independently reproduced the old failure and passed with the candidate correction. Lifecycle, hostile-client, six-skill and modifier suites were rerun; the [validation report](Input-Fix-ValidationV0.2.0.7.md) lists exact load/console results and evidence IDs.
+The historical migration recorded1,766 passing regression assertions and43/43 controlled timing requests, including one-second client pauses and simulated latency/loss. Each recorded identity joined to server validation and activated once. The historical rendered before/after device-input comparison reproduced the old stall failure and passed with its clock correction. Lifecycle, hostile-client, six-skill and modifier suites were rerun then; the [validation report](Input-Fix-ValidationV0.2.0.7.md) records that evidence. Current readiness changes require their own qualification; see [implementation and current limits](ReadinessImplementation.md).
 
 These tests establish the recorded scenarios. They do not prove every possible cheat, network condition, server overload, disconnect or arbitrarily long freeze. This remains a local training environment with public hosting/identity and production-scale qualification unfinished.
 
@@ -49,7 +49,7 @@ Earlier population attempts hit the RAM floor while background memory use was hi
 
 ## Repeating the checks
 
-Use the project verification script against an isolated source workspace. It runs the eight regression suites and builds smoke/ordinary client/server endpoints. Source drift during a build fails the artifact rather than qualifying it.
+The long verification/build/capacity runs remain deferred at the user's request. The [current receipt](Evidence/AbilityNext-2026-11-10/README.md) records 2,037 fast Editor checks and short host/independent-client cases. Manual play review is pending. When full qualification resumes, use the verification script against an isolated source workspace. It includes the existing suites, tooling, `ability-example` and `ability-next`, and builds smoke/ordinary client/server endpoints. Source drift during a build fails the artifact rather than qualifying it.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Scripts\CI\Invoke-ControllerVerification.ps1 -ProjectPath '<isolated project>'
@@ -66,6 +66,6 @@ Move forward based on the exact validated profiles and acceptable gameplay feel.
 
 The local SDK patch needs maintenance during any PurrDiction upgrade. Its original locked Git revision, original/native hashes and exact delta are documented. Build identity now includes that source, so editing it invalidates the prior artifact identity.
 
-For rollback, use a coherent earlier Unity Version Control changeset and its matching manifest/lock, SDK and builds. V0.2.0.6 was changeset11. Do not mix old/new peers or only delete the new partial file: the corresponding integration points and compatibility contract belong to the same version. Stop both Play sessions before changing versions.
+For rollback in this Git project, use a coherent Git revision with its matching manifest/lock, embedded SDK and regenerated builds. V0.2.0.6 changeset11 belongs to the historical Unity Version Control workspace. Do not mix old/new peers or only delete the new partial file: the corresponding integration points and compatibility contract belong to the same version. Stop both Play sessions and close the affected Editors before switching revisions.
 
-Saving files is local persistence. A Unity Version Control check-in creates repository history. Check the actual history/receipt for publication; it is not automatic after each edit.
+Saving files is local persistence. A Git commit records local history; an explicit push publishes it to the configured private GitHub repository. Check the actual history and verification receipt; saving or committing does not automatically publish or qualify a change.

@@ -135,15 +135,17 @@ public static class ControllerBuild
 
     public static string Build(string kind, bool smoke) => Build(kind, smoke, false);
 
-    public static string Build(string kind, bool smoke, bool linux)
+    public static string Build(string kind, bool smoke, bool linux, bool owner = false, bool capacity = false)
     {
+        if ((owner && (smoke || !linux)) || (capacity && (!smoke || !linux)))
+            throw new ArgumentException("Owner builds are non-smoke Linux builds; capacity builds are Linux smoke builds.");
         Preflight(kind, smoke, linux);
         // Normalize both explicit backends before hashing: the first server build must not
         // change ProjectSettings after the client manifest has captured its provenance.
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Server, ScriptingImplementation.Mono2x);
         NormalizeBuildSettings();
-        var variant = smoke ? "smoke" : "release";
+        var variant = capacity ? "capacity" : owner ? "owner" : smoke ? "smoke" : "release";
         var relativeRoot = linux
             ? $"Build/Linux/V{ControllerContract.Release}/{variant}/{kind}"
             : $"Build/V{ControllerContract.Release}/{variant}/{kind}";
@@ -161,7 +163,7 @@ public static class ControllerBuild
             unity = Application.unityVersion,
             utc = DateTime.UtcNow.ToString("O"),
             smokeHooks = smoke,
-            diagnosticHooks = smoke,
+            diagnosticHooks = smoke || owner,
             provenanceScope = "all-assets+scripts+project-settings+embedded-sdk-v4",
             artifact = Path.Combine(directory, executable)
         };
@@ -187,7 +189,7 @@ public static class ControllerBuild
                 subtarget = (int)(kind == "server" ? StandaloneBuildSubtarget.Server : StandaloneBuildSubtarget.Player),
                 locationPathName = Path.Combine(staging, executable),
                 options = smoke ? BuildOptions.Development : BuildOptions.None,
-                extraScriptingDefines = smoke ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>()
+                extraScriptingDefines = capacity ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS", "LAB_CAPACITY_100" } : smoke ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : owner ? new[] { "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>()
             });
         }
         catch (Exception e)
@@ -367,6 +369,9 @@ public static class ControllerBuild
         AuthorityChecks.Run();
         InputTimingChecks.Run();
         InputClockSdkChecks.Run();
+        ToolingChecks.Run();
+        AbilityExampleChecks.Run();
+        AbilityNextChecks.Run();
         SessionNetworkChecks.Run();
         GoldenMasterChecks.Run();
     }
@@ -429,6 +434,23 @@ public static class ControllerBuild
     public static void BuildLinuxServerSmokeBatch() { EnsureBatchScene(); Build("server", true, true); }
     public static void BuildLinuxClientReleaseBatch() { EnsureBatchScene(); Build("client", false, true); }
     public static void BuildLinuxServerReleaseBatch() { EnsureBatchScene(); Build("server", false, true); }
+
+    // Owner Linux launcher (December 1, 2026): Build/Linux/V<release>/owner, run by Scripts/Linux/launch.sh.
+    // Linux64 target, combat diagnostics (volumes, collision sources, freeze) without the smoke-test hooks.
+    public static void BuildLinuxOwnerBatch()
+    {
+        EnsureBatchScene();
+        Build("client", false, true, owner: true);
+        Build("server", false, true, owner: true);
+    }
+
+    // Side task (December 1, 2026): LAB_CAPACITY_100 smoke variant (100 players, server bots).
+    public static void BuildLinuxCapacityBatch()
+    {
+        EnsureBatchScene();
+        Build("client", true, true, capacity: true);
+        Build("server", true, true, capacity: true);
+    }
 
     public static void BuildFromEnvBatch()
     {
