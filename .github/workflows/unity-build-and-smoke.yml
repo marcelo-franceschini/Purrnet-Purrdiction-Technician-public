@@ -273,8 +273,6 @@ jobs:
     env:
       GIT_LFS_SKIP_SMUDGE: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-    env:
-      PYTHONDONTWRITEBYTECODE: '1'
       PYTHON: ${{ matrix.target == 'Windows' && 'python' || 'python3' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
