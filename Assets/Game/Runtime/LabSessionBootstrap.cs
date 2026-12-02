@@ -582,8 +582,12 @@ namespace CapsuleGame
             error = string.Empty;
             try
             {
-                using (var probe = new UdpClient(new IPEndPoint(IPAddress.Any, port)))
+                // Explicit socket: on Linux/Mono a UdpClient may bind with SO_REUSEADDR and
+                // would not collide with a busy port, so reuse is disabled before binding.
+                using (var probe = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
                 {
+                    probe.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, false);
+                    probe.Bind(new IPEndPoint(IPAddress.Any, port));
                     return true;
                 }
             }
