@@ -84,11 +84,8 @@ public static class TrainingChecks
         }
         catch(Exception e){cases.Add(("setup/runtime "+e,false));}
         finally{if(fixture.IsValid()&&fixture.isLoaded)EditorSceneManager.CloseScene(fixture,true);if(authored.IsValid()&&authored.isLoaded)SceneManager.SetActiveScene(authored);Physics.SyncTransforms();}
-        File.WriteAllLines("TestResults/training-checks.txt",cases.Select(c=>(c.pass?"PASS ":"FAIL ")+c.name));
-        using(var xml=XmlWriter.Create("TestResults/training-checks.xml",new XmlWriterSettings{Indent=true})){
-            xml.WriteStartElement("testsuite");xml.WriteAttributeString("name","TrainingRegression");xml.WriteAttributeString("tests",cases.Count.ToString());xml.WriteAttributeString("failures",cases.Count(c=>!c.pass).ToString());
-            foreach(var c in cases){xml.WriteStartElement("testcase");xml.WriteAttributeString("name",c.name);if(!c.pass){xml.WriteElementString("failure",c.name);}xml.WriteEndElement();}xml.WriteEndElement();}
-        if(cases.Any(c=>!c.pass))throw new InvalidOperationException(string.Join("\n",cases.Where(c=>!c.pass).Select(c=>c.name)));
+        RegressionReport.Write("training-checks","TrainingRegression",cases);
+        RegressionReport.ThrowIfFailed(cases);
         return cases.Count+" training/equipment/gesture checks passed";
     }
 }

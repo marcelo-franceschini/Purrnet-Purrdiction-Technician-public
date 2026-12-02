@@ -57,13 +57,8 @@ public static class InputTimingChecks
             Check("fresh post-recovery Press executes once "+recoveredTick,accepted==1&&state.activations==1&&state.consumed==2);
         }
         Directory.CreateDirectory("TestResults");
-        File.WriteAllLines("TestResults/input-timing-checks.txt",cases.Select(c=>(c.pass?"PASS ":"FAIL ")+c.name));
-        using(var xml=XmlWriter.Create("TestResults/input-timing-checks.xml",new XmlWriterSettings{Indent=true}))
-        {
-            xml.WriteStartElement("testsuite");xml.WriteAttributeString("name","InputTimingRegression");xml.WriteAttributeString("tests",cases.Count.ToString());xml.WriteAttributeString("failures",cases.Count(c=>!c.pass).ToString());
-            foreach(var c in cases){xml.WriteStartElement("testcase");xml.WriteAttributeString("name",c.name);if(!c.pass)xml.WriteElementString("failure",c.name);xml.WriteEndElement();}xml.WriteEndElement();
-        }
-        if(cases.Any(c=>!c.pass))throw new InvalidOperationException(string.Join("\n",cases.Where(c=>!c.pass).Select(c=>c.name)));
+        RegressionReport.Write("input-timing-checks","InputTimingRegression",cases);
+        RegressionReport.ThrowIfFailed(cases);
         return cases.Count+" input timing checks passed";
     }
 }

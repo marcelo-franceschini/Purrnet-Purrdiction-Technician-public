@@ -146,11 +146,8 @@ public static class AuthorityChecks
         }
         catch(Exception error){cases.Add(("setup/runtime "+error,false));}
         finally{if(fixture.IsValid()){EditorSceneManager.CloseScene(fixture,true);SceneManager.SetActiveScene(authored);}if(mesh)UnityEngine.Object.DestroyImmediate(mesh);CombatContract.ResetDefaults();}
-        Directory.CreateDirectory("TestResults");File.WriteAllLines("TestResults/authority-checks.txt",cases.Select(c=>(c.pass?"PASS ":"FAIL ")+c.name));
-        using(var xml=XmlWriter.Create("TestResults/authority-checks.xml",new XmlWriterSettings{Indent=true})){
-            xml.WriteStartElement("testsuite");xml.WriteAttributeString("name","AuthorityRegression");xml.WriteAttributeString("tests",cases.Count.ToString());xml.WriteAttributeString("failures",cases.Count(c=>!c.pass).ToString());
-            foreach(var c in cases){xml.WriteStartElement("testcase");xml.WriteAttributeString("name",c.name);if(!c.pass)xml.WriteElementString("failure",c.name);xml.WriteEndElement();}xml.WriteEndElement();}
-        if(cases.Any(c=>!c.pass))throw new InvalidOperationException(string.Join("\n",cases.Where(c=>!c.pass).Select(c=>c.name)));
+        Directory.CreateDirectory("TestResults");RegressionReport.Write("authority-checks","AuthorityRegression",cases);
+        RegressionReport.ThrowIfFailed(cases);
         return cases.Count+" authority/boundary/concave checks passed";
     }
 }
