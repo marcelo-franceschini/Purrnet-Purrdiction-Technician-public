@@ -59,6 +59,7 @@ public static class GoldenMasterChecks
         }
         actual["combat.fuzz.coverage"] = string.Join("/", PhaseCoverage);
         CollectMotor(actual);
+        actual["combat.scripted.oversizedBatchWhileChanneling"] = RunOversizedBatchWhileChanneling();
         actual["motor.freshAction"] = CollectFreshAction();
         actual["alloc.combat.begin"] = MeasureCombatAllocation().ToString();
 
@@ -183,7 +184,7 @@ public static class GoldenMasterChecks
         if (rng.Chance(6)) chargeHeld = !chargeHeld;
         var input = new CombatInput
         {
-            count = (byte)(rng.Chance(2) ? rng.Next(3, 6) : rng.Next(0, 3)),
+            count = (byte)(rng.Chance(6) ? rng.Next(3, 6) : rng.Next(0, 3)),
             channelHeld = channelHeld,
             chargeHeld = chargeHeld,
             validAim = rng.Chance(95),
@@ -195,7 +196,7 @@ public static class GoldenMasterChecks
             var command = new CombatCommand
             {
                 life = state.life,
-                tick = (ulong)Math.Max(0, (long)tick - rng.Next(0, 3)),
+                tick = (ulong)Math.Max(0, (long)tick - (rng.Chance(6) ? rng.Next((int)CombatContract.BufferTicks - 1, (int)CombatContract.BufferTicks + 3) : rng.Next(0, 3))),
                 ability = state.equipped == AbilityId.None ? AbilityId.Bolt : state.equipped,
                 trigger = TriggerKind.Press,
                 point = origin + new Vector3(rng.Range(-6f, 6f), 0, rng.Range(-6f, 6f)),
@@ -221,6 +222,42 @@ public static class GoldenMasterChecks
             input.Set(c, command);
         }
         return input;
+    }
+
+    // A batch with too many commands is neutralized by Sanitize, but the channel-release check must still read the
+    // input as delivered. Rare in the fuzz, so it is scripted: equip Channel, hold it, then send an oversized batch
+    // with the button released. Expected: the channel ends on that tick.
+    static string RunOversizedBatchWhileChanneling()
+    {
+        var chain = new Chain();
+        var state = CombatState.Initial(false);
+        var position = new Vector3(-15, .04f, -12);
+        var aim = position + Vector3.forward * 5;
+        CombatInput Single(TriggerKind trigger, AbilityId ability, uint sequence, ulong tick, bool channelHeld) => new CombatInput
+        {
+            count = 1, channelHeld = channelHeld, validAim = true, point = aim,
+            a = new CombatCommand { sequence = sequence, life = 1, tick = tick, ability = ability, trigger = trigger, point = aim, validAim = true }
+        };
+        ulong at = 1000;
+        AbilitySimulation.Begin(ref state, Single(TriggerKind.Equip, AbilityId.Channel, 1, at, false), true, at, position, false, false, false, at - 3);
+        chain.Add(state);
+        at++;
+        AbilitySimulation.Begin(ref state, Single(TriggerKind.Press, AbilityId.Channel, 2, at, true), true, at, position, false, false, false, at - 3);
+        chain.Add(state);
+        for (int i = 0; i < 5; i++)
+        {
+            at++;
+            AbilitySimulation.Begin(ref state, new CombatInput { channelHeld = true, validAim = true, point = aim }, true, at, position, false, false, false, at - 3);
+            chain.Add(state);
+        }
+        bool channelingBefore = state.phase == CastPhase.Channel;
+        at++;
+        var oversized = new CombatInput { count = (byte)(CombatContract.MaxCommands + 1), channelHeld = false, validAim = true, point = aim };
+        AbilitySimulation.Begin(ref state, oversized, true, at, position, false, false, false, at - 3);
+        chain.Add(state);
+        if (!channelingBefore || state.phase == CastPhase.Channel)
+            throw new InvalidOperationException("Scripted channel scenario no longer ends the channel on the oversized released batch.");
+        return chain.Hex() + " phaseAfter=" + state.phase + " pulses=" + state.pulses;
     }
 
     // Damage, crowd control and death arrive from outside the ability state machine in the real game.
