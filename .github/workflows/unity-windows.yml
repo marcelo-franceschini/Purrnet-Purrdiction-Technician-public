@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 60
     env:
       GIT_LFS_SKIP_SMUDGE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -28,28 +29,33 @@ jobs:
           persist-credentials: false
 
       - name: Prepare a short independent Unity checkout
-        shell: pwsh
+        shell: bash
         run: |
-          $root = Join-Path (Split-Path $env:RUNNER_TEMP) ('qualified/' + $env:GITHUB_RUN_ID + '-' + $env:GITHUB_RUN_ATTEMPT + '-verify')
-          $prepared = & "$env:GITHUB_WORKSPACE/Scripts/CI/New-VerificationCheckout.ps1" -SourcePath $env:GITHUB_WORKSPACE -DestinationPath $root -Revision $env:GITHUB_SHA
-          "CAPSULE_PROJECT_PATH=$($prepared.projectPath)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          root="$(dirname "$RUNNER_TEMP")/qualified/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-verify"
+          prepared="$(python -B Scripts/capsule.py checkout --source-path "$GITHUB_WORKSPACE" --destination-path "$root" --revision "$GITHUB_SHA")"
+          project="$(python -B -c 'import json,sys; print(json.loads(sys.stdin.read())["projectPath"])' <<< "$prepared")"
+          echo "CAPSULE_PROJECT_PATH=$project" >> "$GITHUB_ENV"
 
       - name: Build, inspect and run independent peers
-        shell: pwsh
+        shell: bash
         run: |
-          & "$env:CAPSULE_PROJECT_PATH/Scripts/CI/Invoke-ControllerVerification.ps1" -ProjectPath $env:CAPSULE_PROJECT_PATH -Target Windows -Full
+          python -B "$CAPSULE_PROJECT_PATH/Scripts/capsule.py" verify --project-path "$CAPSULE_PROJECT_PATH" --target Windows --full
 
       - name: Package Windows client and server bundles
-        shell: pwsh
+        shell: bash
         run: |
-          & "$env:CAPSULE_PROJECT_PATH/Scripts/CI/Package-Builds.ps1" -ProjectPath $env:CAPSULE_PROJECT_PATH -Target Windows -OutputDirectory (Join-Path $env:CAPSULE_PROJECT_PATH 'Dist')
+          python -B "$CAPSULE_PROJECT_PATH/Scripts/capsule.py" package --project-path "$CAPSULE_PROJECT_PATH" --target Windows --output-directory "$CAPSULE_PROJECT_PATH/Dist"
+
+      - name: Run release package executability smoke
+        shell: bash
+        run: |
+          python -B "$CAPSULE_PROJECT_PATH/Scripts/capsule.py" package-smoke --project-path "$CAPSULE_PROJECT_PATH" --target Windows --dist "$CAPSULE_PROJECT_PATH/Dist"
 
       - name: Verify the checkout stayed clean
-        shell: pwsh
+        shell: bash
         run: |
-          $changes = @(git -C $env:CAPSULE_PROJECT_PATH status --porcelain)
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the checkout after verification.' }
-          if ($changes.Count) { throw ('Verification changed source: ' + ($changes -join '; ')) }
+          changes="$(git -C "$CAPSULE_PROJECT_PATH" status --porcelain)"
+          if [ -n "$changes" ]; then echo "Verification changed source:"; echo "$changes"; exit 1; fi
 
       - name: Preserve verification reports and PR-style artifacts
         if: always()
@@ -60,9 +66,9 @@ jobs:
             ${{ env.CAPSULE_PROJECT_PATH }}/Dist/*.zip
             ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/*checks.xml
             ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Release/
-            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Standalone/
-            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/CombatStandalone/
-            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/AuthorityStandalone/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Windows/Standalone/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Windows/CombatStandalone/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Windows/AuthorityStandalone/
             ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/InputFix/
             ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Verification/
             ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/VerificationTools/
@@ -76,6 +82,7 @@ jobs:
     timeout-minutes: 360
     env:
       GIT_LFS_SKIP_SMUDGE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -83,21 +90,22 @@ jobs:
           persist-credentials: false
 
       - name: Prepare a short independent Unity checkout
-        shell: pwsh
+        shell: bash
         run: |
-          $root = Join-Path (Split-Path $env:RUNNER_TEMP) ('qualified/' + $env:GITHUB_RUN_ID + '-' + $env:GITHUB_RUN_ATTEMPT + '-capacity')
-          $prepared = & "$env:GITHUB_WORKSPACE/Scripts/CI/New-VerificationCheckout.ps1" -SourcePath $env:GITHUB_WORKSPACE -DestinationPath $root -Revision $env:GITHUB_SHA
-          "CAPSULE_PROJECT_PATH=$($prepared.projectPath)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          root="$(dirname "$RUNNER_TEMP")/qualified/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-capacity"
+          prepared="$(python -B Scripts/capsule.py checkout --source-path "$GITHUB_WORKSPACE" --destination-path "$root" --revision "$GITHUB_SHA")"
+          project="$(python -B -c 'import json,sys; print(json.loads(sys.stdin.read())["projectPath"])' <<< "$prepared")"
+          echo "CAPSULE_PROJECT_PATH=$project" >> "$GITHUB_ENV"
 
       - name: Produce this job's verified players
-        shell: pwsh
+        shell: bash
         run: |
-          & "$env:CAPSULE_PROJECT_PATH/Scripts/CI/Invoke-ControllerVerification.ps1" -ProjectPath $env:CAPSULE_PROJECT_PATH -Target Windows -Full
+          python -B "$CAPSULE_PROJECT_PATH/Scripts/capsule.py" verify --project-path "$CAPSULE_PROJECT_PATH" --target Windows --full
 
       - name: Run fixed capacity gates sequentially
-        shell: pwsh
+        shell: bash
         run: |
-          & "$env:CAPSULE_PROJECT_PATH/Scripts/CI/Invoke-CapacityQualification.ps1" -ProjectPath $env:CAPSULE_PROJECT_PATH -Target Windows
+          python -B "$CAPSULE_PROJECT_PATH/Scripts/capsule.py" capacity-qualification --project-path "$CAPSULE_PROJECT_PATH" --target Windows
 
       - name: Preserve every capacity attempt
         if: always()

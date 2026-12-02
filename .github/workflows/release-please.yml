@@ -21,6 +21,7 @@ jobs:
       tag_name: ${{ steps.rp.outputs.tag_name }}
       version: ${{ steps.rp.outputs.version }}
       upload_url: ${{ steps.rp.outputs.upload_url }}
+      pr: ${{ steps.rp.outputs.pr }}
     steps:
       - name: Run release-please
         id: rp
@@ -29,6 +30,42 @@ jobs:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  sync-bundle-version:
+    name: Sync Unity bundleVersion on the release PR
+    needs: release
+    # Pushes made with GITHUB_TOKEN do not start CI, which would leave the protected release PR without checks.
+    # Only a personal token (RELEASE_PLEASE_TOKEN) can do this; without it, run `capsule.py sync-version` by hand.
+    if: ${{ needs.release.outputs.pr != '' && needs.release.outputs.pr != 'null' && vars.HAS_RELEASE_PLEASE_TOKEN == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_LFS_SKIP_SMUDGE: '1'
+    steps:
+      - name: Read the release PR branch
+        id: branch
+        run: echo "name=$(printf '%s' '${{ needs.release.outputs.pr }}' | python3 -B -c 'import json,sys; print(json.load(sys.stdin)["headBranchName"])')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ steps.branch.outputs.name }}
+          lfs: false
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+
+      - name: Set bundleVersion to the release version
+        run: python3 -B Scripts/capsule.py sync-version
+
+      - name: Commit the change when there is one
+        run: |
+          if [ -n "$(git status --porcelain ProjectSettings/ProjectSettings.asset)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add ProjectSettings/ProjectSettings.asset
+            git commit -m "chore(release): sync Unity bundleVersion"
+            git push
+          fi
 
   build-release-packages:
     name: Build Official Release Packages
