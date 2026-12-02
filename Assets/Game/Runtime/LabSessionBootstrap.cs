@@ -211,7 +211,8 @@ namespace CapsuleGame
             {
                 _transport.serverPort = cfg.Port;
                 _transport.maxConnections = cfg.MaxPlayers;
-                _transport.timeoutInSeconds = cfg.TimeoutSeconds;
+                // UDPTransport keeps its own no-data disconnect timeout private (default 5 s);
+                // cfg.TimeoutSeconds only bounds the connection attempt in this bootstrap and the overlay.
                 _transport.address = string.IsNullOrEmpty(cfg.RemoteAddress) ? "127.0.0.1" : cfg.RemoteAddress;
             }
             if (_auth)
