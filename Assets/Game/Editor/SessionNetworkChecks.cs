@@ -154,6 +154,8 @@ public static class SessionNetworkChecks
             }
             bool releasedOk = LabSessionBootstrap.TryCheckUdpPortAvailable(heldPort, out _);
             Check("released UDP port becomes available again", releasedOk);
+
+            ConfigParsingCases(Check, tempDir);
         }
         catch (Exception ex)
         {
@@ -186,5 +188,72 @@ public static class SessionNetworkChecks
             throw new InvalidOperationException(string.Join("\n", cases.Where(c => !c.pass).Select(c => c.name)));
         }
         return cases.Count + " session network checks passed";
+    }
+
+    // Characterization of argument/file parsing, role precedence and endpoint splitting.
+    static void ConfigParsingCases(Action<string, bool> check, string tempDir)
+    {
+        SessionRuntimeConfig Load(params string[] args) => SessionConfig.LoadFromArguments(args, null, false, false, true);
+        bool Fails(params string[] args) => !string.IsNullOrEmpty(Load(args).ConfigError);
+
+        check("-port rejects zero and non-numeric values", Fails("-port", "0") && Fails("-port", "abc") && Load("-port", "6001").Port == 6001);
+        check("-maxPlayers enforces 1..MaxPlayers", Fails("-maxPlayers", "0") && Fails("-maxPlayers", "31") && Load("-maxPlayers", "7").MaxPlayers == 7);
+        check("-timeout enforces 1..60 seconds", Fails("-timeout", "0.5") && Fails("-timeout", "61") && Math.Abs(Load("-timeout", "7").TimeoutSeconds - 7f) < 0.001f);
+        check("-allowInternet accepts bare flag, true/1 and false/0 and rejects other values",
+            Load("-allowInternet").AccessMode == SessionAccessMode.PrivateInternet &&
+            Load("-allowInternet", "1").AccessMode == SessionAccessMode.PrivateInternet &&
+            Load("-allowInternet", "false").AccessMode == SessionAccessMode.Loopback &&
+            Load("-allowInternet", "0").AccessMode == SessionAccessMode.Loopback &&
+            Fails("-allowInternet", "maybe"));
+
+        var tokenCfg = Load("-token", "abc");
+        check("-token needs a value and forces PrivateInternet on 0.0.0.0",
+            Fails("-token") && tokenCfg.TokenConfigured && tokenCfg.AccessMode == SessionAccessMode.PrivateInternet && tokenCfg.BindAddress == "0.0.0.0" &&
+            tokenCfg.RequiredTokenHash == SessionConfig.HashToken("abc") && tokenCfg.ClientTokenProof == tokenCfg.RequiredTokenHash);
+
+        var remote = Load("-connect", "203.0.113.5:6000");
+        var remoteWithPort = Load("-connect", "203.0.113.5:6000", "-port", "7000");
+        var loopbackConnect = Load("-connect", "127.0.0.1");
+        check("-connect splits host and port, honours -port and keeps loopback targets in Loopback",
+            remote.Role == SessionBootRole.Client && remote.RemoteAddress == "203.0.113.5" && remote.Port == 6000 && remote.AccessMode == SessionAccessMode.PrivateInternet &&
+            remoteWithPort.Port == 7000 && loopbackConnect.AccessMode == SessionAccessMode.Loopback && Fails("-connect") && Fails("-config"));
+
+        check("role precedence: server build/-server beats -host beats -connect; GUI is menu; editor/batch is auto",
+            SessionConfig.LoadFromArguments(new[] { "-host", "-server" }, null, false, false, true).Role == SessionBootRole.DedicatedServer &&
+            SessionConfig.LoadFromArguments(Array.Empty<string>(), null, true, false, false).Role == SessionBootRole.DedicatedServer &&
+            SessionConfig.LoadFromArguments(new[] { "-host", "-connect", "10.0.0.2" }, null, false, false, true).Role == SessionBootRole.Host &&
+            SessionConfig.LoadFromArguments(Array.Empty<string>(), null, false, false, false).Role == SessionBootRole.InteractiveMenu &&
+            SessionConfig.LoadFromArguments(Array.Empty<string>(), null, false, true, false).Role == SessionBootRole.Auto);
+
+        string FileCfg(string name, string json, params string[] extra)
+        {
+            string path = Path.Combine(tempDir, name);
+            File.WriteAllText(path, json);
+            return SessionConfig.LoadFromArguments(new[] { "-config", path }.Concat(extra).ToArray(), null, false, false, true).ConfigError;
+        }
+        string upperHash = SessionConfig.HashToken("zeta").ToUpperInvariant();
+        var upperCfg = SessionConfig.LoadFromArguments(new[] { "-config", WriteTemp(tempDir, "upper.json", "{ \"tokenSha256\": \"" + upperHash + "\" }") }, null, false, false, true);
+        check("config file rejects unknown mode and out-of-range port; tokenSha256 is normalised to lowercase",
+            !string.IsNullOrEmpty(FileCfg("mode.json", "{ \"mode\": \"Wan\" }")) &&
+            !string.IsNullOrEmpty(FileCfg("port.json", "{ \"port\": 70000 }")) &&
+            string.IsNullOrEmpty(upperCfg.ConfigError) && upperCfg.RequiredTokenHash == upperHash.ToLowerInvariant());
+
+        string host, error;
+        ushort port;
+        bool plain = SessionConfig.SplitHostAndOptionalPort("lab.example:5001", 5000, out host, out port, out error) && host == "lab.example" && port == 5001;
+        bool bare = SessionConfig.SplitHostAndOptionalPort("lab.example", 5000, out host, out port, out error) && host == "lab.example" && port == 5000;
+        bool v6 = SessionConfig.SplitHostAndOptionalPort("[::1]:5002", 5000, out host, out port, out error) && host == "::1" && port == 5002;
+        bool bad1 = !SessionConfig.SplitHostAndOptionalPort("[::1", 5000, out host, out port, out error);
+        bool bad2 = !SessionConfig.SplitHostAndOptionalPort("lab.example:0", 5000, out host, out port, out error);
+        bool bad3 = !SessionConfig.SplitHostAndOptionalPort(":5000", 5000, out host, out port, out error);
+        check("host:port splitting handles names, IPv6 brackets and malformed input", plain && bare && v6 && bad1 && bad2 && bad3);
+        check("fixed-time compare treats two empty values as equal", SessionConfig.FixedTimeEquals(string.Empty, string.Empty));
+    }
+
+    static string WriteTemp(string dir, string name, string content)
+    {
+        string path = Path.Combine(dir, name);
+        File.WriteAllText(path, content);
+        return path;
     }
 }
