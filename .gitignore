@@ -35,6 +35,7 @@
 *.VC.db
 .vs/
 .idea/
+.vscode/
 .vsconfig
 
 # Unity Version Control workspace metadata
