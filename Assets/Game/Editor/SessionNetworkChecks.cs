@@ -166,27 +166,8 @@ public static class SessionNetworkChecks
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
         }
 
-        File.WriteAllLines("TestResults/session-network-checks.txt", cases.Select(c => (c.pass ? "PASS " : "FAIL ") + c.name));
-        using (var xml = XmlWriter.Create("TestResults/session-network-checks.xml", new XmlWriterSettings { Indent = true }))
-        {
-            xml.WriteStartElement("testsuite");
-            xml.WriteAttributeString("name", "SessionNetworkContract");
-            xml.WriteAttributeString("tests", cases.Count.ToString());
-            xml.WriteAttributeString("failures", cases.Count(c => !c.pass).ToString());
-            foreach (var c in cases)
-            {
-                xml.WriteStartElement("testcase");
-                xml.WriteAttributeString("name", c.name);
-                if (!c.pass) xml.WriteElementString("failure", c.name);
-                xml.WriteEndElement();
-            }
-            xml.WriteEndElement();
-        }
-
-        if (cases.Any(c => !c.pass))
-        {
-            throw new InvalidOperationException(string.Join("\n", cases.Where(c => !c.pass).Select(c => c.name)));
-        }
+        RegressionReport.Write("session-network-checks", "SessionNetworkContract", cases);
+        RegressionReport.ThrowIfFailed(cases);
         return cases.Count + " session network checks passed";
     }
 
