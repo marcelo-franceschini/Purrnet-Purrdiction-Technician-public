@@ -13,7 +13,7 @@ from pathlib import Path
 from . import common
 from .common import VerificationError
 
-REQUIRED_SUITES = ("motor", "combat", "training", "shield", "modifier", "authority", "input-timing", "input-clock-sdk", "session-network")
+REQUIRED_SUITES = ("motor", "combat", "training", "shield", "modifier", "authority", "input-timing", "input-clock-sdk", "session-network", "golden")
 
 
 def local_ipv4() -> str:
