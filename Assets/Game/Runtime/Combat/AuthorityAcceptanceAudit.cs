@@ -18,7 +18,7 @@ namespace CapsuleGame.Combat
             public ModifierId modifier;
         }
         [Serializable] public struct Report {public int records,dropped;public long frequency;}
-        const int Capacity=65536;
+        const int Capacity=131072;
         static Entry[] _entries;
         static int _count,_dropped;
         public static void Reset(){_entries=null;_count=_dropped=0;}

@@ -1,0 +1,356 @@
+name: Unity Build and Smoke
+
+on:
+  workflow_call:
+    inputs:
+      execution_mode:
+        description: Execution mode (self-hosted or game-ci)
+        type: string
+        default: self-hosted
+      unity_builder_image:
+        description: Custom Docker image for Unity 6000.6.8f1 when using game-ci
+        type: string
+        default: ''
+      upload_pr_artifacts:
+        description: Upload temporary PR artifacts (14-day retention)
+        type: boolean
+        default: true
+      run_full_smoke:
+        description: Run full authority, modifier matrix, and input timing suites
+        type: boolean
+        default: false
+    secrets:
+      UNITY_LICENSE:
+        required: false
+      UNITY_EMAIL:
+        required: false
+      UNITY_PASSWORD:
+        required: false
+  workflow_dispatch:
+    inputs:
+      execution_mode:
+        description: Execution mode (self-hosted or game-ci)
+        type: choice
+        options: [self-hosted, game-ci]
+        default: self-hosted
+      unity_builder_image:
+        description: Custom Docker image for Unity 6000.6.8f1 when using game-ci
+        type: string
+        default: ''
+      run_full_smoke:
+        description: Run full verification suites
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-build-${{ github.ref }}-${{ inputs.execution_mode }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  self-hosted-matrix:
+    name: Unity Self-Hosted (${{ matrix.target }})
+    if: ${{ inputs.execution_mode == 'self-hosted' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: Windows
+            runner: [self-hosted, Windows, X64, unity-6000.6.8f1]
+          - target: Linux
+            runner: [self-hosted, Linux, X64, unity-6000.6.8f1]
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - name: Restore Unity Library cache
+        uses: actions/cache@1c35272a3382761895a205a7672e61a6c0b93850 # v4.2.2
+        with:
+          path: Library
+          key: unity-lib-${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: |
+            unity-lib-${{ runner.os }}-${{ matrix.target }}-
+
+      - name: Prepare independent verification checkout
+        shell: pwsh
+        run: |
+          $base = Join-Path (Split-Path $env:RUNNER_TEMP) 'qualified'
+          $root = Join-Path $base ("$($env:GITHUB_RUN_ID)-$($env:GITHUB_RUN_ATTEMPT)-${{ matrix.target }}")
+          $prepared = & "$env:GITHUB_WORKSPACE/Scripts/CI/New-VerificationCheckout.ps1" -SourcePath $env:GITHUB_WORKSPACE -DestinationPath $root -Revision $env:GITHUB_SHA
+          "CAPSULE_PROJECT_PATH=$($prepared.projectPath)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Run Unity checks, builds, assembly audit, and smoke tests
+        shell: pwsh
+        run: |
+          $args = @{
+              ProjectPath = $env:CAPSULE_PROJECT_PATH
+              Target = '${{ matrix.target }}'
+          }
+          if ('${{ inputs.run_full_smoke }}' -eq 'true') { $args.Full = $true }
+          & "$env:CAPSULE_PROJECT_PATH/Scripts/CI/Invoke-ControllerVerification.ps1" @args
+
+      - name: Cache appimagetool for Linux AppImage packaging
+        if: ${{ matrix.target == 'Linux' }}
+        uses: actions/cache@1c35272a3382761895a205a7672e61a6c0b93850 # v4.2.2
+        with:
+          path: ~/.local/share/capsule-tools
+          key: appimagetool-x86_64-continuous
+
+      - name: Ensure appimagetool is available (Linux)
+        if: ${{ matrix.target == 'Linux' }}
+        shell: bash
+        run: |
+          TOOL_DIR="$HOME/.local/share/capsule-tools"
+          mkdir -p "$TOOL_DIR"
+          if command -v appimagetool >/dev/null 2>&1; then
+            echo "APPIMAGETOOL=$(command -v appimagetool)" >> "$GITHUB_ENV"
+          elif [ ! -x "$TOOL_DIR/appimagetool-x86_64.AppImage" ]; then
+            curl -fsSL -o "$TOOL_DIR/appimagetool-x86_64.AppImage" \
+              "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+            chmod +x "$TOOL_DIR/appimagetool-x86_64.AppImage"
+            echo "APPIMAGETOOL=$TOOL_DIR/appimagetool-x86_64.AppImage" >> "$GITHUB_ENV"
+          else
+            echo "APPIMAGETOOL=$TOOL_DIR/appimagetool-x86_64.AppImage" >> "$GITHUB_ENV"
+          fi
+
+      - name: Package distributable client and server bundles
+        shell: pwsh
+        run: |
+          & "$env:CAPSULE_PROJECT_PATH/Scripts/CI/Package-Builds.ps1" -ProjectPath $env:CAPSULE_PROJECT_PATH -Target '${{ matrix.target }}' -OutputDirectory "$env:CAPSULE_PROJECT_PATH/Dist"
+
+      - name: Run release package executability smoke (Linux)
+        if: ${{ matrix.target == 'Linux' }}
+        shell: bash
+        run: |
+          if [ -f "$CAPSULE_PROJECT_PATH/Scripts/Linux/tests/release_package_smoke.py" ]; then
+            python3 -B "$CAPSULE_PROJECT_PATH/Scripts/Linux/tests/release_package_smoke.py" --dist "$CAPSULE_PROJECT_PATH/Dist"
+          fi
+
+      - name: Run release package executability smoke (Windows)
+        if: ${{ matrix.target == 'Windows' }}
+        shell: pwsh
+        run: |
+          $smoke = Join-Path $env:CAPSULE_PROJECT_PATH 'Scripts/CI/Invoke-ReleasePackageSmoke.ps1'
+          if (Test-Path -LiteralPath $smoke -PathType Leaf) {
+              & $smoke -ProjectPath $env:CAPSULE_PROJECT_PATH -Target Windows -DistDirectory (Join-Path $env:CAPSULE_PROJECT_PATH 'Dist')
+          }
+
+      - name: Verify checkout stayed clean
+        shell: pwsh
+        run: |
+          $changes = @(git -C $env:CAPSULE_PROJECT_PATH status --porcelain)
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the checkout after verification.' }
+          if ($changes.Count) { throw ('Verification changed source: ' + ($changes -join '; ')) }
+
+      - name: Upload temporary PR distributables
+        if: ${{ inputs.upload_pr_artifacts }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: pr-dist-${{ matrix.target }}
+          path: |
+            ${{ env.CAPSULE_PROJECT_PATH }}/Dist/*.zip
+            ${{ env.CAPSULE_PROJECT_PATH }}/Dist/*.tar.gz
+            ${{ env.CAPSULE_PROJECT_PATH }}/Dist/*.AppImage
+          retention-days: 14
+
+      - name: Upload verification reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: verification-reports-${{ matrix.target }}
+          path: |
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/*checks.xml
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Release/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Standalone/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/CombatStandalone/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/AuthorityStandalone/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/InputFix/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Verification/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/VerificationTools/
+            !${{ env.CAPSULE_PROJECT_PATH }}/TestResults/**/*.log
+          retention-days: 14
+
+  gameci-build-matrix:
+    name: Unity GameCI (${{ matrix.target }} ${{ matrix.kind }} ${{ matrix.variant }})
+    if: ${{ inputs.execution_mode == 'game-ci' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux
+            platform: StandaloneLinux64
+            kind: client
+            variant: release
+          - target: linux
+            platform: StandaloneLinux64
+            kind: server
+            variant: release
+          - target: linux
+            platform: StandaloneLinux64
+            kind: client
+            variant: smoke
+          - target: linux
+            platform: StandaloneLinux64
+            kind: server
+            variant: smoke
+          - target: windows
+            platform: StandaloneWindows64
+            kind: client
+            variant: release
+          - target: windows
+            platform: StandaloneWindows64
+            kind: server
+            variant: release
+          - target: windows
+            platform: StandaloneWindows64
+            kind: client
+            variant: smoke
+          - target: windows
+            platform: StandaloneWindows64
+            kind: server
+            variant: smoke
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CAPSULE_BUILD_TARGET: ${{ matrix.target }}
+      CAPSULE_BUILD_KIND: ${{ matrix.kind }}
+      CAPSULE_BUILD_VARIANT: ${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - name: Restore Unity Library cache
+        uses: actions/cache@1c35272a3382761895a205a7672e61a6c0b93850 # v4.2.2
+        with:
+          path: Library
+          key: unity-gameci-${{ matrix.platform }}-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: |
+            unity-gameci-${{ matrix.platform }}-
+
+      - name: Build Unity player via GameCI
+        uses: game-ci/unity-builder@4423ee73dfb201a09d3c50005d540203f563d6b0 # v4.8.2
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: ${{ matrix.platform }}
+          unityVersion: 6000.6.8f1
+          customImage: ${{ inputs.unity_builder_image }}
+          buildMethod: ControllerBuild.BuildFromEnvBatch
+
+      - name: Upload built endpoint for smoke and packaging
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: raw-build-${{ matrix.target }}-${{ matrix.variant }}-${{ matrix.kind }}
+          path: Build/
+          retention-days: 1
+
+  gameci-package-and-smoke:
+    name: GameCI Smoke & Package (${{ matrix.target }})
+    if: ${{ inputs.execution_mode == 'game-ci' }}
+    needs: gameci-build-matrix
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: Linux
+            raw_target: linux
+            runner: ubuntu-latest
+          - target: Windows
+            raw_target: windows
+            runner: windows-latest
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - name: Download built endpoints
+        uses: actions/download-artifact@d3f86a161099684c31165466848be497561f93f6 # v4.3.0
+        with:
+          pattern: raw-build-${{ matrix.raw_target }}-*
+          path: Build
+          merge-multiple: true
+
+      - name: Restore appimagetool cache (Linux)
+        if: ${{ matrix.target == 'Linux' }}
+        uses: actions/cache@1c35272a3382761895a205a7672e61a6c0b93850 # v4.2.2
+        with:
+          path: ~/.local/share/capsule-tools
+          key: appimagetool-x86_64-continuous
+
+      - name: Ensure appimagetool and executable bit (Linux)
+        if: ${{ matrix.target == 'Linux' }}
+        shell: bash
+        run: |
+          find Build -name 'CapsuleLab.x86_64' -exec chmod +x {} +
+          TOOL_DIR="$HOME/.local/share/capsule-tools"
+          mkdir -p "$TOOL_DIR"
+          if command -v appimagetool >/dev/null 2>&1; then
+            echo "APPIMAGETOOL=$(command -v appimagetool)" >> "$GITHUB_ENV"
+          elif [ ! -x "$TOOL_DIR/appimagetool-x86_64.AppImage" ]; then
+            curl -fsSL -o "$TOOL_DIR/appimagetool-x86_64.AppImage" \
+              "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+            chmod +x "$TOOL_DIR/appimagetool-x86_64.AppImage"
+            echo "APPIMAGETOOL=$TOOL_DIR/appimagetool-x86_64.AppImage" >> "$GITHUB_ENV"
+          else
+            echo "APPIMAGETOOL=$TOOL_DIR/appimagetool-x86_64.AppImage" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run standalone and combat smoke tests
+        shell: pwsh
+        run: |
+          & "$env:GITHUB_WORKSPACE/Scripts/CI/Invoke-StandaloneSmoke.ps1" -ProjectPath $env:GITHUB_WORKSPACE -Target '${{ matrix.target }}'
+          & "$env:GITHUB_WORKSPACE/Scripts/CI/Invoke-CombatSmoke.ps1" -ProjectPath $env:GITHUB_WORKSPACE -Target '${{ matrix.target }}'
+
+      - name: Package distributable client and server bundles
+        shell: pwsh
+        run: |
+          & "$env:GITHUB_WORKSPACE/Scripts/CI/Package-Builds.ps1" -ProjectPath $env:GITHUB_WORKSPACE -Target '${{ matrix.target }}' -OutputDirectory "$env:GITHUB_WORKSPACE/Dist"
+
+      - name: Run release package executability smoke (Linux)
+        if: ${{ matrix.target == 'Linux' }}
+        shell: bash
+        run: |
+          if [ -f "$GITHUB_WORKSPACE/Scripts/Linux/tests/release_package_smoke.py" ]; then
+            python3 -B "$GITHUB_WORKSPACE/Scripts/Linux/tests/release_package_smoke.py" --dist "$GITHUB_WORKSPACE/Dist"
+          fi
+
+      - name: Run release package executability smoke (Windows)
+        if: ${{ matrix.target == 'Windows' }}
+        shell: pwsh
+        run: |
+          $smoke = Join-Path $env:GITHUB_WORKSPACE 'Scripts/CI/Invoke-ReleasePackageSmoke.ps1'
+          if (Test-Path -LiteralPath $smoke -PathType Leaf) {
+              & $smoke -ProjectPath $env:GITHUB_WORKSPACE -Target Windows -DistDirectory (Join-Path $env:GITHUB_WORKSPACE 'Dist')
+          }
+
+      - name: Upload temporary PR distributables
+        if: ${{ inputs.upload_pr_artifacts }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: pr-dist-${{ matrix.target }}
+          path: |
+            Dist/*.zip
+            Dist/*.tar.gz
+            Dist/*.AppImage
+          retention-days: 14

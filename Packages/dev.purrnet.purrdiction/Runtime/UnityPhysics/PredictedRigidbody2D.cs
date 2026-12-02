@@ -21,7 +21,7 @@ namespace PurrNet.Prediction
         [SerializeField] private Rigidbody2D _rigidbody;
         [SerializeField] private PhysicsEventMask _eventMask = PredictedRigidbody.DEFAULT_EVENT_MASK;
 
-        public new Rigidbody2D rigidbody => _rigidbody;
+        public Rigidbody2D rigidbody => _rigidbody;
 
         [Obsolete("Use onPredictedCollisionEnter. It also carries the other object's PredictedComponentID and, on Exit, still fires after the other object was deleted.")]
         public event OnCollisionDelegate onCollisionEnter;
