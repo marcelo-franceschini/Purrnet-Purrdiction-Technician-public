@@ -18,6 +18,7 @@
 /.verification/
 /TestResults/
 /Artifacts/
+/Dist/
 
 # Unity and IDE generated project files
 *.csproj
