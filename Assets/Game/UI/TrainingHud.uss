@@ -55,6 +55,19 @@ ProgressBar { height: 6px; min-height: 6px; max-height: 6px; margin: 0; padding:
 .help-card { width: 470px; max-width: 92%; max-height: 92%; }
 .help-scroll { flex-shrink: 1; min-height: 0; }
 .help-card .detail { margin-top: 12px; }
+.session-backdrop { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(0,0,0,0.70); align-items: center; justify-content: center; display: none; }
+.session-card { width: 560px; max-width: 94%; max-height: 92%; }
+.session-scroll { flex-shrink: 1; min-height: 0; margin-top: 6px; }
+.session-status { color: rgb(233,198,138); font-size: 13px; margin-top: 8px; white-space: normal; }
+.session-error { color: rgb(255,134,134); background-color: rgba(110,28,36,0.55); border-color: rgb(194,76,84); border-width: 1px; border-radius: 5px; padding: 7px 10px; margin-top: 6px; font-size: 12px; white-space: normal; display: none; }
+.session-grid { margin-top: 4px; }
+.session-grid TextField { margin-bottom: 6px; }
+.session-grid TextField > Label { min-width: 185px; color: rgb(188,204,216); font-size: 13px; }
+.session-grid TextField .unity-text-field__input { background-color: rgb(18,28,38); color: rgb(235,239,242); border-color: rgb(64,82,97); border-width: 1px; border-radius: 4px; padding: 4px 8px; }
+.session-grid Toggle { margin-top: 4px; margin-bottom: 6px; }
+.session-grid Toggle > Label { color: rgb(208,220,230); font-size: 13px; white-space: normal; }
+.session-actions { flex-direction: row; flex-wrap: wrap; margin-top: 4px; margin-bottom: 4px; }
+.session-actions Button { flex-grow: 1; min-width: 140px; }
 .compact .session { top: 12px; left: 16px; }
 .compact .brand { font-size: 14px; }
 .compact .toolbar { top: 8px; right: 10px; }

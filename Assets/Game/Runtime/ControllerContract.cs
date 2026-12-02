@@ -10,8 +10,8 @@ namespace CapsuleGame
     // Immutable match configuration. Changing simulation/schema values requires compatibility review.
     public static class ControllerContract
     {
-        public const string Release = "0.2.0.7", Content = "controller-input-clock-9";
-        public const ushort Protocol = 9;
+        public const string Release = "0.2.7", Content = "controller-input-clock-9"; // x-release-please-version
+        public const ushort Protocol = 10;
 #if UNITY_EDITOR || CAPSULE_COMBAT_DIAGNOSTICS
         public const byte Diagnostics=1;
 #else
@@ -60,15 +60,21 @@ namespace CapsuleGame
         }
     }
 
-    public enum LabDenial : byte { None, Protocol, Configuration, Content, LocalOnly }
+    public enum LabDenial : byte { None, Protocol, Configuration, Content, LocalOnly, InvalidToken, ServerFull }
 
     public struct LabAdmission : IPackedAuto
     {
         public ushort protocol;
         public byte diagnostics;
-        public string configuration, content;
+        public string configuration, content, tokenProof;
         public static LabAdmission Current => new LabAdmission
-        { protocol = ControllerContract.Protocol, configuration = ControllerContract.Fingerprint, content = ControllerContract.Content, diagnostics=ControllerContract.Diagnostics };
+        {
+            protocol = ControllerContract.Protocol,
+            configuration = ControllerContract.Fingerprint,
+            content = ControllerContract.Content,
+            diagnostics = ControllerContract.Diagnostics,
+            tokenProof = string.Empty
+        };
         public LabDenial Check()
         {
             if (protocol != ControllerContract.Protocol) return LabDenial.Protocol;

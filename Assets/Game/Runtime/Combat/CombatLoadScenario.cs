@@ -16,7 +16,9 @@ namespace CapsuleGame.Combat
             public bool ready,stopped,requestOverflow;
             public string mode;
         }
-        const int RequestCapacity=2048;
+        // Bounded diagnostic storage: a two-hour mixed profile generates at most
+        // 2,400 primary requests per client; retain headroom without per-tick I/O.
+        const int RequestCapacity=8192;
         static readonly Request[] Requests=new Request[RequestCapacity];
         static readonly AbilityId[] Skills={AbilityId.Bolt,AbilityId.Ray,AbilityId.GroundBox,AbilityId.Channel,AbilityId.Charge,AbilityId.Strike};
         static readonly CombatCommandDelivery Delivery=new CombatCommandDelivery();
@@ -37,6 +39,8 @@ namespace CapsuleGame.Combat
         static void Press(ref CapsuleMotor.MoveInput input,CombatState s,ulong tick,AbilityId ability,Vector3 point)
         {
             var c=Command(ability,s,tick,TriggerKind.Press);c.point=point;input.combat.Set(input.combat.count++,c);_attempted++;
+            InputPipelineJournal.Command(0, CapsuleMotor.Local.GetComponent<CombatActor>().ObjectId, c, tick,
+                owner: CapsuleMotor.Local.owner?.id.value ?? 0);
             if(_recorded<Requests.Length)Requests[_recorded++]=new Request{actor=CapsuleMotor.Local.GetComponent<CombatActor>().ObjectId,sequence=c.sequence,life=c.life,tick=c.tick,emittedCounter=SmokeMonotonicClock.Timestamp(),ability=c.ability,modifier=s.selectedModifier};else _overflow=true;
             InputTimingProbe.Captured(c,CapsuleMotor.Local.GetComponent<CombatActor>().ObjectId);
         }

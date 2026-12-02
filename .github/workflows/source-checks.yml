@@ -8,16 +8,88 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: source-checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  repository:
+  format-and-lint:
+    name: Format and Lint
     runs-on: ubuntu-latest
     env:
       GIT_LFS_SKIP_SMUDGE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          lfs: false
+          persist-credentials: false
+
+      - name: Check git whitespace errors
+        run: git diff --check
+
+      - name: Check .editorconfig compliance on changed files
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.base_ref }}" ]; then
+            python3 -B Scripts/CI/check_formatting.py --project-path "$GITHUB_WORKSPACE" --base "origin/${{ github.base_ref }}"
+          else
+            python3 -B Scripts/CI/check_formatting.py --project-path "$GITHUB_WORKSPACE" --base "HEAD~1"
+          fi
+
+      - name: Check GitHub Actions SHA pinning and JSON syntax
+        run: python3 -B Scripts/CI/check_workflows.py "$GITHUB_WORKSPACE"
+
+      - name: Check Python script syntax
+        shell: bash
+        run: |
+          shopt -s globstar nullglob
+          for py in Scripts/**/*.py; do
+            python3 -B -c "import ast, sys; ast.parse(open(sys.argv[1], encoding='utf-8').read(), filename=sys.argv[1])" "$py"
+          done
+
+      - name: Check Bash script syntax
+        shell: bash
+        run: |
+          shopt -s globstar nullglob
+          for sh in Scripts/**/*.sh .github/**/*.sh; do
+            bash -n "$sh"
+          done
+
+      - name: Check PowerShell AST syntax
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $errors = $null
+          $tokens = $null
+          foreach ($file in Get-ChildItem -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'Scripts') -Filter '*.ps1' -Recurse -File) {
+              [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+              if ($errors.Count) {
+                  throw "PowerShell syntax errors in $($file.FullName): $($errors -join '; ')"
+              }
+          }
+          Write-Output 'PASS PowerShell AST syntax checks'
+
+  static-analysis:
+    name: Static Analysis and Verifier Tests
+    runs-on: ubuntu-latest
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           lfs: false
           persist-credentials: false
-      - name: Validate source boundary and metadata
+
+      - name: Validate source boundary and metadata (pwsh)
         shell: pwsh
         run: ./Scripts/Tools/Test-Repository.ps1 -ProjectPath $env:GITHUB_WORKSPACE
+
+      - name: Validate source boundary and metadata (Python fallback)
+        run: python3 -B Scripts/Tools/verify_repo.py --project-path "$GITHUB_WORKSPACE"
+
+      - name: Run offline verification tool tests
+        shell: pwsh
+        run: ./Scripts/Tests/Test-VerificationTools.ps1 -ProjectPath $env:GITHUB_WORKSPACE

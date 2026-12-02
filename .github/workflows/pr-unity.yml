@@ -1,0 +1,24 @@
+name: PR Unity Verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-unity-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unity-ci:
+    if: ${{ vars.UNITY_EXECUTION_MODE == 'self-hosted' || vars.UNITY_EXECUTION_MODE == 'game-ci' }}
+    uses: ./.github/workflows/unity-build-and-smoke.yml
+    with:
+      execution_mode: ${{ vars.UNITY_EXECUTION_MODE }}
+      unity_builder_image: ${{ vars.UNITY_BUILDER_IMAGE }}
+      upload_pr_artifacts: true
+      run_full_smoke: ${{ github.ref == 'refs/heads/main' }}
+    secrets: inherit

@@ -1,0 +1,12 @@
+{
+  "mode": "PrivateInternet",
+  "bindAddress": "0.0.0.0",
+  "remoteAddress": "127.0.0.1",
+  "port": 5000,
+  "maxPlayers": 30,
+  "sessionName": "CapsuleLab Private Session",
+  "token": "TROQUE-ESTE-TOKEN-ANTES-DE-ABRIR-PARA-INTERNET",
+  "tokenSha256": "",
+  "allowInternet": true,
+  "timeoutSeconds": 10
+}
