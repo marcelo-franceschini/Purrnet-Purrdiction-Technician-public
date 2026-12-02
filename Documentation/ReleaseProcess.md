@@ -11,7 +11,7 @@ Este documento registra a política de versionamento SemVer 2.0.0 e o fluxo de p
 - **Próximo corte planejado:** a primeira release pública da nova infraestrutura multiplataforma e de sessão privada pela internet avançará para **`0.3.0`** (disparada por commits `feat:` antes da estabilidade `1.0.0`), enquanto correções isoladas sem nova funcionalidade produzirão `0.2.8` (`fix:`).
 - **Fronteira entre versão de distribuição e compatibilidade de rede:**
   - `ControllerContract.Release` e `PlayerSettings.bundleVersion` identificam a versão humana e o nome dos pacotes distribuídos.
-  - A compatibilidade de protocolo entre cliente e servidor continua governada por `ControllerContract.Protocol` (`9`), `ControllerContract.Content` (`controller-input-clock-9`), `ControllerContract.Fingerprint` e `CombatContract.Identity` — `Release` **não** entra no hash de `Fingerprint`.
+  - A compatibilidade de protocolo entre cliente e servidor continua governada por `ControllerContract.Protocol` (`10`), `ControllerContract.Content` (`controller-input-clock-9`), `ControllerContract.Fingerprint` e `CombatContract.Identity` — `Release` **não** entra no hash de `Fingerprint`.
 
 ---
 
@@ -27,22 +27,24 @@ O manifesto [.release-please-manifest.json](../.release-please-manifest.json) e 
 | `CHANGELOG.md` | Gerenciado por `release-please` abaixo de `# Changelog` | Notas de versão contínuas, mantendo intacto o registro histórico `## Git repository migration`. |
 
 > [!WARNING]
-> **`ProjectSettings.asset` fora do Release Please:** o Unity reserializa o asset a cada execução do Editor e **remove comentários YAML**, então o marcador `# x-release-please-version` não sobrevive (observado em Unity `6000.6.8f1`, 2026-12-02). O updater `yaml` do Release Please (17.11.2) também não consegue analisar esse asset (`%TAG !u!`). Por isso `bundleVersion` não é atualizado automaticamente. As checagens de repositório (`Scripts/Tools/Test-Repository.ps1` e `Scripts/Tools/verify_repo.py`) continuam exigindo a **paridade** entre `.release-please-manifest.json`, `ControllerContract.Release` (com marcador) e `ProjectSettings.bundleVersion`; no PR de release, o CI falha até o mantenedor sincronizar o asset com um commit na branch do PR: `sed -i 's/^\(  bundleVersion: \).*/\1X.Y.Z/' ProjectSettings/ProjectSettings.asset` (trocando `X.Y.Z` pela nova versão).
+> **`ProjectSettings.asset` fora do Release Please:** o Unity reserializa o asset a cada execução do Editor e **remove comentários YAML**, então o marcador `# x-release-please-version` não sobrevive (observado em Unity `6000.6.8f1`, 2026-12-02). O updater `yaml` do Release Please (17.11.2) também não consegue analisar esse asset (`%TAG !u!`). Por isso `bundleVersion` não é atualizado pelo Release Please; ele é sincronizado pelo comando `python3 -B Scripts/capsule.py sync-version`, que grava em `ProjectSettings.asset` a versão de `.release-please-manifest.json` (com `--check`, o comando apenas falha quando os valores diferem). O job `sync-bundle-version` de `.github/workflows/release-please.yml` executa esse comando no PR de release e faz o commit, mas só quando a variável `HAS_RELEASE_PLEASE_TOKEN` é `true`, porque o push precisa do `RELEASE_PLEASE_TOKEN` (pushes feitos com `GITHUB_TOKEN` não disparam o CI). As checagens de repositório (`python3 -B Scripts/capsule.py check`) continuam exigindo a **paridade** entre `.release-please-manifest.json`, `ControllerContract.Release` (com marcador) e `ProjectSettings.bundleVersion`; sem esse job, o CI do PR de release falha até o mantenedor rodar `python3 -B Scripts/capsule.py sync-version` na branch do PR e enviar o commit de `ProjectSettings/ProjectSettings.asset`.
 
 ### Leitura Dinâmica nos Scripts
 
-Os scripts abaixo leem a versão diretamente de `ControllerContract.cs` via `Get-ProjectReleaseVersion` (`Scripts/CI/Verification.Common.ps1`) ou `project_release()` (`Scripts/Linux/tests/peers.py`), evitando versões hardcoded divergentes:
+Os comandos abaixo leem a versão diretamente de `ControllerContract.cs` via `common.project_release()` (`Scripts/capsule/common.py`), evitando versões hardcoded divergentes (smokes, cargas e timings leem a versão por `Scripts/capsule/peers.py`):
 
-- `Scripts/CI/Invoke-ControllerVerification.ps1`
-- `Scripts/CI/Test-ReleaseAssemblies.ps1`
-- `Scripts/CI/Package-Builds.ps1`
-- `Scripts/CI/Invoke-StandaloneSmoke.ps1`
-- `Scripts/CI/Invoke-CombatSmoke.ps1`
-- `Scripts/CI/Invoke-AuthoritySmoke.ps1`
-- `Scripts/CI/Invoke-CombatLoad.ps1`
-- `Scripts/CI/Invoke-InputTimingProbe.ps1`
-- `Scripts/CI/Invoke-ReleasePackageSmoke.ps1`
-- `Scripts/Linux/tests/peers.py` (e todos os runners Python que o importam)
+- `python3 -B Scripts/capsule.py verify`
+- `python3 -B Scripts/capsule.py release-assemblies`
+- `python3 -B Scripts/capsule.py package`
+- `python3 -B Scripts/capsule.py standalone-smoke`
+- `python3 -B Scripts/capsule.py combat-smoke`
+- `python3 -B Scripts/capsule.py authority-smoke`
+- `python3 -B Scripts/capsule.py combat-load`
+- `python3 -B Scripts/capsule.py input-timing-probe`
+- `python3 -B Scripts/capsule.py input-timing-matrix`
+- `python3 -B Scripts/capsule.py s4a`
+- `python3 -B Scripts/capsule.py capacity-qualification`
+- `Scripts/capsule/peers.py` (e todos os módulos de runners que o importam)
 
 ---
 

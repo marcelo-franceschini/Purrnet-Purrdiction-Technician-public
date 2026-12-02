@@ -8,11 +8,9 @@ Install **Git**, then **Unity Hub** and **Unity 6000.6.8f1** (`237b6593792b`). S
 
 Git must be on `PATH` before opening Unity Hub or the Editor; restart them after installing Git. Git LFS is needed only to retrieve historical evidence ZIPs. The source project compiles without those archives.
 
-For command-line tooling and verification:
-- **Linux:** Install **PowerShell Core (`pwsh` 7+)**, `bash`, and `python3` (`3.10+`). Quick static repository checks also work without `pwsh` via `bash ./Scripts/Tools/test-repository.sh`.
-- **Windows:** **PowerShell Core (`pwsh` 7+)** or **Windows PowerShell 5.1+**. Note that on Windows, keep the tested checkout path at most **97 characters** to satisfy pinned Mono import path limits.
+For command-line tooling and verification, install **Python 3.10+** (`python3` on Linux, `python` on Windows). The tooling uses only the standard library, so no extra packages are needed. On Windows, keep the tested checkout path at most **97 characters** to satisfy pinned Mono import path limits.
 
-The Unity CLI is optional; build and verification scripts can launch the Editor directly.
+The Unity CLI is optional; build and verification commands can launch the Editor directly.
 
 ## Clone and open
 
@@ -36,16 +34,16 @@ Check prerequisites with:
 
 **Linux:**
 ```bash
-bash ./Scripts/Tools/test-repository.sh
-pwsh -NoProfile -File ./Scripts/Tools/Test-Environment.ps1 -Target Linux
+python3 -B Scripts/capsule.py check
+python3 -B Scripts/capsule.py environment --target Linux
 ```
 
 **Windows:**
-```powershell
-pwsh -NoProfile -File .\Scripts\Tools\Test-Environment.ps1 -Target Windows
+```bat
+python Scripts\capsule.py environment --target Windows
 ```
 
-If the Editor was installed in a custom path, supply `-EditorPath '<path to Unity or Unity.exe>'`. This selects an installed Editor without changing machine-wide settings or installing modules.
+If the Editor was installed in a custom path, supply `--editor-path '<path to Unity or Unity.exe>'`. This selects an installed Editor without changing machine-wide settings or installing modules.
 
 ## Run the laboratory
 
@@ -66,3 +64,19 @@ Linux release distributions ship both a portable `.tar.gz` and an `.AppImage`. M
 Close the Editor for the checkout to be verified, then follow [BuildAndValidation](BuildAndValidation.md). Neither an old `Library` directory nor an existing build is needed. Unity downloads dependencies from their upstream registries/repositories, so the first import needs network access.
 
 If Git LFS was skipped, evidence paths contain pointer files until you run `git lfs pull`. That does not affect gameplay, checks or builds. A GitHub source ZIP can also contain LFS pointers; prefer a Git clone for normal development.
+
+### Windows: validation receipt
+
+On a Windows host, with the checkout closed in Unity, one command runs every Windows-only validation and writes one receipt to send back:
+
+```bat
+python Scripts\capsule.py windows-validation
+```
+
+Without Unity, validate the release packages already downloaded to a folder (for example, the `CapsuleLab-win64-*.zip` files from a release):
+
+```bat
+python Scripts\capsule.py windows-validation --dist <downloads-folder>
+```
+
+The receipt is written to `TestResults\WindowsValidation\<runId>.json` and lists each step as `PASS`, `FAIL` or `SKIPPED`. The steps and exit codes are described in [BuildAndValidation](BuildAndValidation.md#windows-validation-receipt).

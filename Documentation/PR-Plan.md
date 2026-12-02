@@ -69,7 +69,7 @@ gh pr create --base feat/private-internet-multiplayer --head feat/o0-o9-diagnost
   --body "Implementa Fase 4: pipeline O0-O9, metricas SessionOverlay, smoke real de pacotes release e experimento S4-a."
 
 # 3. Aplicar branch protection na main (requer admin do repositorio)
-./.github/governance/apply-branch-protection.sh marcelo-franceschini/Purrnet-Purrdiction-Technician-public main
+python3 -B Scripts/capsule.py protect-branch marcelo-franceschini/Purrnet-Purrdiction-Technician-public --branch main
 ```
 
 > [!TIP]

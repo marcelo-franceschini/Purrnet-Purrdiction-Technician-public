@@ -1,31 +1,33 @@
 # Build and validation
 
-Supported targets: **Windows x64 Mono** and **Linux x86_64 Mono** client and dedicated server, Unity **6000.6.8f1** (`237b6593792b`) with **Windows Dedicated Server Build Support**, **Linux Build Support (Mono)**, and **Linux Dedicated Server Build Support**. Keep the tested checkout closed in Unity. Supply `-ProjectPath` when invoking a script from another directory.
+Supported targets: **Windows x64 Mono** and **Linux x86_64 Mono** client and dedicated server, Unity **6000.6.8f1** (`237b6593792b`) with **Windows Dedicated Server Build Support**, **Linux Build Support (Mono)**, and **Linux Dedicated Server Build Support**. Keep the tested checkout closed in Unity. Supply `--project-path` when invoking a command from another directory.
+
+All commands run through one entry point: `python3 -B Scripts/capsule.py <command>` on Linux, or `python Scripts\capsule.py <command>` on Windows. `python3 -B Scripts/capsule.py --help` lists the commands and `<command> --help` lists the options. Python 3.10+ is the only tooling prerequisite, besides `gh` for `protect-branch` and the optional `appimagetool` for AppImage packages.
 
 ## Full maintained gate
 
 **Linux:**
 ```bash
-pwsh -NoProfile -File ./Scripts/CI/Invoke-ControllerVerification.ps1 -Target Linux
+python3 -B Scripts/capsule.py verify --target Linux
 ```
 
 **Windows:**
-```powershell
-pwsh -NoProfile -File .\Scripts\CI\Invoke-ControllerVerification.ps1 -Target Windows
+```bat
+python Scripts\capsule.py verify --target Windows
 ```
 
-An alternate installation can be selected using `-EditorPath '<path to Unity or Unity.exe>'`. The script validates the repository/environment, runs verifier unit tests (`Scripts/Tests/Test-VerificationTools.ps1`), runs the eight Editor gates (`ControllerBuild.RunChecksBatch`), builds four variants (`smoke` and `release`, `client` and `server`), inspects ordinary release assemblies (`Test-ReleaseAssemblies.ps1`), and runs movement/admission and combat smoke scenarios using separate server/client processes. Exceptions and nonzero Editor exits fail the gate.
+An alternate installation can be selected using `--editor-path '<path to Unity or Unity.exe>'`. The command validates the repository/environment, runs verifier unit tests (`python3 -B -m unittest discover -s Scripts/tests -t Scripts`), runs the Editor checks (`ControllerBuild.RunChecksBatch`), builds four variants (`smoke` and `release`, `client` and `server`) with `ControllerBuild.RunLinuxBatch` on Linux or `ControllerBuild.RunBatch` on Windows, inspects ordinary release assemblies (`release-assemblies`), and runs movement/admission and combat smoke scenarios using separate server/client processes. Exceptions and nonzero Editor exits fail the gate. `--full` also runs the authority smoke (`authority-smoke`) and a combat run with 80 ms latency, 20 ms jitter and 2% packet loss, and discovers a local non-loopback address for the authority checks; `unity-windows.yml` runs the Windows gate with `--full`.
 
 For regression checks without player builds:
 
 ```bash
-pwsh -NoProfile -File ./Scripts/CI/Invoke-ControllerVerification.ps1 -ChecksOnly
+python3 -B Scripts/capsule.py verify --target Linux --checks-only
 ```
 
-For quick static repository integrity checks on Linux without `pwsh`:
+For quick static repository integrity checks, without Unity:
 
 ```bash
-bash ./Scripts/Tools/test-repository.sh
+python3 -B Scripts/capsule.py check
 ```
 
 The Editor suites are `motor`, `combat`, `training`, `shield`, `modifier`, `authority`, `input-timing`, and `input-clock-sdk` (with JUnit XML outputs in `TestResults/*-checks.xml`).
@@ -34,50 +36,76 @@ Build output layout:
 - **Windows:** `Build/V<Release>/{smoke,release}/{client,server}/CapsuleLab.exe` + `build-manifest.json` (schema v2 with SHA-256 inventory).
 - **Linux:** `Build/Linux/V<Release>/{smoke,release}/{client,server}/CapsuleLab.x86_64` + `build-manifest.json` (release builds contain **no** `CAPSULE_SMOKE_TESTS` and **no** `CAPSULE_COMBAT_DIAGNOSTICS`).
 
-Reports are written under `TestResults`; packaged bundles are written under `Dist` (both git-ignored). Source changes invalidate the recorded digest, so rebuild matching endpoints after editing source or settings. Note that `ControllerBuild.SourceFiles()` and `Get-VerificationSourceDigest` ignore `__pycache__` / `*.pyc` to prevent Python bytecode from causing source drift; always run Python helpers with `python3 -B` or `PYTHONDONTWRITEBYTECODE=1`.
+Reports are written under `TestResults`; packaged bundles are written under `Dist` (both git-ignored). Source changes invalidate the recorded digest, so rebuild matching endpoints after editing source or settings. Note that `ControllerBuild.SourceFiles()` and `common.source_digest()` (`Scripts/capsule/common.py`) ignore `__pycache__` / `*.pyc` to prevent Python bytecode from causing source drift; always run Python helpers with `python3 -B` or `PYTHONDONTWRITEBYTECODE=1`.
+
+## Windows validation receipt
+
+On a Windows host, with the checkout closed in Unity, `windows-validation` runs every Windows-only validation in one command and writes one receipt to send back:
+
+```bat
+python Scripts\capsule.py windows-validation
+```
+
+The steps are: repository checks, tool tests, the Unity environment check for Windows, the same scope as `verify --target Windows` (regression, Windows `smoke` and `release` builds, assembly audit and smokes), the Windows `.zip` packaging, and the release package smoke (server and client, token, shutdown). Each step is recorded as `PASS`, `FAIL` or `SKIPPED`. A failed step is recorded and the remaining steps still run; the Unity steps are skipped when the Unity environment check fails. The command exits with `1` when any step fails.
+
+- `--dist <folder>` skips Unity and validates the `CapsuleLab-win64-*-v*.zip` packages in that folder, for example the files downloaded from a release.
+- `--skip-unity` skips the Unity steps and validates the packages already in `Dist`.
+- `--editor-path '<path to Unity or Unity.exe>'` selects a nonstandard Editor, as in `verify`.
+- The receipt is written to `TestResults\WindowsValidation\<runId>.json` and records the run id, UTC time, host, Python version, source commit, overall result and each step.
+
+The receipt's own note lists two checks that remain manual: Windows and Linux over two networks, and the visual UI check (see [Guia-Sessao-Privada](Guia-Sessao-Privada.md)). `--allow-non-windows` rehearses the steps on another OS; it is not a Windows validation.
 
 ## Packaging distributables
 
 After `release` builds exist:
 
 ```bash
-pwsh -NoProfile -File ./Scripts/CI/Package-Builds.ps1 -Target Linux
-pwsh -NoProfile -File ./Scripts/CI/Package-Builds.ps1 -Target Windows
+python3 -B Scripts/capsule.py package --target Linux
+```
+
+```bat
+python Scripts\capsule.py package --target Windows
 ```
 
 - **Windows:** produces `Dist/CapsuleLab-win64-client-v<ver>.zip` and `Dist/CapsuleLab-win64-server-v<ver>.zip` with `.bat` launchers and `server-config.example.json`.
-- **Linux:** produces `Dist/CapsuleLab-linux-x86_64-{client,server}-v<ver>.tar.gz` and `.AppImage` (via `appimagetool`; on hosts without `libfuse2`, test/run with `--appimage-extract-and-run`).
+- **Linux:** produces `Dist/CapsuleLab-linux-x86_64-{client,server}-v<ver>.tar.gz` and, when `appimagetool` is found on `PATH` (or the command named by `APPIMAGETOOL`), `.AppImage` (on hosts without `libfuse2`, test/run with `--appimage-extract-and-run`).
+- The shipped player launchers (`start-server.bat`, `start-server.sh`, `start-client.bat`, `start-client.sh` and the AppImage `AppRun`) are tiny launchers generated by `package`, not tooling.
 
 ## Additional multiplayer scenarios
 
 After matching `smoke` builds exist:
 
-```powershell
-pwsh -NoProfile -File ./Scripts/CI/Invoke-AuthoritySmoke.ps1 -ProjectPath .
-pwsh -NoProfile -File ./Scripts/CI/Invoke-CombatSmoke.ps1 -ProjectPath . -ModifierMatrix
-pwsh -NoProfile -File ./Scripts/CI/Invoke-InputTimingMatrix.ps1 -ProjectPath . -ImpairedFirst
+```bash
+python3 -B Scripts/capsule.py authority-smoke
+python3 -B Scripts/capsule.py combat-smoke --modifier-matrix
+python3 -B Scripts/capsule.py input-timing-matrix --impaired-first
 ```
 
-Linux headless Python equivalents (run with `python3 -B`, optional `LAB_PIN=1` / `LAB_HIDE_INPUT=1` for automated load runs only):
+Headless standalone and load runs use the same entry point (`LAB_PIN=1` and `LAB_HIDE_INPUT=1` are optional and only for automated load runs):
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 python3 -B ./Scripts/Linux/tests/standalone_smoke.py
-PYTHONDONTWRITEBYTECODE=1 python3 -B ./Scripts/Linux/tests/combat_smoke.py --modifier-matrix
-PYTHONDONTWRITEBYTECODE=1 LAB_PIN=1 LAB_HIDE_INPUT=1 python3 -B ./Scripts/Linux/tests/load.py --clients 8 --seconds 120 --input-trace
+python3 -B Scripts/capsule.py standalone-smoke
+LAB_PIN=1 LAB_HIDE_INPUT=1 python3 -B Scripts/capsule.py combat-load --clients 8 --seconds 120 --input-trace
 ```
 
-The load runner (`Invoke-CombatLoad.ps1` / `Invoke-CapacityQualification.ps1`) enforces the 768 MiB available RAM floor, fixed budgets from `Scripts/CI/qualification-profile.json`, and lossless command-journal accounting in `Qualification` mode.
+The load runner (`combat-load` / `capacity-qualification`) enforces the 768 MiB available RAM floor, fixed budgets from `Scripts/CI/qualification-profile.json`, and lossless command-journal accounting in `Qualification` mode.
 
 ## CI, runners and secrets
 
 - `.github/workflows/pr-title.yml`: validates Conventional Commits PR titles.
-- `.github/workflows/source-checks.yml`: validates `.editorconfig` formatting on the diff, GitHub Actions SHA pinning, JSON/YAML/Python/Bash/PowerShell AST syntax, `Test-Repository.ps1`, `verify_repo.py`, and `Test-VerificationTools.ps1` on `ubuntu-latest`.
+- `.github/workflows/source-checks.yml`: validates `.editorconfig` formatting on the changed files (`Scripts/CI/check_formatting.py`), `git diff --check`, GitHub Actions SHA pinning and JSON syntax (`Scripts/CI/check_workflows.py`), Python syntax of every script, the repository checks (`python3 -B Scripts/capsule.py check`) and the offline tool tests (`python3 -B -m unittest discover -s Scripts/tests -t Scripts`) on `ubuntu-latest`.
 - `.github/workflows/unity-build-and-smoke.yml` & `.github/workflows/pr-unity.yml`: reusable Windows & Linux matrix build, assembly audit, smoke tests, packaging, and 14-day temporary PR artifact upload. Controlled via repository variable `UNITY_EXECUTION_MODE` (`self-hosted` or `game-ci`) and optional `UNITY_BUILDER_IMAGE` (custom Docker image for `6000.6.8f1`).
 - Required secrets for `game-ci`: `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`. Optional secret for tag/release cross-workflow triggers: `RELEASE_PLEASE_TOKEN`.
 - `.github/workflows/unity-windows.yml`: manual Windows qualification and capacity dispatch on `[self-hosted, Windows, X64, unity-6000.6.8f1]`.
 
-Configure repository branch protections via `.github/governance/apply-branch-protection.sh` after confirming exact status check names on a green CI run.
+Configure repository branch protections with `python3 -B Scripts/capsule.py protect-branch` (see [Governance](Governance.md)) after confirming exact status check names on a green CI run.
 
 ## Independent reproduction
 
-Clone a committed revision via `Scripts/CI/New-VerificationCheckout.ps1` (without copying `Library`, `Build`, or `TestResults`), run the full gate, inspect reports, and verify `git status --porcelain` stays clean.
+Create an independent checkout of a committed revision with `checkout` (without copying `Library`, `Build`, or `TestResults`), run the full gate there, inspect reports, and verify `git status --porcelain` stays clean:
+
+```bash
+python3 -B Scripts/capsule.py checkout --source-path . --destination-path <new-folder> --revision <40-character-commit>
+```
+
+The source must be a clean Git checkout whose `HEAD` equals `--revision`, and `--destination-path` must not exist yet.
