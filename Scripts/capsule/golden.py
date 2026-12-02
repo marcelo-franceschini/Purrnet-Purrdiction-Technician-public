@@ -6,7 +6,6 @@ Assets/Game/Editor/GoldenMasterChecks.cs for what is recorded.
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 from pathlib import Path
 
@@ -29,11 +28,10 @@ def run_golden(project: Path | None = None, update: bool = False, editor_path: s
     (root / "TestResults").mkdir(exist_ok=True)
     before = _read(root / GOLDEN) if (root / GOLDEN).is_file() else {}
     log = root / "TestResults" / "golden.log"
-    env = dict(os.environ)
+    arguments = [editor, "-batchmode", "-quit", "-projectPath", str(root), "-executeMethod", "ControllerBuild.RunGoldenBatch", "-logFile", str(log)]
     if update:
-        env["CAPSULE_GOLDEN_UPDATE"] = "1"
-    done = subprocess.run([editor, "-batchmode", "-quit", "-projectPath", str(root), "-executeMethod", "ControllerBuild.RunGoldenBatch",
-                           "-logFile", str(log)], env=env)
+        arguments.append("-capsuleGoldenUpdate")
+    done = subprocess.run(arguments)
     actual = _read(root / ACTUAL) if (root / ACTUAL).is_file() else {}
     changed = sorted(k for k in set(before) | set(actual) if before.get(k) != actual.get(k))
     result = {"update": update, "entries": len(actual), "changed": changed, "unityExit": done.returncode}

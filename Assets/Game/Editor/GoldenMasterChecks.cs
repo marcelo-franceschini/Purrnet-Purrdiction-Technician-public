@@ -23,7 +23,7 @@ public static class GoldenMasterChecks
 {
     const string GoldenPath = "Scripts/golden/golden-master.json";
     const string ActualPath = "TestResults/golden-actual.json";
-    const string UpdateVariable = "CAPSULE_GOLDEN_UPDATE";
+    const string UpdateArgument = "-capsuleGoldenUpdate";
     const int CombatTicks = 8000;
     const int MotorTicks = 1200;
     const int AllocationCalls = 200000;
@@ -59,10 +59,12 @@ public static class GoldenMasterChecks
         }
         actual["combat.fuzz.coverage"] = string.Join("/", PhaseCoverage);
         CollectMotor(actual);
+        actual["motor.freshAction"] = CollectFreshAction();
         actual["alloc.combat.begin"] = MeasureCombatAllocation().ToString();
 
         WriteGolden(ActualPath, actual);
-        bool update = Environment.GetEnvironmentVariable(UpdateVariable) == "1";
+        // Regeneration needs an explicit argument that only `capsule.py golden --update` passes; verify never does.
+        bool update = Array.IndexOf(Environment.GetCommandLineArgs(), UpdateArgument) >= 0;
         if (update)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(GoldenPath));
@@ -269,6 +271,33 @@ public static class GoldenMasterChecks
         long observed = Math.Max(0, grown);
         if (GC.CollectionCount(0) > collections) observed = Math.Max(observed, 1 << 20);
         return observed < AllocationNoiseBytes ? 0 : observed;
+    }
+
+    // Exhaustive boundary table of the action-sequence window, and a differential check against ConsumeAction.
+    static string CollectFreshAction()
+    {
+        var chain = new Chain();
+        uint[] consumedValues = { 0, 1, 5, uint.MaxValue - 1, uint.MaxValue };
+        uint[] advances = { 0, 1, 2, ControllerContract.MaxActionAdvance - 1, ControllerContract.MaxActionAdvance,
+            ControllerContract.MaxActionAdvance + 1, ControllerContract.MaxActionAdvance + 2, uint.MaxValue, uint.MaxValue - 1 };
+        int fresh = 0;
+        foreach (uint consumed in consumedValues)
+        {
+            foreach (uint advance in advances)
+            {
+                uint sequence = unchecked(consumed + advance);
+                bool isFresh = CapsuleSimulation.IsFreshAction(sequence, consumed);
+                uint copy = consumed;
+                bool consumedNow = CapsuleSimulation.ConsumeAction(sequence, ref copy);
+                // Independent truth: the original formula, written out by hand for this table (advance is exact by construction).
+                bool expected = advance != 0 && advance <= ControllerContract.MaxActionAdvance;
+                if (isFresh != expected || isFresh != consumedNow || (consumedNow && copy != sequence) || (!consumedNow && copy != consumed))
+                    throw new InvalidOperationException("IsFreshAction and ConsumeAction disagree for " + consumed + " + " + advance);
+                chain.Add(expected);
+                if (expected) fresh++;
+            }
+        }
+        return chain.Hex() + " fresh=" + fresh;
     }
 
     // ---- motor (real CharacterController physics) ------------------------------------------------------------
