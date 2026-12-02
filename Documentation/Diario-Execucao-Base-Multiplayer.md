@@ -2,7 +2,7 @@
 
 - **Início:** 2026-12-02T01:27:43-03:00
 - **Branch de integração:** `feat/base-multiplayer` (criada a partir de `feat/o0-o9-diagnostics-and-s4a`, `8ba8b6f`)
-- **PR:** ainda não aberto
+- **PR:** [#6](https://github.com/kenzorxuauj/Purrnet-Purrdiction-Technician/pull/6) (aberto, não mesclado)
 - **Status detalhado:** [Status-Execucao-Base-Multiplayer.md](Status-Execucao-Base-Multiplayer.md)
 - **Prompt da run:** [Prompt-Continuacao-Autonoma.md](Prompt-Continuacao-Autonoma.md)
 
@@ -65,11 +65,21 @@ Nenhum até o momento (inline).
 - 2026-12-02T01:52:00-03:00 — Experimento S4-a (`Invoke-S4aExperiment.ps1 -Target Linux -Quick`: 2 clientes, 30 s por célula) iniciado em segundo plano. É escala reduzida; não decide mudança em PurrDiction.
 - 2026-12-02T02:13:00-03:00 — S4-a `-Quick`, 1ª execução (`exit=0`): 16/18 células `passed`, mas **todas as métricas `None`** e diretórios de célula vazios. Causa: `Invoke-S4aExperiment.ps1` procurava `TestResults/Linux/Load-smoke-*`, enquanto `load.py` grava em `TestResults/Linux/Load-smoke/<runId>`. As 2 células `fps15-severe` retornaram `status FAIL` de `load.py` (`reliability: 18/20 accepted`), o que abortava a coleta. Resultado dessa execução **descartado como evidência**. Fix `fix(test): harvest S4-a ...` (commit logo após `d1b...` na branch; ver `git log`): coleta sempre o relatório e só depois sinaliza a falha. 2ª execução iniciada às 02:14.
 - 2026-12-02T02:12:00-03:00 — Pergunta do usuário sobre o MD de acompanhamento: este diário já existia e está commitado (não aparece em "git changes").
+- 2026-12-02T02:15:00-03:00 — S4-a `-Quick` 2ª execução (`exit=0`, 18 células coletadas). Piso de RAM: mínimo livre 49.621 MiB. Perdas só em `fps15-severe` (18/19 e 18/20). Ajuste final da chave `minimumFreeMiB` no script (commit `fix(test): accept the Linux minimumFreeMiB key ...`). Overhead do observador: CPU ~2% absoluto, deltas -3,6%..+18,5% = ruído. Orquestrador não analisa O0–O9 no caminho Linux; analisei manualmente: `Analyze-InputPipeline.ps1` em `Load-smoke/73bf8015...` -> `cohort 21`, `accepted 21`, `etapaDesconhecida 0`, `faults 0`.
+- 2026-12-02T02:36:00-03:00 — Status atualizado (`docs(status)`); `git push -u upstream feat/base-multiplayer` -> branch nova criada. Offline: `verify_repo` 144/144, `check_workflows` PASS, `check_formatting` PASS 95, `git diff --check` ok.
+- 2026-12-02T02:38:00-03:00 — PR #6 aberto (`gh pr create`, base `main`). `ControllerLab.unity` sem diff contra `main`.
+- 2026-12-02T02:40:00-03:00 — CI: `Format and Lint` pass (7 s), `Static Analysis and Verifier Tests` pass (18 s), `PR Unity Verification` **skipped** (`vars.UNITY_EXECUTION_MODE` não definida), `PR Title` **não disparou**: usa `pull_request_target`, que só executa a versão do workflow já presente em `main`. Nenhuma falha causada pelo código.
+
+## Subagentes (final)
+Nenhum usado (inline). Worktrees e branches `task/*`: nenhum criado.
 
 ## Bloqueios
 
-- Nenhum bloqueio de comando até aqui. `F1-T6` depende de admin (acima).
+- `F1-T6`: sem admin (comando para o administrador no PR).
+- Smoke do `.exe` Windows: exige host Windows.
+- CI Unity: sem `UNITY_EXECUTION_MODE`/runner; `PR Title` só após o workflow estar em `main`.
+- Nenhum comando foi barrado por hook ou classificador. Dois processos de teste órfãos (AppImage) foram encerrados por PID.
 
 ## Próximos passos
 
-B (verificações offline) → C (ferramentas) → D/E/F → G → H → I/J/K/L/M.
+Run concluída. Retomada pelas pendências do PR #6: Windows, duas redes, proteção da `main`, variáveis do CI Unity, S4-a em escala real.
