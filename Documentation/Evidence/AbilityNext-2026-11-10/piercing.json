@@ -1,0 +1,36 @@
+{
+  "pass": true,
+  "definition": "PiercingBolt",
+  "actors": [
+    {
+      "name": "Combat Target 2",
+      "ObjectId": 4,
+      "received": 0,
+      "position": [
+        -9.419474,
+        0.04,
+        -8.064421
+      ]
+    },
+    {
+      "name": "Near Target A",
+      "ObjectId": 7,
+      "received": 15,
+      "position": [
+        -7,
+        0.04,
+        -10
+      ]
+    },
+    {
+      "name": "Combat Target 1",
+      "ObjectId": 3,
+      "received": 15,
+      "position": [
+        -5.74939,
+        0.04,
+        -11.0004883
+      ]
+    }
+  ]
+}

@@ -21,3 +21,6 @@ jobs:
       - name: Validate source boundary and metadata
         shell: pwsh
         run: ./Scripts/Tools/Test-Repository.ps1 -ProjectPath $env:GITHUB_WORKSPACE
+      - name: Reject corrupt verification evidence
+        shell: pwsh
+        run: ./Scripts/Tests/Test-VerificationTools.ps1 -ProjectPath $env:GITHUB_WORKSPACE

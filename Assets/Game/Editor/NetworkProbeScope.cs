@@ -23,9 +23,14 @@ public sealed class NetworkProbeScope : IDisposable
         public bool grounded;
         public float missingTime, speed;
         public uint life,casts,pulses,damageDealt;
+        public uint consumed,rejections;
+        public ulong tick,castStartTick,phaseUntil,cooldownUntil;
+        public int pendingDamage;
+        public CombatFailure lastFailure;
         public int health,mana,shield;
         public CastPhase phase;
         public AbilityId equipped;
+        public AbilityDefinitionId equippedDefinition;
         public ServerTarget[] targets;
     }
     [Serializable] public sealed class ServerTarget
@@ -52,6 +57,8 @@ public sealed class NetworkProbeScope : IDisposable
     Mouse _originalMouse,_probeMouse;
     bool _keyboardEnabled,_mouseEnabled;
     public ServerSample Baseline { get; private set; }
+    public string Id => _request.id;
+    public string ResultPath => _basePath + ".result.json";
     public bool OwnsSamePawn => _pawn && _pawn.isOwner && CapsuleMotor.Local == _pawn;
     public void IsolateInputDevices()
     {
@@ -105,7 +112,10 @@ public sealed class NetworkProbeScope : IDisposable
                     utc = DateTime.UtcNow.ToString("O"), jumps = state.jumpActivations, dashes = state.dashActivations,
                     position = pawn.transform.position, grounded = state.grounded, missingTime = state.missingTime, speed = state.velocity.magnitude,
                     life=state.combat.life,casts=state.combat.activations,pulses=state.combat.pulses,damageDealt=state.combat.damageDealt,
-                    health=state.combat.health,mana=state.combat.mana,shield=state.combat.shield,phase=state.combat.phase,equipped=state.combat.equipped,
+                    consumed=state.combat.consumed,rejections=state.combat.rejections,
+                    tick=pawn.predictionManager.localTick,castStartTick=state.combat.startTick,phaseUntil=state.combat.phaseUntil,
+                    cooldownUntil=state.combat.cooldowns.Get(state.combat.equipped),pendingDamage=state.combat.pendingDamage,lastFailure=state.combat.lastFailure,
+                    health=state.combat.health,mana=state.combat.mana,shield=state.combat.shield,phase=state.combat.phase,equipped=state.combat.equipped,equippedDefinition=state.combat.equippedDefinition,
                     targets=CombatActor.Actors.Where(a=>a&&a.Manager&&a.State.initialized).Select(a=>new ServerTarget {name=a.name,id=a.ObjectId,life=a.State.life,
                         received=a.State.damageReceived,health=a.State.health,shield=a.State.shield,position=a.transform.position}).ToArray() }));
             }

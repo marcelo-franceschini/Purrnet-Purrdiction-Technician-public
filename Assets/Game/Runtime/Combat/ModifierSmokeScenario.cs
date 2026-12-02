@@ -23,7 +23,8 @@ namespace CapsuleGame.Combat
             public Case[] cases;
         }
         static readonly AbilityId[] Skills={AbilityId.Bolt,AbilityId.Ray,AbilityId.GroundBox,AbilityId.Channel,AbilityId.Charge,AbilityId.Strike};
-        static readonly List<Case> Cases=new List<Case>(33);
+        const int PairCount=6*CombatContract.ModifierCount;
+        static readonly List<Case> Cases=new List<Case>(PairCount+3);
         static int _stage,_prepDamage,_prepCasts;
         public static bool ShieldObserved{get;private set;}
         static uint _sequence,_before,_secondaryBefore,_received,_pulses,_prepBefore,_prepReceived;
@@ -33,7 +34,7 @@ namespace CapsuleGame.Combat
         static string _failure;
         static double _readyAt;
         public static bool Enabled=>CapsuleSmokeAgent.Argument("-capsuleModifierMatrix")=="1";
-        public static bool Complete=>_stage>=33;
+        public static bool Complete=>_stage>=PairCount+3;
         public static int Stage=>_stage;
         public static string Failure=>_failure;
         public static void Reset(){_stage=_prepDamage=_prepCasts=0;_sequence=0;ShieldObserved=false;_seeded=_sent=_released=_reset=_seen=_secondarySeen=_secondarySent=_prepSent=false;_target=null;_failure=null;Cases.Clear();}
@@ -41,8 +42,8 @@ namespace CapsuleGame.Combat
             =>new CombatCommand{sequence=unchecked(++_sequence),life=life,tick=tick,ability=id,trigger=trigger,modifier=modifier,validAim=true,point=_target.transform.position};
         static void Select(ref CapsuleMotor.MoveInput input,CombatState state,ulong tick,AbilityId ability,ModifierId modifier)
         {
+            if(state.equipped!=ability||state.equippedDefinition!=AbilityDefinitionId.None)input.combat.Set(input.combat.count++,Command(ability,state.life,tick,TriggerKind.Equip));
             if(state.selectedModifier!=modifier)input.combat.Set(input.combat.count++,Command(AbilityId.None,state.life,tick,TriggerKind.SetModifier,modifier));
-            if(state.equipped!=ability)input.combat.Set(input.combat.count++,Command(ability,state.life,tick,TriggerKind.Equip));
         }
         public static bool Read(string role,CapsuleMotor.MoveState state,ref CapsuleMotor.MoveInput input)
         {
@@ -68,13 +69,13 @@ namespace CapsuleGame.Combat
                 return true;
             }
             if(!target.Alive)return true;
-            bool overlap=_stage>=30;
-            AbilityId ability=overlap?(_stage==30?AbilityId.Bolt:_stage==31?AbilityId.GroundBox:AbilityId.Charge):Skills[_stage%6];
+            bool overlap=_stage>=PairCount;
+            AbilityId ability=overlap?(_stage==PairCount?AbilityId.Bolt:_stage==PairCount+1?AbilityId.GroundBox:AbilityId.Charge):Skills[_stage%6];
             ModifierId modifier=overlap?ModifierId.Slow:(ModifierId)(_stage/6);
-            AbilityId secondary=_stage==31?AbilityId.Bolt:AbilityId.Ray;
+            AbilityId secondary=_stage==PairCount+1?AbilityId.Bolt:AbilityId.Ray;
             if(!_sent)
             {
-                if(target.dotNextTick!=0||target.slowUntil>serverTick||target.stunUntil>serverTick||target.silenceUntil>serverTick)return true;
+                if(target.dotNextTick!=0||target.slowUntil>serverTick||target.stunUntil>serverTick||target.silenceUntil>serverTick||target.bindUntil>serverTick)return true;
                 int threshold=CombatContract.Get(ability).damage*(ability==AbilityId.Channel?7:1)+(overlap?CombatContract.Get(secondary).damage:6);
                 if(target.health<=threshold)
                 {
@@ -113,13 +114,13 @@ namespace CapsuleGame.Combat
                 if(state.combat.equipped==secondary&&state.combat.selectedModifier==ModifierId.Stun&&tick>=state.combat.cooldowns.Get(secondary))
                 {_secondarySent=true;input.combat.Set(input.combat.count++,Command(secondary,state.combat.life,tick,TriggerKind.Press));}
             }
-            bool observed=modifier switch {ModifierId.None=>target.slowUntil==0&&target.stunUntil==0&&target.silenceUntil==0&&target.dotNextTick==0,ModifierId.Slow=>target.slowUntil>serverTick,ModifierId.Stun=>target.stunUntil>serverTick,ModifierId.Silence=>target.silenceUntil>serverTick,_=>target.dotNextTick>0};
+            bool observed=modifier switch {ModifierId.None=>target.slowUntil==0&&target.stunUntil==0&&target.silenceUntil==0&&target.dotNextTick==0&&target.bindUntil==0,ModifierId.Slow=>target.slowUntil>serverTick,ModifierId.Stun=>target.stunUntil>serverTick,ModifierId.Silence=>target.silenceUntil>serverTick,ModifierId.Bind=>target.bindUntil>serverTick,_=>target.dotNextTick>0};
             _seen|=observed;_secondarySeen|=overlap&&target.stunUntil>serverTick;
             _unexpected|=modifier!=ModifierId.Slow&&target.slowUntil>serverTick||
                 modifier!=ModifierId.Stun&&!overlap&&target.stunUntil>serverTick||
                 modifier!=ModifierId.Silence&&target.silenceUntil>serverTick||
-                modifier!=ModifierId.DamageOverTime&&target.dotNextTick>0;
-            ulong wait=overlap?260u:modifier==ModifierId.DamageOverTime?300u:modifier==ModifierId.Slow?230u:modifier==ModifierId.Silence?190u:130u;
+                modifier!=ModifierId.DamageOverTime&&target.dotNextTick>0||modifier!=ModifierId.Bind&&target.bindUntil>serverTick;
+            ulong wait=overlap?260u:modifier==ModifierId.DamageOverTime?300u:modifier==ModifierId.Slow?230u:modifier==ModifierId.Silence||modifier==ModifierId.Bind?190u:130u;
             if(age>600){_failure="Matrix case timeout "+_stage;return true;}
             if(age<wait||state.combat.phase!=CastPhase.Ready)return true;
             int pulses=(int)unchecked(verified.pulses-_pulses);

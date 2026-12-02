@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "attemptedUnique": 294,
+  "acceptedUnique": 294,
+  "unacceptedUnique": 0,
+  "unacceptedObservedAtSanitizer": 0,
+  "unacceptedNotObservedAtSanitizer": 0,
+  "serverRejectionsByReason": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "emissionToAcceptanceMs": {
+    "p50": 70.991008,
+    "p95": 87.060279,
+    "p99": 90.305564,
+    "max": 95.907673
+  },
+  "problems": [],
+  "problemCount": 0
+}

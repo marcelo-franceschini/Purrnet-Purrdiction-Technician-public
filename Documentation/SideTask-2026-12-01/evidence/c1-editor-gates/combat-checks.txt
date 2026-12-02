@@ -1,0 +1,102 @@
+101/101 combat checks passed
+PASS bolt acceptance and one payment: 
+PASS recent delivery repeat inert: 
+PASS eligible recovery request buffered: 
+PASS buffer accepted inside expiry: 
+PASS expired buffer cannot fire later: 
+PASS old lifetime rejected and consumed: 
+PASS expired command rejected: 
+PASS future command rejected: 
+PASS unknown skill rejected: 
+PASS resource eligibility enforced: 
+PASS nonfinite aim rejected: 
+PASS real combat sequence wrap accepted: 
+PASS missing combat sample cannot wrap: 
+PASS oversized command batch neutralized: 
+PASS delivery accepts a frozen edge: 
+PASS delivery preserves original sequence aim and tick: 
+PASS later input recovers a missed first tick without double payment: 
+PASS delivery expires instead of refreshing its timestamp: 
+PASS delivery cannot cross actor lifetime: 
+PASS delivery retains a command through a backwards tick correction: 
+PASS delivery queue enforces four edges: 
+PASS repeating a rejected request cannot become a free new cast: 
+PASS delayed ray cannot extend total server rewind: 
+PASS future history cannot move query beyond server tick: 
+PASS nonfinite historical request remains invalid: 
+PASS ray uses original frozen command time inside total cap: 
+PASS melee windup boundary: 
+PASS melee active boundary: 
+PASS melee recovery boundary: 
+PASS melee ready boundary: 
+PASS bounded unique victim 1: 
+PASS bounded unique victim 2: 
+PASS bounded unique victim 3: 
+PASS bounded unique victim 4: 
+PASS bounded unique victim 5: 
+PASS bounded unique victim 6: 
+PASS bounded unique victim 7: 
+PASS bounded unique victim 8: 
+PASS bounded unique victim 9: 
+PASS bounded unique victim 10: 
+PASS bounded unique victim 11: 
+PASS bounded unique victim 12: 
+PASS bounded unique victim 13: 
+PASS bounded unique victim 14: 
+PASS bounded unique victim 15: 
+PASS bounded unique victim 16: 
+PASS victim repeat rejected: 
+PASS victim capacity enforced: 
+PASS value ledger copy independent: 
+PASS channel waits for first pulse: 
+PASS channel pulse cost and cadence: 
+PASS real channel release stops: 
+PASS lost held input stops channel: 
+PASS jump cancels channel: 
+PASS early charge release cancelled without cost: 
+PASS full charge authoritative duration and cost: 
+PASS lost charge hold cannot invent release: 
+PASS charge maximum hold cancels: 
+PASS same-tick charge tap cannot create a held charge: 
+PASS charge release uses its frozen aim: 
+PASS per-skill acceptance separates starts from delivery: 
+PASS channel cannot pulse without resource: 
+PASS stun interrupts before channel pulse: 
+PASS status application does not heal health or shield: 
+PASS dead target cannot be damaged twice: 
+PASS retired shield request cannot refresh passive shield: 
+PASS respawn preserves per-skill evidence and cooldown: 
+PASS passive shield starts full without mana cost: 
+PASS shield before health: 
+PASS effect limits and next-tick timing: 
+PASS stun blocks next movement: 
+PASS slow expires at declared boundary: 
+PASS passive shield has no temporary expiration: 
+PASS death schedules bounded respawn: 
+PASS respawn not early: 
+PASS respawn new lifetime preserves exploit history: 
+PASS ability snapshot replay: 
+PASS shape descriptor keeps exact dimensions: 
+PASS malformed query shape rejected: 
+PASS unknown primitive kind cannot silently become a sphere: 
+PASS ground placement valid: 
+PASS ground placement range enforced: 
+PASS sphere sweep stops at thin static wall: 
+PASS finite ray sees static blocker: 
+PASS historical query never silently uses live fallback: 
+PASS unsupported historical sphere cannot use live overlap: 
+PASS nonfinite history cannot select live query mode: 
+PASS melee start overlap filters its source and finds the target: 
+PASS translated melee box detects the swept target: 
+PASS solid cover sorts before a target behind it: 
+PASS per-victim visibility cannot reach through cover: 
+PASS dead hurtbox is neither damageable nor a projectile blocker: 
+PASS area has finite height and misses an elevated target: 
+PASS combat forced motion uses capsule wall collision: 
+PASS stun preserves gravity and landing while blocking jump and dash: 
+PASS per-pass work budget fails closed: 
+PASS history auto-add configuration fault rejected: 
+PASS scaled collision actor fault rejected: 
+PASS extra actor collider fault rejected even when disabled: 
+PASS candidate saturation stops without arbitrary prefix: 
+PASS catalogue invalid geometry detected: 

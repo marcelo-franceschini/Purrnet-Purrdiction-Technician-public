@@ -1,31 +1,51 @@
-param([Parameter(Mandatory=$true)][string]$ProjectPath,[string]$Release='0.2.0.7',[ValidateRange(2,30)][int]$Clients=30,[ValidateRange(30,1800)][int]$Seconds=600,[int]$Latency=0,[int]$Jitter=0,[int]$Loss=0,[ValidateSet('mixed','burst')][string]$Mode='mixed',[int]$ClientFps=30,[ValidateRange(1,10)][int]$SampleSeconds=2,[ValidateRange(1,60)][int]$RampSeconds=30,[switch]$Recovery,[switch]$SkipFullAdmission)
+param([Parameter(Mandatory=$true)][string]$ProjectPath,[string]$Release='0.2.0.7',[ValidateRange(2,30)][int]$Clients=30,[ValidateRange(30,7200)][int]$Seconds=600,[int]$Latency=0,[int]$Jitter=0,[int]$Loss=0,[ValidateSet('mixed','burst')][string]$Mode='mixed',[int]$ClientFps=30,[ValidateRange(1,10)][int]$SampleSeconds=2,[ValidateRange(1,60)][int]$RampSeconds=30,[switch]$Recovery,[switch]$SkipFullAdmission,[ValidateSet('Qualification','Diagnostic')][string]$Profile='Qualification',[switch]$InputTrace,[string]$ReportDirectory)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Verification.Common.ps1')
 $projectRoot=(Resolve-Path -LiteralPath $ProjectPath).Path
 $buildRoot=Join-Path $projectRoot "Build\V$Release\smoke"
+Assert-VerificationPeers $projectRoot $buildRoot
 $manifest=Get-Content -LiteralPath (Join-Path $buildRoot 'client\build-manifest.json') -Raw|ConvertFrom-Json
 $serverManifest=Get-Content -LiteralPath (Join-Path $buildRoot 'server\build-manifest.json') -Raw|ConvertFrom-Json
 if(-not $manifest.smokeHooks -or -not $serverManifest.smokeHooks -or $manifest.sourceDigest -ne $serverManifest.sourceDigest -or $manifest.configuration -ne $serverManifest.configuration){throw 'Matching smoke artifacts required'}
 $reportRoot=Join-Path $projectRoot ('TestResults\CombatLoad\'+[guid]::NewGuid().ToString('N'))
+if ($ReportDirectory) {
+    $reportRoot = [IO.Path]::GetFullPath($ReportDirectory)
+    $resultsRoot = [IO.Path]::GetFullPath((Join-Path $projectRoot 'TestResults')) + [IO.Path]::DirectorySeparatorChar
+    if (-not $reportRoot.StartsWith($resultsRoot, [StringComparison]::OrdinalIgnoreCase) -or (Test-Path -LiteralPath $reportRoot)) {
+        throw 'A load report directory must be a new path inside this project TestResults.'
+    }
+}
 New-Item -ItemType Directory -Path $reportRoot -Force|Out-Null
 $reservation=[Net.Sockets.UdpClient]::new([Net.IPEndPoint]::new([Net.IPAddress]::Loopback,0));try{$port=([Net.IPEndPoint]$reservation.Client.LocalEndPoint).Port}finally{$reservation.Dispose()}
-Add-Type @'
+if (-not ('LoadMachineMemory' -as [type])) { Add-Type @'
 using System;
 using System.Runtime.InteropServices;
 public static class LoadMachineMemory {
  [StructLayout(LayoutKind.Sequential)] public class Status { public uint length=64,load;public ulong totalPhys,availablePhys,totalPage,availablePage,totalVirtual,availableVirtual,extended;}
  [DllImport("kernel32.dll",SetLastError=true)] static extern bool GlobalMemoryStatusEx(Status status);
  public static Status Read(){var status=new Status();if(!GlobalMemoryStatusEx(status))throw new InvalidOperationException("GlobalMemoryStatusEx failed");return status;}
+ [StructLayout(LayoutKind.Sequential)] struct CpuTime {public uint low,high;public ulong Ticks {get{return ((ulong)high<<32)|low;}}}
+ [DllImport("kernel32.dll",SetLastError=true)] static extern bool GetSystemTimes(out CpuTime idle,out CpuTime kernel,out CpuTime user);
+ static ulong priorIdle,priorKernel,priorUser;
+ static bool hasCpuSample;
+ public static double MachineCpuPercent(){
+  CpuTime idle,kernel,user;if(!GetSystemTimes(out idle,out kernel,out user))throw new InvalidOperationException("GetSystemTimes failed");
+  double load=0;if(hasCpuSample){ulong total=(kernel.Ticks-priorKernel)+(user.Ticks-priorUser);ulong unused=idle.Ticks-priorIdle;if(total>0)load=100.0*(total-unused)/total;}
+  priorIdle=idle.Ticks;priorKernel=kernel.Ticks;priorUser=user.Ticks;hasCpuSample=true;return load;
+ }
 }
 '@
+}
 $hardware=[LoadMachineMemory]::Read();[ordered]@{utc=[datetime]::UtcNow.ToString('O');logicalProcessors=[Environment]::ProcessorCount;physicalBytes=$hardware.totalPhys;availableBytes=$hardware.availablePhys;platform=[Environment]::OSVersion.VersionString;clientFrameRate=$ClientFps;sampleSeconds=$SampleSeconds;jobWorkersPerProcess=1;concurrency='One dedicated server and separate full headless Unity client processes on the same PC; profiles run sequentially'}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $reportRoot 'machine.json') -Encoding UTF8
 $peers=@{};$previous=@{};$hist=[Collections.Generic.List[object]]::new();$events=[Collections.Generic.List[object]]::new();$failure=$null;$metrics=$null;$sampleIndex=0;$expectedPlayers=0
 $csv=[IO.StreamWriter]::new((Join-Path $reportRoot 'timeseries.csv'));$json=[IO.StreamWriter]::new((Join-Path $reportRoot 'timeseries.ndjson'))
-$csv.WriteLine('sample,phase,elapsedSeconds,role,owner,utc,simulationTick,verifiedTick,ticksPerSecond,rttEstimateMs,inputSends,inputBytes,inputTicks,rollbackBatches,starvationJumps,minLeadSnaps,leadPauses,cpuCorePercent,cpuMachinePercent,privateMiB,workingMiB,managedMiB,nativeMiB,freePhysicalMiB,gc0,gc1,gc2,attempted,accepted,rejected,hits,damage,players,bolts,areas,queryWork,duplicateHits,overflows,payloadSent,payloadReceived,clockCounter,clockFrequency')
+$csv.WriteLine('sample,phase,elapsedSeconds,role,owner,utc,simulationTick,verifiedTick,ticksPerSecond,rttEstimateMs,inputSends,inputBytes,inputTicks,rollbackBatches,starvationJumps,minLeadSnaps,leadPauses,cpuCorePercent,cpuMachinePercent,privateMiB,workingMiB,managedMiB,nativeMiB,freePhysicalMiB,gc0,gc1,gc2,attempted,accepted,rejected,hits,damage,players,bolts,areas,queryWork,duplicateHits,overflows,payloadSent,payloadReceived,clockCounter,clockFrequency,machineCpuPercent')
 function Quote([string]$s){if($s.Contains('"')){throw 'Invalid argument quote'};return '"'+$s+'"'}
 function Event([string]$kind,$detail){$events.Add([pscustomobject]@{utc=[datetime]::UtcNow.ToString('O');kind=$kind;detail=$detail});$events|ConvertTo-Json -Depth 7|Set-Content -LiteralPath (Join-Path $reportRoot 'events.json') -Encoding UTF8}
 function Start-Peer([string]$role){
     $kind=if($role -eq 'server'){'server'}else{'client'}
     $args=@('-batchmode','-nographics','-job-worker-count','1','-capsuleSmoke',$role,'-capsuleLoad','1','-capsuleLoadMode',$Mode,'-capsuleClientFps',$ClientFps,'-capsuleSoakSeconds',$Seconds,'-capsulePort',$port,'-capsuleReports',(Quote $reportRoot),'-capsuleLatency',$Latency,'-capsuleJitter',$Jitter,'-capsuleLoss',$Loss,'-capsuleTrace','0','-logFile',(Quote (Join-Path $reportRoot "$role.log")))
+    $args += @('-capsuleInputTrace', [int][bool]$InputTrace)
     $startCounter=[Diagnostics.Stopwatch]::GetTimestamp();$process=Start-Process -FilePath (Join-Path $buildRoot "$kind\CapsuleLab.exe") -ArgumentList $args -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru
     $previous.Remove($role)
     $peers[$role]=[pscustomobject]@{role=$role;process=$process;startCounter=$startCounter};Event 'process-start' @{role=$role;pid=$process.Id}
@@ -47,7 +67,9 @@ function Wait-Population{
 }
 function Stop-Peer([string]$role){
     $peer=$peers[$role];if(-not $peer){return};New-Item -ItemType File -Path (Join-Path $reportRoot ($role+'.quit')) -Force|Out-Null
-    if(-not $peer.process.HasExited -and -not $peer.process.WaitForExit(8000)){Stop-Process -Id $peer.process.Id -Force -ErrorAction SilentlyContinue}
+    $cleanupTimeout = if ($InputTrace) { 60000 } else { 8000 }
+    $cleanupFailure = Stop-VerificationPeer $peer.process (Join-Path $reportRoot ($role + '.quit')) $cleanupTimeout
+    if ($cleanupFailure) { throw $cleanupFailure }
     Event 'process-stop' @{role=$role;code=$peer.process.ExitCode};$peers.Remove($role)
 }
 function Distance($a,$b){return [math]::Sqrt([math]::Pow($a.x-$b.x,2)+[math]::Pow($a.y-$b.y,2)+[math]::Pow($a.z-$b.z,2))}
@@ -57,9 +79,19 @@ function Observe([string]$phase,[double]$elapsed,[bool]$strict=$true){
     if($server.combat.duplicateHits -gt 0 -or $server.combat.overflows -gt 0 -or $server.combat.bolts -gt $server.maxBolts -or $server.combat.areas -gt $server.maxAreas -or @($server.combat.actors).Count -gt $server.maxActors){throw 'Duplicate, overflow or instance bound violation'}
     if($server.acceptanceAudit.dropped -gt 0){throw 'Authoritative acceptance journal overflowed'}
     $memory=[LoadMachineMemory]::Read();$rows=[Collections.Generic.List[object]]::new()
+    $machineCpu = [LoadMachineMemory]::MachineCpuPercent()
+    [long]$observerBytes = 0
     foreach($role in @('server')+@(1..$Clients|ForEach-Object{"client$_"})){
         if(-not $peers.ContainsKey($role)){continue};$sample=if($role -eq 'server'){$server}else{Read-Sample $role};if(-not $sample){if($strict){throw "Missing sample $role"}else{continue}}
         $stamp=[datetime]::Parse($sample.utc).ToUniversalTime();$age=([datetime]::UtcNow-$stamp).TotalSeconds;if($strict -and $age -gt 6){throw "Stale sample ${role}: ${age}s"}
+        if ($InputTrace) {
+            Assert-VerificationFields $sample.inputPipeline @('enabled', 'runId', 'residentBytes', 'dropped', 'faults', 'nativeCallbackFailures') 'input pipeline'
+            if (-not $sample.inputPipeline.enabled -or $sample.inputPipeline.runId -ne (Split-Path $reportRoot -Leaf) -or
+                $sample.inputPipeline.dropped -ne 0 -or $sample.inputPipeline.faults -ne 0 -or $sample.inputPipeline.nativeCallbackFailures -ne 0) {
+                throw "Incomplete/faulted input observation: $role"
+            }
+            $observerBytes += [long]$sample.inputPipeline.residentBytes
+        }
         if($strict -and $role -ne 'server' -and (@($sample.pawns|Where-Object mine).Count -ne 1 -or $sample.players -ne $expectedPlayers)){throw "Client ownership/population mismatch $role"}
         $peer=$peers[$role];$peer.process.Refresh();$cpu=$peer.process.TotalProcessorTime.TotalMilliseconds;$cpuCore=0;$hz=0
         if($sample.clockFrequency -ne [Diagnostics.Stopwatch]::Frequency -or [long]$sample.clockCounter -lt $peer.startCounter -or [long]$sample.clockCounter -gt [Diagnostics.Stopwatch]::GetTimestamp()){throw "Monotonic clock domain check failed $role"}
@@ -74,9 +106,17 @@ function Observe([string]$phase,[double]$elapsed,[bool]$strict=$true){
             $attempted=$null
         }
         $row=[pscustomobject][ordered]@{sample=$script:sampleIndex;phase=$phase;elapsedSeconds=[math]::Round($elapsed,3);role=$role;owner=$owner;utc=$sample.utc;simulationTick=$sample.simulationTick;verifiedTick=$sample.verifiedTick;ticksPerSecond=$hz;rttEstimateMs=$sample.rttMilliseconds;inputSends=$sample.inputSends;inputBytes=$sample.inputBytes;inputTicks=$sample.inputTicks;rollbackBatches=$sample.rollbackBatches;starvationJumps=$sample.starvationJumps;minLeadSnaps=$sample.minLeadSnaps;leadPauses=$sample.leadPauses;cpuCorePercent=$cpuCore;cpuMachinePercent=$cpuCore/[Environment]::ProcessorCount;privateMiB=$peer.process.PrivateMemorySize64/1MB;workingMiB=$peer.process.WorkingSet64/1MB;managedMiB=$sample.managedBytes/1MB;nativeMiB=$sample.nativeBytes/1MB;freePhysicalMiB=$memory.availablePhys/1MB;gc0=$sample.gc0;gc1=$sample.gc1;gc2=$sample.gc2;attempted=$attempted;accepted=$a.casts;rejected=$a.rejections;hits=$a.hits;damage=$a.dealt;players=$sample.players;bolts=$sample.combat.bolts;areas=$sample.combat.areas;queryWork=$sample.combat.queryWork;duplicateHits=$sample.combat.duplicateHits;overflows=$sample.combat.overflows;payloadSent=$sample.transportPayloadSent;payloadReceived=$sample.transportPayloadReceived;clockCounter=$sample.clockCounter;clockFrequency=$sample.clockFrequency}
-        $rows.Add($row);$hist.Add($row)
+        $row | Add-Member -NotePropertyName machineCpuPercent -NotePropertyValue $machineCpu
+        $rows.Add($row)
+        if ($role -eq 'server') { $hist.Add($row) }
+        else {
+            # Full client samples are already streamed to disk. Retain only the
+            # fields needed for RTT summaries during a two-hour live workload.
+            $hist.Add([pscustomobject]@{ role = $role; phase = $phase; rttEstimateMs = $row.rttEstimateMs })
+        }
         $csv.WriteLine((@($row.psobject.Properties|ForEach-Object{if($_.Value -is [IFormattable]){$_.Value.ToString($null,[Globalization.CultureInfo]::InvariantCulture)}else{[string]$_.Value}})-join ','))
     }
+    if ($observerBytes -gt 512MB) { throw 'Input observer memory budget exceeded 512 MiB across the observed peers.' }
     $json.WriteLine((@($rows)|ConvertTo-Json -Compress -Depth 6));$csv.Flush();$json.Flush();$script:sampleIndex++
 }
 function Hold([int]$seconds,[string]$phase,[bool]$strict=$true){$until=[datetime]::UtcNow.AddSeconds($seconds);$started=[datetime]::UtcNow;while([datetime]::UtcNow -lt $until){Observe $phase ([datetime]::UtcNow-$started).TotalSeconds $strict;Start-Sleep -Seconds $SampleSeconds}}
@@ -90,7 +130,9 @@ try{
     }
     Wait-Until {for($i=1;$i -le $Clients;$i++){$c=Read-Sample "client$i";if(-not $c -or -not $c.load.ready){return $false}};return $true} 'all real clients ready'
     if($Clients -eq 30 -and -not $SkipFullAdmission){
-        Start-Peer 'client31';Start-Sleep -Seconds 5;$s=Read-Sample 'server';$extra=Read-Sample 'client31';if($s.players -ne 30 -or @($s.pawns).Count -ne 30 -or @($extra.pawns|Where-Object mine).Count -ne 0){throw '31st client was not rejected at capacity'}
+        Start-Peer 'client31'
+        Hold 5 'capacity-denial'
+        $s=Read-Sample 'server';$extra=Read-Sample 'client31';if($s.players -ne 30 -or @($s.pawns).Count -ne 30 -or @($extra.pawns|Where-Object mine).Count -ne 0){throw '31st client was not rejected at capacity'}
         Event 'full-capacity-denial' @{players=$s.players;extraConnection=$extra.connection};Stop-Peer 'client31'
     }
     New-Item -ItemType File -Path (Join-Path $reportRoot 'measurement.start'),(Join-Path $reportRoot 'load-start') -Force|Out-Null
@@ -112,7 +154,12 @@ try{
         $client=Read-Sample "client$i";$pawn=@($client.pawns|Where-Object mine)[0];$actor=@($server.combat.actors|Where-Object owner -eq $pawn.owner)[0];$authority=@($server.pawns|Where-Object owner -eq $pawn.owner)[0]
         if(-not $pawn -or -not $actor -or -not $authority -or $actor.casts -lt 2 -or $client.load.attempted -lt $actor.casts -or $client.load.requestOverflow -or (Distance $pawn.position $authority.position) -gt .08){throw "client$i did not contribute legal combat or settle"}
         if($Mode -eq 'mixed' -and -not $Recovery -and $Seconds -ge 120){foreach($skill in @('strike','bolt','ray','ground','channel','charge')){if($actor.accepted.$skill -lt 1){throw "client$i never used $skill"}};if($actor.dealt -lt 1){throw "client$i never dealt actual damage"}}
-        $rate=$actor.casts/[double]$client.load.attempted;if(-not $Recovery -and $rate -lt .99){throw "client$i legal request acceptance below99%: $rate"}
+        $client | ConvertTo-Json -Depth 16 | Set-Content -LiteralPath (Join-Path $reportRoot ("client$i-final.json")) -Encoding UTF8
+        $rate=$actor.casts/[double]$client.load.attempted
+        if (-not $Recovery -and $Profile -eq 'Qualification' -and $actor.casts -ne $client.load.attempted) {
+            throw "client$i has missing legal actions; qualification requires lossless delivery."
+        }
+        if (-not $Recovery -and $Profile -eq 'Diagnostic' -and $rate -lt .99) { throw "client$i diagnostic acceptance below 99%: $rate" }
         $samples=@($hist|Where-Object{$_.role -eq "client$i" -and $_.phase -in @('steady','recovery-after','outage-recovery','outage','recovery-before')});$rtt=@($samples.rttEstimateMs|Where-Object{$_ -gt 0})
         $perClient.Add([pscustomobject]@{role="client$i";owner=$pawn.owner;attempted=$client.load.attempted;accepted=$actor.casts;acceptanceRate=$rate;rejected=$actor.rejections;damage=$actor.dealt;hits=$actor.hits;acceptedBySkill=$actor.accepted;rttP50=Percentile $rtt .5;rttP95=Percentile $rtt .95;rttP99=Percentile $rtt .99;rttMax=($rtt|Measure-Object -Maximum).Maximum;finalPoseError=Distance $pawn.position $authority.position;starvationJumps=$client.starvationJumps;leadPauses=$client.leadPauses;rollbackBatches=$client.rollbackBatches})
     }
@@ -127,21 +174,49 @@ try{
     $head=@($steady|Select-Object -First ([math]::Min(30,[math]::Floor($steady.Count/2))));$tail=@($steady|Select-Object -Last ([math]::Min(30,[math]::Floor($steady.Count/2))))
     $duration=if($steady.Count -gt 1){([datetime]::Parse($steady[-1].utc)-[datetime]::Parse($steady[0].utc)).TotalSeconds}else{0}
     $allRtts=@($hist|Where-Object{$_.role -ne 'server' -and $_.phase -eq 'steady' -and $_.rttEstimateMs -gt 0}|ForEach-Object rttEstimateMs)
-    $metrics=[ordered]@{serverTickRateMean=$meanTickRate;serverTickRateP01=Percentile $steady.ticksPerSecond .01;maximumBolts=($serverRows.bolts|Measure-Object -Maximum).Maximum;maximumAreas=($serverRows.areas|Measure-Object -Maximum).Maximum;minimumFreePhysicalMiB=($hist.freePhysicalMiB|Measure-Object -Minimum).Minimum;clients=@($perClient);recovery=[bool]$Recovery;
+    $metrics=[ordered]@{serverTickRateMean=$meanTickRate;serverTickRateP01=Percentile $steady.ticksPerSecond .01;machineCpuPercentMean=($steady.machineCpuPercent|Measure-Object -Average).Average;steadySamples=$steady.Count;sampledSteadySeconds=$duration;maximumBolts=($serverRows.bolts|Measure-Object -Maximum).Maximum;maximumAreas=($serverRows.areas|Measure-Object -Maximum).Maximum;minimumFreePhysicalMiB=($serverRows.freePhysicalMiB|Measure-Object -Minimum).Minimum;clients=@($perClient);recovery=[bool]$Recovery;
         rttEstimator='PurrNet TickManager RTT estimate sampled over time; not a per-packet delay or configured loss measurement';rttP50=Percentile $allRtts .5;rttP95=Percentile $allRtts .95;rttP99=Percentile $allRtts .99;rttMax=($allRtts|Measure-Object -Maximum).Maximum;
         serverManagedGrowthMiB=(($tail.managedMiB|Measure-Object -Average).Average-($head.managedMiB|Measure-Object -Average).Average);serverNativeGrowthMiB=(($tail.nativeMiB|Measure-Object -Average).Average-($head.nativeMiB|Measure-Object -Average).Average);serverPrivateGrowthMiB=(($tail.privateMiB|Measure-Object -Average).Average-($head.privateMiB|Measure-Object -Average).Average);
         serverPayloadSentBytesPerSecond=$(if($duration -gt 0){($steady[-1].payloadSent-$steady[0].payloadSent)/$duration}else{$null});serverPayloadReceivedBytesPerSecond=$(if($duration -gt 0){($steady[-1].payloadReceived-$steady[0].payloadReceived)/$duration}else{$null});measurementNote='Application payload counters, colocated generators and sampling overhead included; memory-window change is not a leak-freedom proof'}
 }
-catch{$failure=$_.Exception.ToString();Event 'failure' $failure}
+catch{$failure=$_.Exception.ToString() + "`n" + $_.ScriptStackTrace + "`n" + $_.InvocationInfo.PositionMessage;Event 'failure' $failure}
 finally{
-    foreach($role in @($peers.Keys|Where-Object{$_ -ne 'server'})){Stop-Peer $role};Stop-Peer 'server'
+    foreach ($role in @($peers.Keys | Where-Object { $_ -ne 'server' }) + @('server')) {
+        try { Stop-Peer $role } catch {
+            if (-not $failure) { $failure = $_.Exception.ToString() }
+            Event 'cleanup-failure' $_.Exception.Message
+        }
+    }
     $csv.Dispose();$json.Dispose()
     if(-not $failure -and @(Get-ChildItem -LiteralPath $reportRoot -Filter '*.error.txt').Count){$failure='Runtime error recorded during cleanup; inspect retained logs'}
     $performancePath=Join-Path $reportRoot 'server.performance.json'
-    if(Test-Path -LiteralPath $performancePath){$performance=Get-Content -LiteralPath $performancePath -Raw|ConvertFrom-Json;if($metrics){$metrics.serverForward=$performance.forward.totalMs;$metrics.serverPredictionFrame=$performance.frameWorkMs;$metrics.percentileMethod=$performance.percentileMethod};if(-not $failure -and -not $Recovery -and $performance.forward.totalMs.p99 -ge (1000/60)){$failure='Steady forward simulation p99 exceeds16.67ms; see retained metrics'}}
+    try {
+        $performance = Read-VerificationJson $performancePath @('forward', 'frameWorkMs', 'percentileMethod')
+        Assert-VerificationFields $performance.forward @('totalMs') 'performance.forward'
+        Assert-VerificationFields $performance.forward.totalMs @('p99') 'performance.forward.totalMs'
+        $forwardP99 = Get-VerificationNumber $performance.forward.totalMs.p99 'forward p99'
+        if ($forwardP99 -le 0) { throw 'Missing positive forward performance samples.' }
+        if ($metrics) { $metrics.serverForward = $performance.forward.totalMs; $metrics.serverPredictionFrame = $performance.frameWorkMs; $metrics.percentileMethod = $performance.percentileMethod }
+        if (-not $Recovery -and $forwardP99 -ge (1000 / 60)) { throw 'Steady forward simulation p99 exceeds 16.67 ms.' }
+    } catch { if (-not $failure) { $failure = $_.Exception.ToString() } }
     if($metrics){$metrics|ConvertTo-Json -Depth 9|Set-Content -LiteralPath (Join-Path $reportRoot 'metrics.json') -Encoding UTF8}
-    if((Test-Path -LiteralPath (Join-Path $reportRoot 'server-final.json')) -and (Test-Path -LiteralPath (Join-Path $reportRoot 'server.acceptances.csv'))){try{& (Join-Path $PSScriptRoot 'Measure-LoadReliability.ps1') -ReportRoot $reportRoot -AllowUnaccepted:$Recovery}catch{if(-not $failure){$failure=$_.Exception.ToString()};Event 'journal-validation-failure' $_.Exception.Message}}
-    [ordered]@{release=$Release;utc=[datetime]::UtcNow.ToString('O');passed=($null -eq $failure);sourceDigest=$manifest.sourceDigest;configuration=$manifest.configuration;clients=$Clients;seconds=$Seconds;latency=$Latency;jitter=$Jitter;loss=$Loss;mode=$Mode;recovery=[bool]$Recovery;clientFrameRate=$ClientFps;failure=$failure;artifacts=$reportRoot}|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $reportRoot 'result.json') -Encoding UTF8
+    try { & (Join-Path $PSScriptRoot 'Measure-LoadReliability.ps1') -ReportRoot $reportRoot -AllowUnaccepted:$Recovery -Profile $Profile }
+    catch { if (-not $failure) { $failure = $_.Exception.ToString() }; Event 'journal-validation-failure' $_.Exception.Message }
+    if ($InputTrace) {
+        try { & (Join-Path $PSScriptRoot 'Analyze-InputPipeline.ps1') -ReportRoot $reportRoot }
+        catch { if (-not $failure) { $failure = $_.Exception.ToString() }; Event 'pipeline-validation-failure' $_.Exception.Message }
+    }
+    $status = if ($failure -match 'memory pressure|Missing evidence:|Missing journal:|Missing server sample|Missing sample |Missing positive forward|Incomplete/faulted|Timeout:|forced termination') { 'INCOMPLETE' } elseif ($failure) { 'FAIL' } elseif ($Recovery -or $Profile -eq 'Diagnostic') { 'DIAGNOSTIC' } else { 'PASS' }
+    [ordered]@{
+        release = $Release; utc = [datetime]::UtcNow.ToString('O')
+        passed = ($null -eq $failure); status = $status; profile = $Profile
+        qualification = ($status -eq 'PASS'); sourceDigest = $manifest.sourceDigest
+        configuration = $manifest.configuration; clients = $Clients; seconds = $Seconds
+        latency = $Latency; jitter = $Jitter; loss = $Loss; mode = $Mode
+        recovery = [bool]$Recovery; inputTrace = [bool]$InputTrace; clientFrameRate = $ClientFps
+        sampleSeconds = $SampleSeconds; failure = $failure; artifacts = $reportRoot
+    } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $reportRoot 'result.json') -Encoding UTF8
 }
 if($failure){throw "Load run failed: $failure`n$reportRoot"}
-"PASS $Clients real clients,${Seconds}s,$Mode; latency/reliability evidence: $reportRoot"
+"$status $Clients real clients,${Seconds}s,$Mode; latency/reliability evidence: $reportRoot"
+[pscustomobject]@{ reportRoot = $reportRoot; passed = $true; qualification = ($status -eq 'PASS') }

@@ -10,14 +10,19 @@ namespace CapsuleGame
     // Immutable match configuration. Changing simulation/schema values requires compatibility review.
     public static class ControllerContract
     {
-        public const string Release = "0.2.0.7", Content = "controller-input-clock-9";
-        public const ushort Protocol = 9;
+        public const string Release = "0.2.0.7", Content = "ability-examples-26-v3";
+        public const ushort Protocol = 12;
 #if UNITY_EDITOR || CAPSULE_COMBAT_DIAGNOSTICS
         public const byte Diagnostics=1;
 #else
         public const byte Diagnostics=0;
 #endif
+#if LAB_CAPACITY_100
+        // Side task (December 1, 2026): capacity-ramp test variant only (Build/Linux/.../capacity).
+        public const int TickRate = 60, MaxPlayers = 100, WorldMask = 1;
+#else
         public const int TickRate = 60, MaxPlayers = 30, WorldMask = 1;
+#endif
         public const float Walk = 5, Run = 6.5f, Dash = 10, DashDuration = .15f, DashCooldown = 2;
         public const float Gravity = 25, JumpHeight = 1.2f, MaxFallSpeed = 35;
         public const float JumpBuffer = .1f, Coyote = .1f, Detach = .12f, MissingGrace = .1f;

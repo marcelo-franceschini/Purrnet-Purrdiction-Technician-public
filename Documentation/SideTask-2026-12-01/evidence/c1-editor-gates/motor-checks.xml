@@ -1,0 +1,317 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<testsuite name="CapsuleRegression" tests="103" failures="0">
+  <properties>
+    <property name="release" value="0.2.0.7" />
+    <property name="configuration" value="e695ff0d199390328647b25408690f43a2c202d6188bd1f88e4aab1296177ae8" />
+    <property name="utc" value="2026-12-01T15:45:41.6626680Z" />
+  </properties>
+  <testcase name="malformed input">
+    <system-out>PASS malformed input: (0.00, 0.00)</system-out>
+  </testcase>
+  <testcase name="input magnitude cap">
+    <system-out>PASS input magnitude cap: 1.0000</system-out>
+  </testcase>
+  <testcase name="camera mapping 0 / (0.00, 1.00)">
+    <system-out>PASS camera mapping 0 / (0.00, 1.00): (0.000, 1.000)</system-out>
+  </testcase>
+  <testcase name="camera mapping 0 / (0.00, -1.00)">
+    <system-out>PASS camera mapping 0 / (0.00, -1.00): (0.000, -1.000)</system-out>
+  </testcase>
+  <testcase name="camera mapping 0 / (-1.00, 0.00)">
+    <system-out>PASS camera mapping 0 / (-1.00, 0.00): (-1.000, 0.000)</system-out>
+  </testcase>
+  <testcase name="camera mapping 0 / (1.00, 0.00)">
+    <system-out>PASS camera mapping 0 / (1.00, 0.00): (1.000, 0.000)</system-out>
+  </testcase>
+  <testcase name="camera mapping 45 / (0.00, 1.00)">
+    <system-out>PASS camera mapping 45 / (0.00, 1.00): (0.707, 0.707)</system-out>
+  </testcase>
+  <testcase name="camera mapping 45 / (0.00, -1.00)">
+    <system-out>PASS camera mapping 45 / (0.00, -1.00): (-0.707, -0.707)</system-out>
+  </testcase>
+  <testcase name="camera mapping 45 / (-1.00, 0.00)">
+    <system-out>PASS camera mapping 45 / (-1.00, 0.00): (-0.707, 0.707)</system-out>
+  </testcase>
+  <testcase name="camera mapping 45 / (1.00, 0.00)">
+    <system-out>PASS camera mapping 45 / (1.00, 0.00): (0.707, -0.707)</system-out>
+  </testcase>
+  <testcase name="camera mapping 90 / (0.00, 1.00)">
+    <system-out>PASS camera mapping 90 / (0.00, 1.00): (1.000, 0.000)</system-out>
+  </testcase>
+  <testcase name="camera mapping 90 / (0.00, -1.00)">
+    <system-out>PASS camera mapping 90 / (0.00, -1.00): (-1.000, 0.000)</system-out>
+  </testcase>
+  <testcase name="camera mapping 90 / (-1.00, 0.00)">
+    <system-out>PASS camera mapping 90 / (-1.00, 0.00): (0.000, 1.000)</system-out>
+  </testcase>
+  <testcase name="camera mapping 90 / (1.00, 0.00)">
+    <system-out>PASS camera mapping 90 / (1.00, 0.00): (0.000, -1.000)</system-out>
+  </testcase>
+  <testcase name="camera mapping 180 / (0.00, 1.00)">
+    <system-out>PASS camera mapping 180 / (0.00, 1.00): (0.000, -1.000)</system-out>
+  </testcase>
+  <testcase name="camera mapping 180 / (0.00, -1.00)">
+    <system-out>PASS camera mapping 180 / (0.00, -1.00): (0.000, 1.000)</system-out>
+  </testcase>
+  <testcase name="camera mapping 180 / (-1.00, 0.00)">
+    <system-out>PASS camera mapping 180 / (-1.00, 0.00): (1.000, 0.000)</system-out>
+  </testcase>
+  <testcase name="camera mapping 180 / (1.00, 0.00)">
+    <system-out>PASS camera mapping 180 / (1.00, 0.00): (-1.000, 0.000)</system-out>
+  </testcase>
+  <testcase name="camera diagonal speed cap">
+    <system-out>PASS camera diagonal speed cap: (1.000, 0.000)</system-out>
+  </testcase>
+  <testcase name="walk 5 m/s">
+    <system-out>PASS walk 5 m/s: 5.000</system-out>
+  </testcase>
+  <testcase name="run 6.5 m/s">
+    <system-out>PASS run 6.5 m/s: 6.500</system-out>
+  </testcase>
+  <testcase name="diagonal normalized">
+    <system-out>PASS diagonal normalized: 5.000</system-out>
+  </testcase>
+  <testcase name="dash distance 1.5 m">
+    <system-out>PASS dash distance 1.5 m: 1.500</system-out>
+  </testcase>
+  <testcase name="dash spam rejected before 2 s">
+    <system-out>PASS dash spam rejected before 2 s: dash=0.000, cooldown=0.033</system-out>
+  </testcase>
+  <testcase name="jump apex">
+    <system-out>PASS jump apex: 1.199</system-out>
+  </testcase>
+  <testcase name="landed">
+    <system-out>PASS landed: (-15.00, 0.04, -12.00)</system-out>
+  </testcase>
+  <testcase name="dash wall collision">
+    <system-out>PASS dash wall collision: (-4.00, 0.04, -1.54)</system-out>
+  </testcase>
+  <testcase name="25 degree ramp climbed">
+    <system-out>PASS 25 degree ramp climbed: (-7.00, 2.58, 6.34)</system-out>
+  </testcase>
+  <testcase name="25 degree crest crossed">
+    <system-out>PASS 25 degree crest crossed: (-7.00, 2.58, 7.00)</system-out>
+  </testcase>
+  <testcase name="40 degree ramp climbed">
+    <system-out>PASS 40 degree ramp climbed: (0.00, 3.90, 7.78)</system-out>
+  </testcase>
+  <testcase name="40 degree crest crossed">
+    <system-out>PASS 40 degree crest crossed: (0.00, 3.90, 8.53)</system-out>
+  </testcase>
+  <testcase name="ramp descent remains attached">
+    <system-out>PASS ramp descent remains attached: (0.00, 0.04, -0.07)</system-out>
+  </testcase>
+  <testcase name="60 degree slope blocks uphill">
+    <system-out>PASS 60 degree slope blocks uphill: (7.00, 0.07, 6.15)</system-out>
+  </testcase>
+  <testcase name="ramp-backed visual stairs">
+    <system-out>PASS ramp-backed visual stairs: (7.00, 3.05, 3.49)</system-out>
+  </testcase>
+  <testcase name="stair ramp crest crossed">
+    <system-out>PASS stair ramp crest crossed: (7.00, 3.05, 4.07)</system-out>
+  </testcase>
+  <testcase name="ceiling cancels upward motion">
+    <system-out>PASS ceiling cancels upward motion: 0.510</system-out>
+  </testcase>
+  <testcase name="no stair assistance">
+    <system-out>PASS no stair assistance: 0</system-out>
+  </testcase>
+  <testcase name="nearby floor is not contact">
+    <system-out>PASS nearby floor is not contact: 0.100</system-out>
+  </testcase>
+  <testcase name="no ground actions before contact">
+    <system-out>PASS no ground actions before contact: False</system-out>
+  </testcase>
+  <testcase name="reused jump input admitted once">
+    <system-out>PASS reused jump input admitted once: 1</system-out>
+  </testcase>
+  <testcase name="reused dash input admitted once after cooldown">
+    <system-out>PASS reused dash input admitted once after cooldown: 1</system-out>
+  </testcase>
+  <testcase name="fresh dash accepted after cooldown">
+    <system-out>PASS fresh dash accepted after cooldown: 2</system-out>
+  </testcase>
+  <testcase name="rejected dash is consumed">
+    <system-out>PASS rejected dash is consumed: 0</system-out>
+  </testcase>
+  <testcase name="sequence wrap accepted once">
+    <system-out>PASS sequence wrap accepted once: 0</system-out>
+  </testcase>
+  <testcase name="stale sequence rejected">
+    <system-out>PASS stale sequence rejected: 0</system-out>
+  </testcase>
+  <testcase name="sequence jump rejected">
+    <system-out>PASS sequence jump rejected: 0</system-out>
+  </testcase>
+  <testcase name="surface speed 25 / 30 Hz / run=False / dir=-1">
+    <system-out>PASS surface speed 25 / 30 Hz / run=False / dir=-1: 5.000</system-out>
+  </testcase>
+  <testcase name="surface speed 25 / 30 Hz / run=False / dir=1">
+    <system-out>PASS surface speed 25 / 30 Hz / run=False / dir=1: 5.000</system-out>
+  </testcase>
+  <testcase name="surface speed 25 / 30 Hz / run=True / dir=-1">
+    <system-out>PASS surface speed 25 / 30 Hz / run=True / dir=-1: 6.500</system-out>
+  </testcase>
+  <testcase name="surface speed 25 / 30 Hz / run=True / dir=1">
+    <system-out>PASS surface speed 25 / 30 Hz / run=True / dir=1: 6.500</system-out>
+  </testcase>
+  <testcase name="surface speed 40 / 30 Hz / run=False / dir=-1">
+    <system-out>PASS surface speed 40 / 30 Hz / run=False / dir=-1: 5.000</system-out>
+  </testcase>
+  <testcase name="surface speed 40 / 30 Hz / run=False / dir=1">
+    <system-out>PASS surface speed 40 / 30 Hz / run=False / dir=1: 5.000</system-out>
+  </testcase>
+  <testcase name="surface speed 40 / 30 Hz / run=True / dir=-1">
+    <system-out>PASS surface speed 40 / 30 Hz / run=True / dir=-1: 6.500</system-out>
+  </testcase>
+  <testcase name="surface speed 40 / 30 Hz / run=True / dir=1">
+    <system-out>PASS surface speed 40 / 30 Hz / run=True / dir=1: 6.500</system-out>
+  </testcase>
+  <testcase name="surface speed 25 / 60 Hz / run=False / dir=-1">
+    <system-out>PASS surface speed 25 / 60 Hz / run=False / dir=-1: 5.000</system-out>
+  </testcase>
+  <testcase name="surface speed 25 / 60 Hz / run=False / dir=1">
+    <system-out>PASS surface speed 25 / 60 Hz / run=False / dir=1: 5.000</system-out>
+  </testcase>
+  <testcase name="surface speed 25 / 60 Hz / run=True / dir=-1">
+    <system-out>PASS surface speed 25 / 60 Hz / run=True / dir=-1: 6.500</system-out>
+  </testcase>
+  <testcase name="surface speed 25 / 60 Hz / run=True / dir=1">
+    <system-out>PASS surface speed 25 / 60 Hz / run=True / dir=1: 6.500</system-out>
+  </testcase>
+  <testcase name="surface speed 40 / 60 Hz / run=False / dir=-1">
+    <system-out>PASS surface speed 40 / 60 Hz / run=False / dir=-1: 5.000</system-out>
+  </testcase>
+  <testcase name="surface speed 40 / 60 Hz / run=False / dir=1">
+    <system-out>PASS surface speed 40 / 60 Hz / run=False / dir=1: 5.000</system-out>
+  </testcase>
+  <testcase name="surface speed 40 / 60 Hz / run=True / dir=-1">
+    <system-out>PASS surface speed 40 / 60 Hz / run=True / dir=-1: 6.500</system-out>
+  </testcase>
+  <testcase name="surface speed 40 / 60 Hz / run=True / dir=1">
+    <system-out>PASS surface speed 40 / 60 Hz / run=True / dir=1: 6.500</system-out>
+  </testcase>
+  <testcase name="surface speed 25 / 120 Hz / run=False / dir=-1">
+    <system-out>PASS surface speed 25 / 120 Hz / run=False / dir=-1: 5.000</system-out>
+  </testcase>
+  <testcase name="surface speed 25 / 120 Hz / run=False / dir=1">
+    <system-out>PASS surface speed 25 / 120 Hz / run=False / dir=1: 5.000</system-out>
+  </testcase>
+  <testcase name="surface speed 25 / 120 Hz / run=True / dir=-1">
+    <system-out>PASS surface speed 25 / 120 Hz / run=True / dir=-1: 6.500</system-out>
+  </testcase>
+  <testcase name="surface speed 25 / 120 Hz / run=True / dir=1">
+    <system-out>PASS surface speed 25 / 120 Hz / run=True / dir=1: 6.500</system-out>
+  </testcase>
+  <testcase name="surface speed 40 / 120 Hz / run=False / dir=-1">
+    <system-out>PASS surface speed 40 / 120 Hz / run=False / dir=-1: 5.000</system-out>
+  </testcase>
+  <testcase name="surface speed 40 / 120 Hz / run=False / dir=1">
+    <system-out>PASS surface speed 40 / 120 Hz / run=False / dir=1: 5.000</system-out>
+  </testcase>
+  <testcase name="surface speed 40 / 120 Hz / run=True / dir=-1">
+    <system-out>PASS surface speed 40 / 120 Hz / run=True / dir=-1: 6.500</system-out>
+  </testcase>
+  <testcase name="surface speed 40 / 120 Hz / run=True / dir=1">
+    <system-out>PASS surface speed 40 / 120 Hz / run=True / dir=1: 6.500</system-out>
+  </testcase>
+  <testcase name="fall recovery preserves cooldown and consumed input">
+    <system-out>PASS fall recovery preserves cooldown and consumed input: cooldown=0.983, recovery=1</system-out>
+  </testcase>
+  <testcase name="fall recovery restores spawn">
+    <system-out>PASS fall recovery restores spawn: (-15.00, 0.04, -12.00)</system-out>
+  </testcase>
+  <testcase name="loopback admission">
+    <system-out>PASS loopback admission: IPv4 and IPv6</system-out>
+  </testcase>
+  <testcase name="remote admission denied">
+    <system-out>PASS remote admission denied: remote and unknown</system-out>
+  </testcase>
+  <testcase name="failure gate throws">
+    <system-out>PASS failure gate throws: True</system-out>
+  </testcase>
+  <testcase name="actual prefab contract">
+    <system-out>PASS actual prefab contract: all settings validated</system-out>
+  </testcase>
+  <testcase name="nominal prefab copy valid">
+    <system-out>PASS nominal prefab copy valid: mutation baseline</system-out>
+  </testcase>
+  <testcase name="detect real step offset regression">
+    <system-out>PASS detect real step offset regression: invalid copy rejected</system-out>
+  </testcase>
+  <testcase name="detect move threshold regression">
+    <system-out>PASS detect move threshold regression: invalid copy rejected</system-out>
+  </testcase>
+  <testcase name="detect unsupported scale">
+    <system-out>PASS detect unsupported scale: invalid copy rejected</system-out>
+  </testcase>
+  <testcase name="detect unsupported tilt">
+    <system-out>PASS detect unsupported tilt: invalid copy rejected</system-out>
+  </testcase>
+  <testcase name="detect disabled controller patch">
+    <system-out>PASS detect disabled controller patch: invalid copy rejected</system-out>
+  </testcase>
+  <testcase name="detect missing graphics">
+    <system-out>PASS detect missing graphics: invalid copy rejected</system-out>
+  </testcase>
+  <testcase name="detect player support mask">
+    <system-out>PASS detect player support mask: invalid copy rejected</system-out>
+  </testcase>
+  <testcase name="dash partial tick preserves ordered remainder">
+    <system-out>PASS dash partial tick preserves ordered remainder: 1.550</system-out>
+  </testcase>
+  <testcase name="missing sample cannot wrap actions">
+    <system-out>PASS missing sample cannot wrap actions: default stays inert</system-out>
+  </testcase>
+  <testcase name="real wrapped jump admitted">
+    <system-out>PASS real wrapped jump admitted: one real sample</system-out>
+  </testcase>
+  <testcase name="real wrapped dash admitted">
+    <system-out>PASS real wrapped dash admitted: one real sample</system-out>
+  </testcase>
+  <testcase name="missing input bounded 30 Hz">
+    <system-out>PASS missing input bounded 30 Hz: 0.433</system-out>
+  </testcase>
+  <testcase name="missing input bounded 60 Hz">
+    <system-out>PASS missing input bounded 60 Hz: 0.650</system-out>
+  </testcase>
+  <testcase name="missing input bounded 120 Hz">
+    <system-out>PASS missing input bounded 120 Hz: 0.650</system-out>
+  </testcase>
+  <testcase name="shift run preserved in air">
+    <system-out>PASS shift run preserved in air: (6.50, 3.37, 0.00)</system-out>
+  </testcase>
+  <testcase name="jump wins simultaneous dash">
+    <system-out>PASS jump wins simultaneous dash: both requests consumed</system-out>
+  </testcase>
+  <testcase name="coyote within window">
+    <system-out>PASS coyote within window: accepted</system-out>
+  </testcase>
+  <testcase name="coyote outside window">
+    <system-out>PASS coyote outside window: expired</system-out>
+  </testcase>
+  <testcase name="buffered landing jump">
+    <system-out>PASS buffered landing jump: 1</system-out>
+  </testcase>
+  <testcase name="expired jump buffer">
+    <system-out>PASS expired jump buffer: no late jump</system-out>
+  </testcase>
+  <testcase name="pose and state replay">
+    <system-out>PASS pose and state replay: (-13.33, 1.23, -12.00)</system-out>
+  </testcase>
+  <testcase name="matching application admission">
+    <system-out>PASS matching application admission: e695ff0d199390328647b25408690f43a2c202d6188bd1f88e4aab1296177ae8</system-out>
+  </testcase>
+  <testcase name="application protocol mismatch">
+    <system-out>PASS application protocol mismatch: denied</system-out>
+  </testcase>
+  <testcase name="movement config mismatch">
+    <system-out>PASS movement config mismatch: denied</system-out>
+  </testcase>
+  <testcase name="content mismatch">
+    <system-out>PASS content mismatch: denied</system-out>
+  </testcase>
+  <testcase name="large finite intent normalized">
+    <system-out>PASS large finite intent normalized: (0.71, 0.71)</system-out>
+  </testcase>
+</testsuite>

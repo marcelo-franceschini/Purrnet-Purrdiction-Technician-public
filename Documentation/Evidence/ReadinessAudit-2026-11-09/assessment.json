@@ -1,0 +1,247 @@
+{
+  "date": "2026-11-09",
+  "status": "not-ready-plan-awaiting-user-decision",
+  "assessmentType": "targeted-source-review-historical-evidence-reanalysis-and-validator-negative-controls",
+  "sourceCommit": "2f1295198304e4153aca25d8c059d1600ecfcc24",
+  "buildSourceDigest": "e9e29f1547654543e68442c7996d7624a731a8f6ef58631046d23742847a2f03",
+  "buildSourceFiles": 769,
+  "historicalConfiguration": "6aad28bc4096f5db75ca2ad74bfca00189e642740b515bd1c41510bb591e62ba",
+  "productionSourceChanged": false,
+  "freshUnityRegressionRun": false,
+  "freshPlayerBuilds": false,
+  "freshGameplayOrLoadRun": false,
+  "editorPlayModeChanged": false,
+  "repositorySettingsChanged": false,
+  "localChecks": {
+    "repository": {
+      "exitCode": 0,
+      "assetEntries": 141,
+      "assetGuids": 141,
+      "gitIndexChecked": true
+    },
+    "environment": {
+      "exitCode": 0,
+      "unity": "6000.6.8f1",
+      "dedicatedServerModulePresent": true,
+      "platform": "Windows x64 Mono",
+      "powershell": "5.1.19041.7802"
+    },
+    "maintainedScriptParser": {
+      "files": 12,
+      "parseErrors": 0
+    },
+    "diffWhitespaceCheckPassedBeforeReport": true,
+    "workingTreeCleanBeforeReport": true
+  },
+  "historicalEvidenceReanalysis": {
+    "archive": "Documentation/Evidence/GitMigration-2026-11-09/validation.zip",
+    "sha256": "edf54594344b5564271d545dbf0e11e6b1d31b1fb1125c8724f48a2ffbb84ee2",
+    "archiveEntries": 45,
+    "manifestedEntriesSizeAndHashChecked": 44,
+    "identityMismatches": 0,
+    "xmlReports": 8,
+    "declaredAssertions": 1766,
+    "declaredFailures": 0,
+    "actualTestcaseNodes": 1766,
+    "actualFailureOrErrorNodes": 0,
+    "testcaseCountsMatchDeclaredTotals": true,
+    "completedBuildManifests": 4,
+    "allBuildManifestDigestsMatchCurrentSource": true,
+    "independentTimingJoin": {
+      "requests": 43,
+      "acceptances": 43,
+      "matchingPressSanitizerReceipts": 43,
+      "identityPayloadOrAgeProblems": 0,
+      "checks": [
+        "unique accepted actor-life-sequence keys",
+        "one emitted request per acceptance",
+        "one matching Press sanitizer receipt per acceptance",
+        "accepted ability and modifier equal emitted fields",
+        "emitted and sanitizer original ticks equal accepted requestTick",
+        "serverTick minus requestTick between zero and six inclusive"
+      ],
+      "note": "Retrospective data validation, not a new timing run or proof of full aim payload coverage."
+    }
+  },
+  "executedNegativeControls": {
+    "localArtifacts": ".verification/readiness-audit-2026-11-09",
+    "timingAnalyzer": {
+      "script": "Scripts/CI/Analyze-InputTiming.ps1",
+      "scriptSha256": "c6c8bfdb1018e74fcfb565297e219c36e357d8afda8a12ae2666910084191c04",
+      "cases": [
+        {
+          "case": "positive-control",
+          "expectedEvidenceValid": true,
+          "actualAnalyzerExit": 0,
+          "actualAccepted": true,
+          "sanitizerReceipts": 1
+        },
+        {
+          "case": "missing-sanitizer",
+          "expectedEvidenceValid": false,
+          "actualAnalyzerExit": 0,
+          "actualAccepted": true,
+          "sanitizerReceipts": 0
+        },
+        {
+          "case": "expired-acceptance",
+          "expectedEvidenceValid": false,
+          "actualAnalyzerExit": 0,
+          "actualAccepted": true,
+          "requestTick": 100,
+          "acceptedServerTick": 500
+        },
+        {
+          "case": "payload-mismatch",
+          "expectedEvidenceValid": false,
+          "actualAnalyzerExit": 0,
+          "actualAccepted": true,
+          "requestedAbility": "Bolt",
+          "acceptedAbility": "Charge"
+        }
+      ]
+    },
+    "metadataValidator": {
+      "script": "Scripts/Tools/Test-Repository.ps1",
+      "scriptSha256": "3edfc84c24cefbbc26992774edad474d2207db9a75a6a8567910cf9f5c4b71d1",
+      "fixture": "Minimal synthetic project, each asset .meta containing only fileFormatVersion: 2; invoked with -SkipGitIndex.",
+      "expectedNonzeroExit": true,
+      "actualExit": 0,
+      "actualPassed": true,
+      "actualAssetEntries": 7,
+      "actualAssetGuids": 0
+    },
+    "interpretation": "These experiments demonstrate validator defects. They do not demonstrate illegal gameplay acceptance or corrupted metadata in the real checkout."
+  },
+  "githubReadOnlyInspection": {
+    "visibility": "PRIVATE",
+    "sourceCheckHead": "2f1295198304e4153aca25d8c059d1600ecfcc24",
+    "sourceCheckConclusion": "success",
+    "sourceCheckUrl": "https://github.com/kenzorxuauj/Purrnet-Purrdiction-Technician/actions/runs/42660937179",
+    "unityWorkflowPath": ".github/workflows/unity-windows.yml",
+    "unityWorkflowRecordedRuns": 0,
+    "mainProtectionApiStatus": 403,
+    "mainProtectionApiMessage": "Upgrade to GitHub Pro or make this repository public to enable this feature.",
+    "runnerConfigured": "not-determined",
+    "note": "No settings, visibility, account plan, workflows or external messages changed."
+  },
+  "editorReadOnlyInspection": {
+    "unityCliVersion": "1.0.0-beta.17",
+    "original": {
+      "ready": true,
+      "playMode": "stopped",
+      "compilationFailed": false,
+      "reportedConsoleErrors": 0,
+      "reportedConsoleWarnings": 0,
+      "retainedWarningEvents": 5,
+      "retainedWarningSummary": "Two SDK CS0109 warnings and three previous ParrelSync existing-link warnings."
+    },
+    "clone": {
+      "ready": true,
+      "playMode": "stopped",
+      "compilationFailed": false,
+      "reportedConsoleErrors": 0,
+      "reportedConsoleWarnings": 3,
+      "retainedWarningEvents": 3,
+      "retainedWarningSummary": "Three previous PredictionManager input-starvation head corrections."
+    },
+    "cloneAssetsAndProjectSettingsJunctionsPointToOriginal": true,
+    "cloneComparedPackageFilesMatch": [
+      "Packages/manifest.json",
+      "Packages/packages-lock.json",
+      "Packages/dev.purrnet.purrdiction/Runtime/Core/PredictionManager.cs",
+      "Packages/dev.purrnet.purrdiction/Runtime/Core/PredictionManager.InputClock.cs"
+    ],
+    "note": "Snapshot inspection only. No Console clearing, Play Mode transition or new runtime qualification."
+  },
+  "consoleFollowup": {
+    "date": "2026-11-09",
+    "method": "Read-only live Editor status and retained Console inspection, selected log signal review and installed-source comparison.",
+    "playModeChanged": false,
+    "consoleCleared": false,
+    "scriptsRecompiled": false,
+    "assetsReimported": false,
+    "original": {
+      "firstSampleUtc": "2026-11-09T20:40:48.5180886Z",
+      "finalSampleUtc": "2026-11-09T20:43:05.887471Z",
+      "playMode": "stopped",
+      "compiling": false,
+      "consoleWarnings": 0,
+      "consoleErrors": 0,
+      "retainedCursorAtBothSamples": 13,
+      "retainedWarningsAtBothSamples": 5,
+      "newRetainedEventsBetweenSamples": 0,
+      "dropped": false
+    },
+    "clone": {
+      "firstSampleUtc": "2026-11-09T20:40:52.3557775Z",
+      "finalSampleUtc": "2026-11-09T20:43:08.4823269Z",
+      "playMode": "stopped",
+      "compiling": false,
+      "consoleWarnings": 3,
+      "consoleErrors": 0,
+      "retainedCursorAtBothSamples": 3,
+      "newRetainedEventsBetweenSamples": 0,
+      "dropped": false,
+      "visibleWarnings": "Earlier PredictionManager input starvation corrections.",
+      "warningTimestampsUtc": [
+        "2026-11-09T20:13:18.5704342Z",
+        "2026-11-09T20:13:21.2227421Z",
+        "2026-11-09T20:13:35.1575421Z"
+      ]
+    },
+    "sourceFindings": [
+      "CS0109 corresponds to redundant new modifiers on rigidbody properties in PredictedRigidbody.cs:53 and PredictedRigidbody2D.cs:24.",
+      "ParrelSync LinkFolders logs destination-already-exists for either an existing destination or an absent source.",
+      "AutoBuild and LocalPackages are currently absent in both projects.",
+      "ParrelSync optional-folder deserialization retains empty entries; the linking loop can receive the project root.",
+      "PredictionManager.ProcessQueuedFrames contains the observed starvation correction and warning."
+    ],
+    "additionalLogSignals": {
+      "editorTerrainShaderUnsupportedMessages": {
+        "hiddenTerrainLitBasePassOccurrences": 3,
+        "terrainLitOccurrences": 3,
+        "impact": "not-reproduced-or-qualified-in-this-inspection"
+      },
+      "editorCompilationTooling": {
+        "brokenPipeExceptionsInIlppKestrelContext": 2,
+        "subsequentGraphCompilationExitCode": 0,
+        "cause": "not-established"
+      },
+      "shaderWorker": {
+        "protocolReadExceptions": 1,
+        "message": "Protocol error - failed to read magic number; not connected.",
+        "causeAndImpact": "not-established"
+      },
+      "upmOverridesMatchLockfile": {
+        "monoCecil": "1.11.6",
+        "newtonsoftJson": "3.2.2",
+        "packageResolutionStatus": 200
+      }
+    },
+    "planEffect": "Expanded F08 with warning-specific diagnosis, proposed fixes, worker-log review and phased Console acceptance criteria.",
+    "note": "No raw Editor, licensing or personal logs are copied into the shared receipt. Zero current Console errors does not mean that earlier tooling logs contain no exceptions."
+  },
+  "remainingBlockers": [
+    "Timing analyzer accepts inconsistent evidence.",
+    "Load gate permits losses and conditionally skips required evidence checks.",
+    "Historical thirty-client delivery misses remain unexplained.",
+    "Full qualification is not aggregated by the default workflow; remote Unity workflow has no recorded run.",
+    "Independent runner artifact identity and failed-build manifest handling need strengthening.",
+    "Current ordinary-release, long mixed/impaired thirty-client and second-physical-PC qualification incomplete.",
+    "Final process-exit/error checks need consistent treatment."
+  ],
+  "additionalMaintenance": [
+    "Metadata validator accepts files without a GUID.",
+    "Critical transition code needs a separate readability pass.",
+    "SDK, ParrelSync and starvation warnings require scoped classification and controlled observation.",
+    "Automatic branch enforcement is unavailable under the currently reported service-plan condition."
+  ],
+  "limits": [
+    "Targeted critical-path review is not an exhaustive method-by-method audit of all project and SDK code.",
+    "Existing assertions and player-build results were reexamined, not rerun.",
+    "Synthetic corrupt reports test verifiers, not a real hostile game client.",
+    "No universal defect-free or public-service readiness claim is made.",
+    "All proposed implementation and qualification work awaits the user's decision on ProductionReadinessPlan.md."
+  ]
+}

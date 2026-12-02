@@ -59,7 +59,8 @@ namespace CapsuleGame
             s.sliding = support.found && support.contact && support.normal.y > .05f && !support.walkable && s.vertical <= 0;
             s.coyote = s.grounded ? ControllerContract.Coyote : Mathf.Max(0, s.coyote - dt);
             var wish = new Vector3(input.move.x, 0, input.move.y);
-            if (wish.sqrMagnitude > .0001f && s.dashLeft <= 0) s.facing = wish.normalized;
+            if (constraint.enabled && constraint.facing.sqrMagnitude > .5f) s.facing = constraint.facing.normalized;
+            else if (wish.sqrMagnitude > .0001f && s.dashLeft <= 0) s.facing = wish.normalized;
             bool jumped = s.jumpBuffer > 0 && s.coyote > 0 && s.detach <= 0;
             if (jumped)
             {
@@ -104,6 +105,7 @@ namespace CapsuleGame
                 flags |= capsule.Move(ordinary * dt + Vector3.up * ((previousVertical + s.vertical) * .5f * dt));
             }
             if(constraint.enabled&&constraint.external.sqrMagnitude>0)flags|=capsule.Move(constraint.external*dt);
+            if(constraint.enabled&&constraint.skillDisplacement.sqrMagnitude>0)flags|=capsule.Move(constraint.skillDisplacement);
             if ((flags & CollisionFlags.Above) != 0 && s.vertical > 0) s.vertical = 0;
             var after = Probe(capsule, worldMask);
             if (wasGrounded && !jumped && s.detach <= 0 && s.vertical <= 0 && after.walkable && !after.contact)

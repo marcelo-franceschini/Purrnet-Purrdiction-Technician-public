@@ -1,7 +1,9 @@
 param([Parameter(Mandatory=$true)][string]$ProjectPath,[string]$Release='0.2.0.7',[string]$NonLoopbackAddress='')
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Verification.Common.ps1')
 $projectRoot=(Resolve-Path -LiteralPath $ProjectPath).Path
 $buildRoot=Join-Path $projectRoot "Build\V$Release\smoke"
+Assert-VerificationPeers $projectRoot $buildRoot
 $manifest=Get-Content -LiteralPath (Join-Path $buildRoot 'client\build-manifest.json') -Raw|ConvertFrom-Json
 $serverManifest=Get-Content -LiteralPath (Join-Path $buildRoot 'server\build-manifest.json') -Raw|ConvertFrom-Json
 if(-not $manifest.smokeHooks -or -not $serverManifest.smokeHooks -or $manifest.sourceDigest -ne $serverManifest.sourceDigest -or $manifest.configuration -ne $serverManifest.configuration){throw 'Matching smoke artifacts required'}
@@ -35,7 +37,8 @@ try{
     foreach($kind in $kinds){
         $before=Read-Sample 'server';$ownBefore=@($before.combat.actors|Where-Object owner -eq $attackerOwner)[0];$ownPawnBefore=@($before.pawns|Where-Object owner -eq $attackerOwner)[0];$innocentBefore=@($before.pawns|Where-Object owner -eq $innocentOwner)[0]
         if($kind -eq 'forged-server-frame'){New-Item -ItemType File -Path (Join-Path $reportRoot 'expected-forged-frame-denial.txt') -Force|Out-Null}
-        $requestId++;[ordered]@{id=$requestId;kind=$kind}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $reportRoot 'attack.json') -Encoding UTF8
+        $requestId++
+        Write-VerificationControl (Join-Path $reportRoot 'attack.json') ([ordered]@{id=$requestId;kind=$kind}|ConvertTo-Json)
         Wait-Until {$c=Read-Sample 'client2';if($c.authority.error){throw $c.authority.error};$c.authority.requestId -eq $requestId -and $c.authority.invoked} "attack invokes installed wire path: $kind"
         $invoked=Read-Sample 'client2';$wire=$invoked.authority
         if($kind -notin @('outer-overflow','outer-future','outer-window','local-state','local-delete-other','local-projectile','forged-server-frame')){
@@ -85,10 +88,13 @@ try{
     $warnings=Join-Path $reportRoot 'server.warnings.txt'
     if(-not (Test-Path -LiteralPath $warnings) -or -not (Select-String -LiteralPath $warnings -Pattern 'Input entry .* rejected from' -Quiet)){throw 'Actual wrong-owner/unknown-entity receiver rejection evidence missing'}
 }
-catch{$failure=$_.Exception.ToString()}
+catch{$failure=$_.Exception.ToString() + "`n" + $_.ScriptStackTrace + "`n" + $_.InvocationInfo.PositionMessage}
 finally{
     foreach($peer in $peers){New-Item -ItemType File -Path (Join-Path $reportRoot ($peer.role+'.quit')) -Force|Out-Null}
-    foreach($peer in $peers){if(-not $peer.process.HasExited -and -not $peer.process.WaitForExit(5000)){Stop-Process -Id $peer.process.Id -Force -ErrorAction SilentlyContinue}}
+    foreach ($peer in $peers) {
+        $cleanupFailure = Stop-VerificationPeer $peer.process (Join-Path $reportRoot ($peer.role + '.quit'))
+        if ($cleanupFailure -and -not $failure) { $failure = $cleanupFailure }
+    }
     if(-not $failure -and @(Get-ChildItem -LiteralPath $reportRoot -Filter '*.error.txt').Count){$failure='Unexpected runtime error during shutdown; inspect retained logs'}
     [ordered]@{release=$Release;utc=[datetime]::UtcNow.ToString('O');passed=($null -eq $failure);sourceDigest=$manifest.sourceDigest;configuration=$manifest.configuration;cases=$cases.Count;nonLoopbackTest=$(if($NonLoopbackAddress){'requested; see typed denial evidence'}else{'NOT RUN'});failure=$failure;artifacts=$reportRoot}|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $reportRoot 'result.json') -Encoding UTF8
 }

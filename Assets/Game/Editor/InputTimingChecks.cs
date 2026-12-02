@@ -56,6 +56,26 @@ public static class InputTimingChecks
             uint accepted=state.activations;AbilitySimulation.Begin(ref state,input,true,(ulong)recoveredTick+1,default,false,false,false,0);
             Check("fresh post-recovery Press executes once "+recoveredTick,accepted==1&&state.activations==1&&state.consumed==2);
         }
+        {
+            var delivery=new CombatCommandDelivery();
+            var original=new CombatCommand {sequence=7,life=1,tick=100,ability=AbilityId.Bolt,
+                trigger=TriggerKind.Press,validAim=true,point=Vector3.forward*5};
+            delivery.Push(original);CombatInput input=default;
+            delivery.CopyInto(ref input,1,97);
+            Check("rollback never uploads a future captured command",input.count==0);
+            var newer=original;newer.sequence=8;newer.tick=98;delivery.Push(newer);
+            delivery.CopyInto(ref input,1,98);
+            Check("newer command cannot overtake retained future sequence",input.count==0);
+            delivery.Prune(1,98);delivery.CopyInto(ref input,1,100);
+            Check("rollback retains original command and sequence order",input.count==2&&input.a.sequence==7&&input.b.sequence==8&&input.a.tick==100&&input.a.point==original.point);
+            delivery.CopyInto(ref input,1,106);
+            Check("retained command keeps inclusive six-tick expiry",input.count==1&&input.a.tick==100);
+            delivery.CopyInto(ref input,1,107);
+            Check("rollback retention never renews command lifetime",input.count==0);
+            delivery.Push(original);delivery.CopyInto(ref input,2,98);
+            delivery.CopyInto(ref input,1,100);
+            Check("life transition discards future commands too",input.count==0);
+        }
         Directory.CreateDirectory("TestResults");
         File.WriteAllLines("TestResults/input-timing-checks.txt",cases.Select(c=>(c.pass?"PASS ":"FAIL ")+c.name));
         using(var xml=XmlWriter.Create("TestResults/input-timing-checks.xml",new XmlWriterSettings{Indent=true}))

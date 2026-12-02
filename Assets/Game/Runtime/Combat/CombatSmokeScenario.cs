@@ -20,7 +20,7 @@ namespace CapsuleGame.Combat
             public AbilityId equipped;
             public CombatFailure lastFailure;
             public ModifierId selectedModifier,castModifier;
-            public ulong slowUntil,stunUntil,silenceUntil,dotUntil,dotNextTick;
+            public ulong slowUntil,stunUntil,silenceUntil,bindUntil,dotUntil,dotNextTick;
         }
         [Serializable] public sealed class Report
         {
@@ -69,7 +69,7 @@ namespace CapsuleGame.Combat
             if(Complete)
             {
                 if(!_stressApproved)_stressApproved=System.IO.File.Exists(System.IO.Path.Combine(CapsuleSmokeAgent.Argument("-capsuleReports"),"combat-soak.start"));
-                if(_stressApproved&&state.combat.equipped!=AbilityId.Bolt)
+                if(_stressApproved&&(state.combat.equipped!=AbilityId.Bolt||state.combat.equippedDefinition!=AbilityDefinitionId.None))
                 {input.combat.count=1;input.combat.a=Command(AbilityId.Bolt,state.combat.life,tick,default,TriggerKind.Equip);return true;}
                 if(_stressApproved&&float.TryParse(CapsuleSmokeAgent.Argument("-capsuleSoakSeconds"),out var seconds)&&seconds>0&&tick>=_lastStress+30&&state.combat.phase==CastPhase.Ready)
                 {_lastStress=tick;input.combat.count=1;input.combat.a=Command(AbilityId.Bolt,state.combat.life,tick,pawn.transform.position+Vector3.back*10,TriggerKind.Press);}
@@ -80,7 +80,7 @@ namespace CapsuleGame.Combat
             {var go=GameObject.Find(role=="client2"?"Near Target B":"Near Target A");if(go)_target=go.GetComponent<CombatActor>();}
             if(!_target||!_target.State.Alive)return true;
             AbilityId ability=Sequence[_stage];
-            if(!_sent&&CombatContract.Primary(ability)&&state.combat.equipped!=ability)
+            if(!_sent&&CombatContract.Primary(ability)&&(state.combat.equipped!=ability||state.combat.equippedDefinition!=AbilityDefinitionId.None))
             {input.combat.count=1;input.combat.a=Command(ability,state.combat.life,tick,default,TriggerKind.Equip);return true;}
             if(!_sent&&state.combat.phase!=CastPhase.Ready)return true;
             Vector3 target=_target.transform.position;
@@ -124,7 +124,7 @@ namespace CapsuleGame.Combat
                     hits=a.State.hits,dealt=a.State.damageDealt,received=a.State.damageReceived,deaths=a.State.deaths,health=a.State.health,
                     mana=a.State.mana,shield=a.State.shield,accepted=a.State.accepted,phase=a.State.phase,position=a.transform.position,
                     consumed=a.State.consumed,rejections=a.State.rejections,lastFailure=a.State.lastFailure,equipped=a.State.equipped,
-                    selectedModifier=a.State.selectedModifier,castModifier=a.State.castModifier,slowUntil=a.State.slowUntil,stunUntil=a.State.stunUntil,silenceUntil=a.State.silenceUntil,dotUntil=a.State.dotUntil,dotNextTick=a.State.dotNextTick}).ToArray(),
+                    selectedModifier=a.State.selectedModifier,castModifier=a.State.castModifier,slowUntil=a.State.slowUntil,stunUntil=a.State.stunUntil,silenceUntil=a.State.silenceUntil,bindUntil=a.State.bindUntil,dotUntil=a.State.dotUntil,dotNextTick=a.State.dotNextTick}).ToArray(),
                 matrix=ModifierSmokeScenario.Snapshot(),duplicateHits=world?world.currentState.duplicateHits:0};
 #if CAPSULE_COMBAT_DIAGNOSTICS
             for(int i=0;i<CombatTraceHub.Count;i++)

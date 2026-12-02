@@ -16,7 +16,9 @@ namespace CapsuleGame.Combat
             public bool ready,stopped,requestOverflow;
             public string mode;
         }
-        const int RequestCapacity=2048;
+        // Bounded diagnostic storage: a two-hour mixed profile generates at most
+        // 2,400 primary requests per client; retain headroom without per-tick I/O.
+        const int RequestCapacity=8192;
         static readonly Request[] Requests=new Request[RequestCapacity];
         static readonly AbilityId[] Skills={AbilityId.Bolt,AbilityId.Ray,AbilityId.GroundBox,AbilityId.Channel,AbilityId.Charge,AbilityId.Strike};
         static readonly CombatCommandDelivery Delivery=new CombatCommandDelivery();
@@ -37,6 +39,8 @@ namespace CapsuleGame.Combat
         static void Press(ref CapsuleMotor.MoveInput input,CombatState s,ulong tick,AbilityId ability,Vector3 point)
         {
             var c=Command(ability,s,tick,TriggerKind.Press);c.point=point;input.combat.Set(input.combat.count++,c);_attempted++;
+            InputPipelineJournal.Command(0, CapsuleMotor.Local.GetComponent<CombatActor>().ObjectId, c, tick,
+                owner: CapsuleMotor.Local.owner?.id.value ?? 0);
             if(_recorded<Requests.Length)Requests[_recorded++]=new Request{actor=CapsuleMotor.Local.GetComponent<CombatActor>().ObjectId,sequence=c.sequence,life=c.life,tick=c.tick,emittedCounter=SmokeMonotonicClock.Timestamp(),ability=c.ability,modifier=s.selectedModifier};else _overflow=true;
             InputTimingProbe.Captured(c,CapsuleMotor.Local.GetComponent<CombatActor>().ObjectId);
         }
@@ -68,8 +72,14 @@ namespace CapsuleGame.Combat
             if(!Enabled)return false;
             input=new CapsuleMotor.MoveInput{hasSample=true,jumpSequence=state.jumpConsumed,dashSequence=state.dashConsumed};
             var pawn=CapsuleMotor.Local;if(!pawn||!pawn.predictionManager||!state.combat.Alive)return true;
+            var verified=pawn.verifiedState;
+            bool ConfirmedSelection(AbilityId expectedAbility,ModifierId expectedModifier)=>verified.HasValue&&
+                verified.Value.combat.equipped==expectedAbility&&verified.Value.combat.equippedDefinition==AbilityDefinitionId.None&&
+                verified.Value.combat.selectedModifier==expectedModifier;
             ulong tick=pawn.predictionManager.localTick;
             if(!_seeded){_seeded=true;int.TryParse(role.Substring("client".Length),out _index);_sequence=state.combat.consumed;_start=tick+180+(ulong)((_index*11)%120);}
+            if(state.combat.equippedDefinition!=AbilityDefinitionId.None)
+            {input.combat.count=1;input.combat.a=Command(state.combat.equipped,state.combat,tick,TriggerKind.Equip);return true;}
             if(_stopped||tick<_start||!_started)return true;
             if(InputTimingProbe.Enabled)
             {
@@ -81,7 +91,7 @@ namespace CapsuleGame.Combat
             {
                 if(state.combat.equipped!=AbilityId.Bolt){input.combat.count=1;input.combat.a=Command(AbilityId.Bolt,state.combat,tick,TriggerKind.Equip);return true;}
                 if(state.combat.selectedModifier!=ModifierId.None){input.combat.count=1;input.combat.a=Command(AbilityId.None,state.combat,tick,TriggerKind.SetModifier);return true;}
-                if(tick>=_lastBurst+18&&state.combat.phase==CastPhase.Ready&&tick>=state.combat.cooldowns.bolt&&state.combat.mana>=5)
+                if(ConfirmedSelection(AbilityId.Bolt,ModifierId.None)&&tick>=_lastBurst+18&&state.combat.phase==CastPhase.Ready&&tick>=state.combat.cooldowns.bolt&&state.combat.mana>=5)
                 {_lastBurst=tick;Press(ref input,state.combat,tick,AbilityId.Bolt,pawn.transform.position+Vector3.back*10);}
                 return true;
             }
@@ -89,7 +99,7 @@ namespace CapsuleGame.Combat
             if(!_target)return true;
             ulong window=(tick-_start)/180,age=(tick-_start)%180;
             if(window!=_window){_window=window;_sent=_released=false;}
-            var ability=Skills[(int)((window+(ulong)_index)%6)];var modifier=(ModifierId)((window/6+(ulong)_index)%5);
+            var ability=Skills[(int)((window+(ulong)_index)%6)];var modifier=(ModifierId)((window/6+(ulong)_index)%CombatContract.ModifierCount);
             if(!_sent)
             {
                 // The south side of both near targets is open ground. Players do
@@ -98,7 +108,9 @@ namespace CapsuleGame.Combat
                 if(direction.magnitude>.15f&&age<125){direction.Normalize();input.move=new Vector2(direction.x,direction.z);input.run=true;return true;}
                 if(state.combat.equipped!=ability)input.combat.Set(input.combat.count++,Command(ability,state.combat,tick,TriggerKind.Equip));
                 if(state.combat.selectedModifier!=modifier)input.combat.Set(input.combat.count++,Command(AbilityId.None,state.combat,tick,TriggerKind.SetModifier,modifier));
-                if(input.combat.count>0||age<30||age>100||state.combat.phase!=CastPhase.Ready||tick<state.combat.cooldowns.Get(ability)||state.combat.mana<CombatContract.Get(ability).cost)return true;
+                // A predicted selection is not proof the server received the prior
+                // Equip/SetModifier. Emit a legal load request only after its receipt.
+                if(input.combat.count>0||!ConfirmedSelection(ability,modifier)||age<30||age>100||state.combat.phase!=CastPhase.Ready||tick<state.combat.cooldowns.Get(ability)||state.combat.mana<CombatContract.Get(ability).cost)return true;
                 _sent=true;_pressed=tick;Press(ref input,state.combat,tick,ability,_target.transform.position);
             }
             ulong held=tick-_pressed;

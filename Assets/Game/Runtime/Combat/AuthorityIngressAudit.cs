@@ -18,7 +18,9 @@ namespace CapsuleGame.Combat
             public uint[] rejectionsByReason;
         }
         struct CommandRecord {public uint actor,life,sequence;public ulong requestTick,simulationTick;public AbilityId ability;public TriggerKind trigger;public ModifierId modifier;public long counter;}
-        const int Capacity=65536;
+        // Two-hour, thirty-client mixed qualification includes equipment and
+        // modifier commands in addition to primary requests. This is test-only.
+        const int Capacity=262144;
         static CommandRecord[] _commands;
         static Dictionary<(uint,uint,uint),int> _indices;
         static int _count;

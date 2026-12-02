@@ -45,6 +45,7 @@ namespace CapsuleGame
             public AuthorityIngressAudit.Report ingress;
             public AuthorityAcceptanceAudit.Report acceptanceAudit;
             public long clockCounter,clockFrequency;
+            public InputPipelineJournal.Report inputPipeline;
         }
         static CapsuleSmokeAgent _instance;
         static readonly string[] Arguments=Environment.GetCommandLineArgs();
@@ -84,6 +85,7 @@ namespace CapsuleGame
             var agent = new GameObject("Build smoke coordinator").AddComponent<CapsuleSmokeAgent>();
             DontDestroyOnLoad(agent.gameObject);
             agent._role = role; agent._directory = Argument("-capsuleReports") ?? throw new InvalidOperationException("Smoke report directory required.");
+            InputPipelineJournal.Begin(role, agent._directory);
             Directory.CreateDirectory(agent._directory); agent._started = Time.realtimeSinceStartup;
             _instance = agent;
             Application.logMessageReceived += agent.OnLog;
@@ -201,6 +203,7 @@ namespace CapsuleGame
             if(CombatSmokeScenario.Enabled)_complete=CombatSmokeScenario.Complete;
             if(CombatLoadScenario.Enabled)_complete=CombatLoadScenario.Snapshot().ready;
             var sample = new Sample { role = _role, release = ControllerContract.Release, configuration = ControllerContract.Fingerprint,
+                inputPipeline = InputPipelineJournal.Snapshot(),
                 utc = DateTime.UtcNow.ToString("O"), server = network.isServer, players = network.players.Count, complete = _complete,combat=CombatSmokeScenario.Snapshot(),
                 rttMilliseconds=network.TryGetModule<TickManager>(out var ticks,false)?ticks.rtt*1000:0,
                 managedBytes=GC.GetTotalMemory(false),nativeBytes=UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong(),
@@ -229,7 +232,7 @@ namespace CapsuleGame
         void OnSent(Connection connection,ByteData data,bool asServer)=>_payloadSent+=data.length;
         void OnReceived(Connection connection,ByteData data,bool asServer)=>_payloadReceived+=data.length;
         void OnRollback()=>_rollbackBatches++;
-        void SaveRequests(){if(_savedRequests)return;_savedRequests=true;InputTimingProbe.Save();CombatLoadScenario.Save(_directory,_role);AuthorityAcceptanceAudit.Save(_directory,_role);AuthorityIngressAudit.Save(_directory,_role);}
+        void SaveRequests(){if(_savedRequests)return;_savedRequests=true;InputTimingProbe.Save();CombatLoadScenario.Save(_directory,_role);AuthorityAcceptanceAudit.Save(_directory,_role);AuthorityIngressAudit.Save(_directory,_role);InputPipelineJournal.Save(_directory,_role);}
         void FinishTelemetry(string suffix="")
         {
             if(!_telemetry||!PredictionPerformanceTelemetry.isCollecting)return;

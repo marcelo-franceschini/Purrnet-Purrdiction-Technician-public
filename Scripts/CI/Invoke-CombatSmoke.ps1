@@ -1,7 +1,9 @@
 param([Parameter(Mandatory=$true)][string]$ProjectPath,[string]$Release='0.2.0.7',[int]$Latency=0,[int]$Jitter=0,[int]$Loss=0,[int]$SoakSeconds=0,[ValidateRange(1,30)][int]$Clients=2,[switch]$TraceOff,[switch]$ModifierMatrix)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Verification.Common.ps1')
 $projectRoot=(Resolve-Path -LiteralPath $ProjectPath).Path
 $buildRoot=Join-Path $projectRoot "Build\V$Release\smoke"
+Assert-VerificationPeers $projectRoot $buildRoot
 $manifest=Get-Content -LiteralPath (Join-Path $buildRoot 'client\build-manifest.json') -Raw | ConvertFrom-Json
 $serverManifest=Get-Content -LiteralPath (Join-Path $buildRoot 'server\build-manifest.json') -Raw | ConvertFrom-Json
 if(-not $manifest.smokeHooks -or -not $serverManifest.smokeHooks -or $manifest.sourceDigest -ne $serverManifest.sourceDigest -or $manifest.configuration -ne $serverManifest.configuration){throw 'Matching smoke artifacts required.'}
@@ -72,12 +74,12 @@ try{
         if($actor.Count -ne 1){throw 'Missing authoritative actor'}
         if($ModifierMatrix){
             $matrix=$c.combat.matrix
-            if(-not $matrix.complete -or @($matrix.cases).Count -ne 33 -or @($matrix.cases|Where-Object {-not $_.passed -or $_.damage -ne $_.expected -or -not $_.selectionChanged -or $_.unexpectedStatus}).Count){throw "Modifier matrix failed: client$i"}
+            if(-not $matrix.complete -or @($matrix.cases).Count -ne 39 -or @($matrix.cases|Where-Object {-not $_.passed -or $_.damage -ne $_.expected -or -not $_.selectionChanged -or $_.unexpectedStatus}).Count){throw "Modifier matrix failed: client$i"}
             $sum=0;foreach($case in $matrix.cases){$sum+=$case.damage}
             $accepted=0;foreach($skill in @('strike','bolt','ray','ground','channel','charge')){$accepted+=$actor[0].accepted.$skill}
-            if($actor[0].dealt -ne $sum+$matrix.preparationDamage -or $actor[0].casts -ne 36+$matrix.preparationCasts -or $accepted -ne $actor[0].casts){throw "Extra/missing damage or activations in client$i matrix"}
+            if($actor[0].dealt -ne $sum+$matrix.preparationDamage -or $actor[0].casts -ne 42+$matrix.preparationCasts -or $accepted -ne $actor[0].casts){throw "Extra/missing damage or activations in client$i matrix"}
             $c|ConvertTo-Json -Depth 16|Set-Content -LiteralPath (Join-Path $reportRoot ("client$i-verified.json")) -Encoding UTF8
-            $checks.Add("PASS client${i}:30 skill/modifier pairs +3 overlapping casts, frozen payloads, exact global damage/activation accounting")
+            $checks.Add("PASS client${i}:36 skill/modifier pairs +3 overlapping casts, frozen payloads, exact global damage/activation accounting")
             continue
         }
         if($i -gt 2){$checks.Add("PASS capacity peer client${i}: unique owned actor and settled pose; sustained legal Bolt input begins with soak");continue}
@@ -117,7 +119,12 @@ try{
 catch{$failure=$_.Exception.ToString()}
 finally{
     foreach($peer in $peers){New-Item -ItemType File -Path (Join-Path $reportRoot ($peer.role+'.quit')) -Force | Out-Null}
-    foreach($peer in $peers){if(-not $peer.process.HasExited -and -not $peer.process.WaitForExit(5000)){Stop-Process -Id $peer.process.Id -Force -ErrorAction SilentlyContinue}}
+    foreach ($peer in $peers) {
+        $cleanupFailure = Stop-VerificationPeer $peer.process (Join-Path $reportRoot ($peer.role + '.quit'))
+        if ($cleanupFailure -and -not $failure) { $failure = $cleanupFailure }
+    }
+    $lateError = Get-VerificationRuntimeError $reportRoot
+    if ($lateError -and -not $failure) { $failure = $lateError }
     [ordered]@{release=$Release;utc=[datetime]::UtcNow.ToString('O');passed=($null -eq $failure);sourceDigest=$manifest.sourceDigest;configuration=$manifest.configuration;clients=$Clients;latency=$Latency;jitter=$Jitter;loss=$Loss;soakSeconds=$SoakSeconds;modifierMatrix=[bool]$ModifierMatrix;traceEnabled=(-not $TraceOff);checks=@($checks);failure=$failure;artifacts=$reportRoot} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $reportRoot 'result.json') -Encoding UTF8
 }
 if($failure){throw "Combat standalone failed: $failure`n$reportRoot"}

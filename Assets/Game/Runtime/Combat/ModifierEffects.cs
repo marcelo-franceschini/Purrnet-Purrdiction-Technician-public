@@ -14,6 +14,7 @@ namespace CapsuleGame.Combat
                 case ModifierId.Slow:target.slowUntil=Math.Max(target.slowUntil,tick+1+CombatContract.SlowTicks);break;
                 case ModifierId.Stun:target.stunUntil=Math.Max(target.stunUntil,tick+1+CombatContract.StunTicks);break;
                 case ModifierId.Silence:target.silenceUntil=Math.Max(target.silenceUntil,tick+1+CombatContract.SilenceTicks);break;
+                case ModifierId.Bind:target.bindUntil=Math.Max(target.bindUntil,tick+1+CombatContract.BindTicks);break;
                 case ModifierId.DamageOverTime:
                     if(target.dotNextTick==0||tick>target.dotUntil)target.dotNextTick=tick+CombatContract.DotInterval;
                     target.dotUntil=Math.Max(target.dotUntil,tick+CombatContract.DotTicks);

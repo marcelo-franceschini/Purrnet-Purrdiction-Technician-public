@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -17,12 +18,12 @@ public static class ControllerBuild
         // Unity can enable Connect during the first player build. The lab has
         // optional cloud startup disabled; persist that same setting before every
         // digest and after BuildPipeline so all artifact identities stay stable.
-        var settings=Type.GetType("UnityEngine.Connect.UnityConnectSettings, UnityEngine.UnityConnectModule",false)
+        var settings = Type.GetType("UnityEngine.Connect.UnityConnectSettings, UnityEngine.UnityConnectModule", false)
             ?? throw new InvalidOperationException("Unity Connect settings API unavailable.");
-        var enabled=settings.GetProperty("enabled",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic)
+        var enabled = settings.GetProperty("enabled", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("Unity Connect enabled property unavailable.");
-        enabled.SetValue(null,false);
-        PlayerSettings.bundleVersion=ControllerContract.Release;
+        enabled.SetValue(null, false);
+        PlayerSettings.bundleVersion = ControllerContract.Release;
         // SRP serializes a stripped runtime settings list while building a player.
         // Its OnBeforeSerialize clears that derived list outside a build. Persist
         // the Editor representation before hashing and after BuildPipeline returns;
@@ -36,27 +37,44 @@ public static class ControllerBuild
             EditorUtility.SetDirty(AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GUIDToAssetPath(guid)));
         AssetDatabase.SaveAssets();
     }
-    [Serializable] public sealed class BuildState
+    [Serializable]
+    public sealed class BuildState
     {
-        public string status, kind, artifact, release, configuration, sourceDigest, unity, utc, error,provenanceScope;
+        public string status, kind, artifact, release, configuration, sourceDigest, unity, utc, error, provenanceScope;
         public bool smokeHooks;
         public bool diagnosticHooks;
+        public int schemaVersion = 2;
+        public string runId, sourceCommit;
+        public BuildFile[] files = Array.Empty<BuildFile>();
     }
+    [Serializable]
+    public sealed class BuildFile
+    {
+        public string path, sha256;
+        public long bytes;
+    }
+    static readonly string BuildRunId = Environment.GetEnvironmentVariable("CAPSULE_BUILD_RUN_ID") ?? Guid.NewGuid().ToString("N");
     public static string StatusFile => Path.GetFullPath("TestResults/build-status.json");
-    static string[] SourceFiles()=>Directory.GetFiles("Assets","*",SearchOption.AllDirectories)
-        .Concat(Directory.GetFiles("Scripts","*",SearchOption.AllDirectories))
-        .Concat(Directory.GetFiles("ProjectSettings","*",SearchOption.AllDirectories))
-        .Concat(new[]{"Packages/manifest.json","Packages/packages-lock.json"})
-        .Concat(Directory.GetFiles("Packages/dev.purrnet.purrdiction","*",SearchOption.AllDirectories))
-        .OrderBy(p=>p.Replace('\\','/'),StringComparer.Ordinal).ToArray();
-    static string[] SourceFileHashes()=>SourceFiles().Select(path=>{
-        using var hash=SHA256.Create();
-        return path.Replace('\\','/')+"\t"+BitConverter.ToString(hash.ComputeHash(File.ReadAllBytes(path))).Replace("-","").ToLowerInvariant();
+    static string[] SourceFiles() => Directory.GetFiles("Assets", "*", SearchOption.AllDirectories)
+        .Concat(Directory.GetFiles("Scripts", "*", SearchOption.AllDirectories))
+        .Concat(Directory.GetFiles("ProjectSettings", "*", SearchOption.AllDirectories))
+        .Concat(new[] { "Packages/manifest.json", "Packages/packages-lock.json" })
+        .Concat(Directory.GetFiles("Packages/dev.purrnet.purrdiction", "*", SearchOption.AllDirectories))
+        .OrderBy(p => p.Replace('\\', '/'), StringComparer.Ordinal).ToArray();
+    static string[] SourceFileHashes() => SourceFiles().Select(path =>
+    {
+        using var hash = SHA256.Create();
+        return path.Replace('\\', '/') + "\t" + BitConverter.ToString(hash.ComputeHash(File.ReadAllBytes(path))).Replace("-", "").ToLowerInvariant();
     }).ToArray();
 
+    // Owner Linux launcher (December 1, 2026): set only by BuildLinuxOwnerBatch. Linux64 target,
+    // combat diagnostics (volumes, collision sources, freeze) without the smoke-test hooks.
+    static bool _linux;
+    static bool _capacity; // side task: LAB_CAPACITY_100 smoke variant (100 players, server bots)
     static void Preflight(string kind)
     {
-        if (kind != "client" && kind != "server") throw new ArgumentException("Build kind must be client or server.");
+        if (kind != "client" && kind != "server")
+            throw new ArgumentException("Build kind must be client or server.");
         if (EditorApplication.isPlaying || SceneManager.GetActiveScene().isDirty || UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage() != null)
             throw new InvalidOperationException("Stop play, close prefab editing, and save the lab before building.");
         ControllerContractValidator.ValidateLab();
@@ -66,9 +84,10 @@ public static class ControllerBuild
             PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Standalone).Contains("CAPSULE_COMBAT_DIAGNOSTICS") ||
             PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Server).Contains("CAPSULE_COMBAT_DIAGNOSTICS"))
             throw new InvalidOperationException("Smoke/diagnostic hooks belong only in per-build extra defines.");
-        if (kind == "server" && !Directory.Exists(Path.Combine(EditorApplication.applicationContentsPath,
-            "PlaybackEngines/WindowsStandaloneSupport/Variations/win64_server_development_mono")))
-            throw new InvalidOperationException("Install Windows Dedicated Server Build Support for this Editor.");
+        if (kind == "server" && !Directory.Exists(Path.Combine(EditorApplication.applicationContentsPath, _linux
+            ? "PlaybackEngines/LinuxStandaloneSupport/Variations/linux64_server_nondevelopment_mono"
+            : "PlaybackEngines/WindowsStandaloneSupport/Variations/win64_server_development_mono")))
+            throw new InvalidOperationException("Install Dedicated Server Build Support for this Editor and target.");
     }
     public static string SourceDigest()
     {
@@ -76,7 +95,16 @@ public static class ControllerBuild
         var paths = SourceFiles();
         using var bytes = new MemoryStream();
         using (var writer = new BinaryWriter(bytes, System.Text.Encoding.UTF8, true))
-        {writer.Write("all-assets+scripts+project-settings+embedded-sdk-v4");foreach (var path in paths) { writer.Write(path.Replace('\\', '/')); var content = File.ReadAllBytes(path); writer.Write(content.Length); writer.Write(content); }}
+        {
+            writer.Write("all-assets+scripts+project-settings+embedded-sdk-v4");
+            foreach (var path in paths)
+            {
+                writer.Write(path.Replace('\\', '/'));
+                var content = File.ReadAllBytes(path);
+                writer.Write(content.Length);
+                writer.Write(content);
+            }
+        }
         return BitConverter.ToString(sha.ComputeHash(bytes.ToArray())).Replace("-", "").ToLowerInvariant();
     }
     public static string Build(string kind, bool smoke)
@@ -87,47 +115,179 @@ public static class ControllerBuild
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Server, ScriptingImplementation.Mono2x);
         NormalizeBuildSettings();
-        var directory = Path.GetFullPath($"Build/V{ControllerContract.Release}/{(smoke ? "smoke" : "release")}/{kind}");
+        var directory = Path.GetFullPath(_linux ? $"Build/Linux/V{ControllerContract.Release}/{(_capacity ? "capacity" : smoke ? "smoke" : "owner")}/{kind}" : $"Build/V{ControllerContract.Release}/{(smoke ? "smoke" : "release")}/{kind}");
         Directory.CreateDirectory(directory);
-        var state = new BuildState { status = "building", kind = kind, release = ControllerContract.Release,
-            configuration = ControllerContract.Fingerprint, sourceDigest = SourceDigest(), unity = Application.unityVersion,
-            utc = DateTime.UtcNow.ToString("O"), smokeHooks = smoke, diagnosticHooks=smoke,provenanceScope="all-assets+scripts+project-settings+embedded-sdk-v4", artifact = Path.Combine(directory, "CapsuleLab.exe") };
-        Write(state);
-        var sourceFilesBefore=SourceFileHashes();
+        var state = new BuildState
+        {
+            status = "building",
+            kind = kind,
+            release = ControllerContract.Release,
+            configuration = ControllerContract.Fingerprint,
+            sourceDigest = SourceDigest(),
+            unity = Application.unityVersion,
+            utc = DateTime.UtcNow.ToString("O"),
+            smokeHooks = smoke,
+            diagnosticHooks = smoke || _linux,
+            provenanceScope = "all-assets+scripts+project-settings+embedded-sdk-v4",
+            artifact = Path.Combine(directory, Executable)
+        };
+        state.runId = BuildRunId;
+        state.sourceCommit = SourceCommit();
+        // Invalidate an older successful artifact before invoking any build work.
+        WriteArtifactState(state, directory);
+        var staging = Path.GetFullPath($"Build/V{ControllerContract.Release}/.staging/{Guid.NewGuid():N}/{kind}");
+        RequireBuildPath(staging);
+        Directory.CreateDirectory(staging);
+        var sourceFilesBefore = SourceFileHashes();
         var originalSubtarget = EditorUserBuildSettings.standaloneBuildSubtarget;
         BuildReport report;
         try
         {
-            report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ControllerSceneBuilder.ScenePath },
-                target = BuildTarget.StandaloneWindows64,
+            report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ControllerSceneBuilder.ScenePath },
+                target = _linux ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64,
                 subtarget = (int)(kind == "server" ? StandaloneBuildSubtarget.Server : StandaloneBuildSubtarget.Player),
-                locationPathName = state.artifact, options = smoke ? BuildOptions.Development : BuildOptions.None,
-                extraScriptingDefines = smoke ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>() });
+                locationPathName = Path.Combine(staging, Executable),
+                options = smoke ? BuildOptions.Development : BuildOptions.None,
+                extraScriptingDefines = smoke && _capacity ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS", "LAB_CAPACITY_100" } : smoke ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : _linux ? new[] { "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>()
+            });
         }
         catch (Exception e)
-        { state.status = "failed"; state.error = e.ToString(); Write(state); throw; }
+        {
+            state.status = "failed";
+            state.error = e.ToString();
+            WriteArtifactState(state, directory);
+            throw;
+        }
         finally
         {
             EditorUserBuildSettings.standaloneBuildSubtarget = originalSubtarget;
-            NormalizeBuildSettings();
+            try
+            {
+                NormalizeBuildSettings();
+            }
+            catch (Exception error)
+            {
+                state.status = "failed";
+                state.error = error.ToString();
+                WriteArtifactState(state, directory);
+                throw;
+            }
         }
-        if(SourceDigest()!=state.sourceDigest)
+        if (SourceDigest() != state.sourceDigest)
         {
-            var sourceFilesAfter=SourceFileHashes();
-            File.WriteAllLines("TestResults/source-before-build.tsv",sourceFilesBefore);
-            File.WriteAllLines("TestResults/source-after-build.tsv",sourceFilesAfter);
-            var changed=sourceFilesBefore.Except(sourceFilesAfter).Select(p=>"BEFORE "+p)
-                .Concat(sourceFilesAfter.Except(sourceFilesBefore).Select(p=>"AFTER "+p)).ToArray();
-            File.WriteAllLines("TestResults/source-build-drift.txt",changed);
-            state.status="failed";state.error="Build changed qualified source/settings: "+string.Join("; ",changed)+"; rebuild from a stable workspace.";
-            Write(state);throw new InvalidOperationException(state.error);
+            var sourceFilesAfter = SourceFileHashes();
+            File.WriteAllLines("TestResults/source-before-build.tsv", sourceFilesBefore);
+            File.WriteAllLines("TestResults/source-after-build.tsv", sourceFilesAfter);
+            var changed = sourceFilesBefore.Except(sourceFilesAfter).Select(p => "BEFORE " + p)
+                .Concat(sourceFilesAfter.Except(sourceFilesBefore).Select(p => "AFTER " + p)).ToArray();
+            File.WriteAllLines("TestResults/source-build-drift.txt", changed);
+            state.status = "failed";
+            state.error = "Build changed qualified source/settings: " + string.Join("; ", changed) + "; rebuild from a stable workspace.";
+            WriteArtifactState(state, directory);
+            throw new InvalidOperationException(state.error);
         }
         state.status = report.summary.result == BuildResult.Succeeded ? "completed" : "failed";
         state.error = report.summary.result == BuildResult.Succeeded ? null : $"{report.summary.result}: {report.summary.totalErrors} errors";
-        Write(state);
-        File.WriteAllText(Path.Combine(directory, "build-manifest.json"), JsonUtility.ToJson(state, true));
-        if (state.status != "completed") throw new InvalidOperationException(state.error);
+        if (state.status != "completed")
+        {
+            WriteArtifactState(state, directory);
+            throw new InvalidOperationException(state.error);
+        }
+        try
+        {
+            state.files = Directory.GetFiles(staging, "*", SearchOption.AllDirectories)
+                .OrderBy(path => path, StringComparer.Ordinal)
+                .Select(path =>
+                {
+                    using var hash = SHA256.Create();
+                    using var stream = File.OpenRead(path);
+                    return new BuildFile
+                    {
+                        path = path.Substring(staging.Length + 1).Replace('\\', '/'),
+                        bytes = stream.Length,
+                        sha256 = BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").ToLowerInvariant()
+                    };
+                }).ToArray();
+            WriteArtifactState(state, staging);
+            RequireBuildPath(directory);
+            var previous = directory + ".previous-" + Guid.NewGuid().ToString("N");
+            RequireBuildPath(previous);
+            // A Windows directory handle can survive both a build and a prior
+            // inspection. Keep the destination directory in place. Its manifest
+            // is already invalid; no runner may use a partially published tree.
+            var inventory = new HashSet<string>(state.files.Select(file => file.path), StringComparer.OrdinalIgnoreCase);
+            Directory.CreateDirectory(directory);
+            foreach (var oldFile in Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
+            {
+                var relative = oldFile.Substring(directory.Length + 1).Replace('\\', '/');
+                if (relative == "build-manifest.json" || inventory.Contains(relative))
+                    continue;
+                var retained = Path.Combine(previous, relative);
+                RequireBuildPath(retained);
+                Directory.CreateDirectory(Path.GetDirectoryName(retained));
+                File.Move(oldFile, retained);
+            }
+            foreach (var file in state.files)
+            {
+                var target = Path.Combine(directory, file.path);
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                File.Copy(Path.Combine(staging, file.path), target, true);
+                using var hash = SHA256.Create();
+                using var copied = File.OpenRead(target);
+                var digest = BitConverter.ToString(hash.ComputeHash(copied)).Replace("-", "").ToLowerInvariant();
+                if (copied.Length != file.bytes || digest != file.sha256)
+                    throw new InvalidOperationException("Published player file differs from staging: " + file.path);
+            }
+            if (Directory.GetFiles(directory, "*", SearchOption.AllDirectories).Length != state.files.Length + 1)
+                throw new InvalidOperationException("Published player inventory contains unexpected files.");
+            WriteArtifactState(state, directory);
+        }
+        catch (Exception error)
+        {
+            state.status = "failed";
+            state.error = error.ToString();
+            Directory.CreateDirectory(directory);
+            WriteArtifactState(state, directory);
+            throw;
+        }
         return state.artifact;
+    }
+    static void RequireBuildPath(string path)
+    {
+        var root = Path.GetFullPath("Build") + Path.DirectorySeparatorChar;
+        if (!Path.GetFullPath(path).StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Build publication must stay inside the project Build directory.");
+    }
+    static void WriteArtifactState(BuildState state, string directory)
+    {
+        Write(state);
+        var target = Path.Combine(directory, "build-manifest.json");
+        var temporary = target + ".tmp";
+        File.WriteAllText(temporary, JsonUtility.ToJson(state, true));
+        if (File.Exists(target))
+            File.Replace(temporary, target, null);
+        else
+            File.Move(temporary, target);
+    }
+    static string SourceCommit()
+    {
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "git",
+            Arguments = "rev-parse HEAD",
+            WorkingDirectory = Path.GetFullPath("."),
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        });
+        var revision = process.StandardOutput.ReadToEnd().Trim();
+        process.WaitForExit();
+        if (process.ExitCode != 0 || revision.Length != 40)
+            throw new InvalidOperationException("Git source revision unavailable.");
+        return revision;
     }
     static void Write(BuildState state)
     {
@@ -136,7 +296,8 @@ public static class ControllerBuild
     }
     public static void RunChecksBatch()
     {
-        if (!Application.isBatchMode) throw new InvalidOperationException("Use a separate batch workspace.");
+        if (!Application.isBatchMode)
+            throw new InvalidOperationException("Use a separate batch workspace.");
         NormalizeBuildSettings();
         EditorSceneManager.OpenScene(ControllerSceneBuilder.ScenePath);
         CapsuleMotorChecks.Run();
@@ -147,6 +308,56 @@ public static class ControllerBuild
         AuthorityChecks.Run();
         InputTimingChecks.Run();
         InputClockSdkChecks.Run();
+        ToolingChecks.Run();
+        AbilityExampleChecks.Run();
+        AbilityNextChecks.Run();
+    }
+    static string Executable => _linux ? "CapsuleLab.x86_64" : "CapsuleLab.exe";
+    // Side task (December 1, 2026): Linux smoke pair (CAPSULE_SMOKE_TESTS + diagnostics), the same
+    // hooks as the Windows smoke builds, for the Linux test runners in Scripts/Linux/tests.
+    public static void BuildLinuxSmokeBatch()
+    {
+        if (!Application.isBatchMode)
+            throw new InvalidOperationException("Use a separate batch workspace.");
+        EditorSceneManager.OpenScene(ControllerSceneBuilder.ScenePath);
+        _linux = true;
+        try
+        {
+            Build("client", true);
+            Build("server", true);
+        }
+        finally
+        {
+            _linux = false;
+        }
+    }
+    public static void BuildLinuxCapacityBatch()
+    {
+        _capacity = true;
+        try
+        {
+            BuildLinuxSmokeBatch();
+        }
+        finally
+        {
+            _capacity = false;
+        }
+    }
+    public static void BuildLinuxOwnerBatch()
+    {
+        if (!Application.isBatchMode)
+            throw new InvalidOperationException("Use a separate batch workspace.");
+        EditorSceneManager.OpenScene(ControllerSceneBuilder.ScenePath);
+        _linux = true;
+        try
+        {
+            Build("client", false);
+            Build("server", false);
+        }
+        finally
+        {
+            _linux = false;
+        }
     }
     public static void RunBatch()
     {

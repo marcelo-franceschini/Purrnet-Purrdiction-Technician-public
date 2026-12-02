@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<testsuite name="PassiveShieldRegression" tests="31" failures="0">
+  <testcase name="player starts shield30 without cast or cost" />
+  <testcase name="training targets remain health only" />
+  <testcase name="partial damage absorbed before health" />
+  <testcase name="no recharge inside five second wait" />
+  <testcase name="first point waits its recharge interval" />
+  <testcase name="first point after delay plus one sixth second" />
+  <testcase name="same tick cannot regenerate twice" />
+  <testcase name="six points per second after wait" />
+  <testcase name="partial shield fills exactly to cap" />
+  <testcase name="full shield never overfills or expires" />
+  <testcase name="depletion absorbs exact thirty" />
+  <testcase name="depleted shield remains zero through delay" />
+  <testcase name="depleted shield regenerates six in first second" />
+  <testcase name="full recharge takes five seconds after wait" />
+  <testcase name="overflow reaches health after shield" />
+  <testcase name="health damage while depleted restarts full wait" />
+  <testcase name="recharge resumes after newest damage" />
+  <testcase name="damage during recharge resets fractional progress" />
+  <testcase name="interrupted recharge restarts at one" />
+  <testcase name="status only zero damage does not delay recharge" />
+  <testcase name="negative damage cannot heal or reset delay" />
+  <testcase name="dead players never regenerate shield" />
+  <testcase name="dead damage does not restart timer" />
+  <testcase name="respawn restores passive shield" />
+  <testcase name="target respawn never gains player shield" />
+  <testcase name="missing owner input cannot stop passive recharge" />
+  <testcase name="rollback replay reproduces shield and schedule" />
+  <testcase name="snapshots own recharge state by value" />
+  <testcase name="forged retired Shield press cannot refill or spend" />
+  <testcase name="retired Shield cannot be equipped" />
+  <testcase name="catalogue contains only six active attacks" />
+</testsuite>

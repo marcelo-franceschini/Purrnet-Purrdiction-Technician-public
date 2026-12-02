@@ -1,0 +1,179 @@
+PASS native normal-tick budget owed1 max1
+PASS live-slot capture opportunity owed1 max1
+PASS defer exactly when native skips simulation owed1 max1
+PASS clock ready after native frame completion owed1 max1
+PASS native normal-tick budget owed2 max1
+PASS live-slot capture opportunity owed2 max1
+PASS defer exactly when native skips simulation owed2 max1
+PASS clock ready after native frame completion owed2 max1
+PASS native normal-tick budget owed3 max1
+PASS live-slot capture opportunity owed3 max1
+PASS defer exactly when native skips simulation owed3 max1
+PASS clock ready after native frame completion owed3 max1
+PASS native normal-tick budget owed4 max1
+PASS live-slot capture opportunity owed4 max1
+PASS defer exactly when native skips simulation owed4 max1
+PASS clock ready after native frame completion owed4 max1
+PASS native normal-tick budget owed5 max1
+PASS live-slot capture opportunity owed5 max1
+PASS defer exactly when native skips simulation owed5 max1
+PASS clock ready after native frame completion owed5 max1
+PASS native normal-tick budget owed6 max1
+PASS live-slot capture opportunity owed6 max1
+PASS defer exactly when native skips simulation owed6 max1
+PASS clock ready after native frame completion owed6 max1
+PASS native normal-tick budget owed8 max1
+PASS live-slot capture opportunity owed8 max1
+PASS defer exactly when native skips simulation owed8 max1
+PASS clock ready after native frame completion owed8 max1
+PASS native normal-tick budget owed12 max1
+PASS live-slot capture opportunity owed12 max1
+PASS defer exactly when native skips simulation owed12 max1
+PASS clock ready after native frame completion owed12 max1
+PASS native normal-tick budget owed24 max1
+PASS live-slot capture opportunity owed24 max1
+PASS defer exactly when native skips simulation owed24 max1
+PASS clock ready after native frame completion owed24 max1
+PASS native normal-tick budget owed1 max3
+PASS live-slot capture opportunity owed1 max3
+PASS defer exactly when native skips simulation owed1 max3
+PASS clock ready after native frame completion owed1 max3
+PASS native normal-tick budget owed2 max3
+PASS live-slot capture opportunity owed2 max3
+PASS defer exactly when native skips simulation owed2 max3
+PASS clock ready after native frame completion owed2 max3
+PASS native normal-tick budget owed3 max3
+PASS live-slot capture opportunity owed3 max3
+PASS defer exactly when native skips simulation owed3 max3
+PASS clock ready after native frame completion owed3 max3
+PASS native normal-tick budget owed4 max3
+PASS live-slot capture opportunity owed4 max3
+PASS defer exactly when native skips simulation owed4 max3
+PASS clock ready after native frame completion owed4 max3
+PASS native normal-tick budget owed5 max3
+PASS live-slot capture opportunity owed5 max3
+PASS defer exactly when native skips simulation owed5 max3
+PASS clock ready after native frame completion owed5 max3
+PASS native normal-tick budget owed6 max3
+PASS live-slot capture opportunity owed6 max3
+PASS defer exactly when native skips simulation owed6 max3
+PASS clock ready after native frame completion owed6 max3
+PASS native normal-tick budget owed8 max3
+PASS live-slot capture opportunity owed8 max3
+PASS defer exactly when native skips simulation owed8 max3
+PASS clock ready after native frame completion owed8 max3
+PASS native normal-tick budget owed12 max3
+PASS live-slot capture opportunity owed12 max3
+PASS defer exactly when native skips simulation owed12 max3
+PASS clock ready after native frame completion owed12 max3
+PASS native normal-tick budget owed24 max3
+PASS live-slot capture opportunity owed24 max3
+PASS defer exactly when native skips simulation owed24 max3
+PASS clock ready after native frame completion owed24 max3
+PASS native normal-tick budget owed1 max5
+PASS live-slot capture opportunity owed1 max5
+PASS defer exactly when native skips simulation owed1 max5
+PASS clock ready after native frame completion owed1 max5
+PASS native normal-tick budget owed2 max5
+PASS live-slot capture opportunity owed2 max5
+PASS defer exactly when native skips simulation owed2 max5
+PASS clock ready after native frame completion owed2 max5
+PASS native normal-tick budget owed3 max5
+PASS live-slot capture opportunity owed3 max5
+PASS defer exactly when native skips simulation owed3 max5
+PASS clock ready after native frame completion owed3 max5
+PASS native normal-tick budget owed4 max5
+PASS live-slot capture opportunity owed4 max5
+PASS defer exactly when native skips simulation owed4 max5
+PASS clock ready after native frame completion owed4 max5
+PASS native normal-tick budget owed5 max5
+PASS live-slot capture opportunity owed5 max5
+PASS defer exactly when native skips simulation owed5 max5
+PASS clock ready after native frame completion owed5 max5
+PASS native normal-tick budget owed6 max5
+PASS live-slot capture opportunity owed6 max5
+PASS defer exactly when native skips simulation owed6 max5
+PASS clock ready after native frame completion owed6 max5
+PASS native normal-tick budget owed8 max5
+PASS live-slot capture opportunity owed8 max5
+PASS defer exactly when native skips simulation owed8 max5
+PASS clock ready after native frame completion owed8 max5
+PASS native normal-tick budget owed12 max5
+PASS live-slot capture opportunity owed12 max5
+PASS defer exactly when native skips simulation owed12 max5
+PASS clock ready after native frame completion owed12 max5
+PASS native normal-tick budget owed24 max5
+PASS live-slot capture opportunity owed24 max5
+PASS defer exactly when native skips simulation owed24 max5
+PASS clock ready after native frame completion owed24 max5
+PASS native normal-tick budget owed1 max8
+PASS live-slot capture opportunity owed1 max8
+PASS defer exactly when native skips simulation owed1 max8
+PASS clock ready after native frame completion owed1 max8
+PASS native normal-tick budget owed2 max8
+PASS live-slot capture opportunity owed2 max8
+PASS defer exactly when native skips simulation owed2 max8
+PASS clock ready after native frame completion owed2 max8
+PASS native normal-tick budget owed3 max8
+PASS live-slot capture opportunity owed3 max8
+PASS defer exactly when native skips simulation owed3 max8
+PASS clock ready after native frame completion owed3 max8
+PASS native normal-tick budget owed4 max8
+PASS live-slot capture opportunity owed4 max8
+PASS defer exactly when native skips simulation owed4 max8
+PASS clock ready after native frame completion owed4 max8
+PASS native normal-tick budget owed5 max8
+PASS live-slot capture opportunity owed5 max8
+PASS defer exactly when native skips simulation owed5 max8
+PASS clock ready after native frame completion owed5 max8
+PASS native normal-tick budget owed6 max8
+PASS live-slot capture opportunity owed6 max8
+PASS defer exactly when native skips simulation owed6 max8
+PASS clock ready after native frame completion owed6 max8
+PASS native normal-tick budget owed8 max8
+PASS live-slot capture opportunity owed8 max8
+PASS defer exactly when native skips simulation owed8 max8
+PASS clock ready after native frame completion owed8 max8
+PASS native normal-tick budget owed12 max8
+PASS live-slot capture opportunity owed12 max8
+PASS defer exactly when native skips simulation owed12 max8
+PASS clock ready after native frame completion owed12 max8
+PASS native normal-tick budget owed24 max8
+PASS live-slot capture opportunity owed24 max8
+PASS defer exactly when native skips simulation owed24 max8
+PASS clock ready after native frame completion owed24 max8
+PASS slot before deadline 0.0166666666666667
+PASS slot on next boundary deferred 0.0166666666666667
+PASS exact budget boundary 0.0166666666666667
+PASS first skipped-tick boundary 0.0166666666666667
+PASS slot before deadline 0.0163333333333333
+PASS slot on next boundary deferred 0.0163333333333333
+PASS exact budget boundary 0.0163333333333333
+PASS first skipped-tick boundary 0.0163333333333333
+PASS slot before deadline 0.017
+PASS slot on next boundary deferred 0.017
+PASS exact budget boundary 0.017
+PASS first skipped-tick boundary 0.017
+PASS invalid interval fails closed NaN
+PASS invalid interval fails closed Infinity
+PASS invalid interval fails closed -Infinity
+PASS invalid interval fails closed 0
+PASS invalid interval fails closed -1
+PASS capture identity not renewed before recovery 107
+PASS old command expires through head recovery 107
+PASS fresh post-recovery Press executes once 107
+PASS capture identity not renewed before recovery 112
+PASS old command expires through head recovery 112
+PASS fresh post-recovery Press executes once 112
+PASS capture identity not renewed before recovery 125
+PASS old command expires through head recovery 125
+PASS fresh post-recovery Press executes once 125
+PASS capture identity not renewed before recovery 200
+PASS old command expires through head recovery 200
+PASS fresh post-recovery Press executes once 200
+PASS rollback never uploads a future captured command
+PASS newer command cannot overtake retained future sequence
+PASS rollback retains original command and sequence order
+PASS retained command keeps inclusive six-tick expiry
+PASS rollback retention never renews command lifetime
+PASS life transition discards future commands too

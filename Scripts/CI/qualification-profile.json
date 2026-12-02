@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "scope": "Windows x64 Mono loopback training slice; 30 separate clients",
+  "clients": 30,
+  "clientFrameRate": 15,
+  "progressionClients": [2, 8, 16, 30],
+  "reproductionSeconds": 120,
+  "profileSeconds": 600,
+  "profileRepetitions": 3,
+  "modes": ["burst", "mixed"],
+  "networkProfiles": [
+    {"name": "baseline", "latencyMs": 0, "jitterMs": 0, "lossPercent": 0, "acceptanceP95BudgetMs": 200},
+    {"name": "impaired", "latencyMs": 80, "jitterMs": 20, "lossPercent": 2, "acceptanceP95BudgetMs": 350}
+  ],
+  "soakSeconds": 7200,
+  "budgets": {
+    "minimumFreePhysicalMiB": 768,
+    "minimumMeanServerHz": 58.5,
+    "maximumForwardP99Ms": 16.6666666667,
+    "maximumMeanMachineCpuPercent": 85,
+    "maximumManagedWindowGrowthMiB": 16,
+    "maximumNativeWindowGrowthMiB": 64,
+    "maximumPrivateWindowGrowthMiB": 128,
+    "maximumServerPayloadSentMiBPerSecond": 50,
+    "maximumServerPayloadReceivedMiBPerSecond": 10,
+    "maximumObserverResidentMiBAcrossPeers": 512,
+    "maximumObserverMeanForwardOverheadPercent": 5
+  },
+  "requiredOutcomes": {
+    "unexplainedMissingLegalCommands": 0,
+    "duplicateActivations": 0,
+    "gameplayOverflows": 0,
+    "journalDrops": 0,
+    "unclassifiedRuntimeErrors": 0
+  },
+  "note": "Budgets fixed before candidate qualification. Local generator-emission latency includes scheduling and is not physical-input or WAN one-way latency. Independent runs, including failed and incomplete attempts, remain in the ledger."
+}

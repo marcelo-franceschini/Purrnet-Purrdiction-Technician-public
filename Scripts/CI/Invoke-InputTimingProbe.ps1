@@ -1,8 +1,10 @@
 param([string]$ProjectPath=(Join-Path $PSScriptRoot '..\..'),[string]$Release='0.2.0.7',[ValidateRange(15,120)][int]$ClientFps=30,[int]$Latency=0,[int]$Jitter=0,[int]$Loss=0,[int[]]$Stalls=@(0,0,25,50,75,100,125,150,200,250,350,0),[switch]$Production=$true)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Verification.Common.ps1')
 $ProjectPath=(Resolve-Path -LiteralPath $ProjectPath).Path
 if(-not $Production){throw 'This runner supports the shipping SDK timing fixture only.'}
 $build=Join-Path $ProjectPath ('Build\V'+$Release+'\smoke')
+Assert-VerificationPeers $ProjectPath $build
 $one=Get-Content -LiteralPath (Join-Path $build 'client\build-manifest.json') -Raw|ConvertFrom-Json
 $two=Get-Content -LiteralPath (Join-Path $build 'server\build-manifest.json') -Raw|ConvertFrom-Json
 if($one.status -ne 'completed' -or $two.status -ne 'completed' -or -not $one.smokeHooks -or -not $two.smokeHooks -or $one.sourceDigest -ne $two.sourceDigest -or $one.configuration -ne $two.configuration){throw 'Two completed matching diagnostic endpoints required'}
@@ -24,7 +26,7 @@ try{
  $index=0
  foreach($stall in $Stalls){
   $index++;$before=Read-Sample 'client1';$expected=$before.load.attempted+1
-  [IO.File]::WriteAllText((Join-Path $root ('client1.probe-request-'+$index.ToString('000'))),($index.ToString()+','+$stall))
+  Write-VerificationControl (Join-Path $root ('client1.probe-request-'+$index.ToString('000'))) ($index.ToString()+','+$stall)
   Wait-Until {$sample=Read-Sample 'client1';$sample.load.attempted -ge $expected} ('one emitted Press for trial'+$index) 12
   Start-Sleep -Seconds 2;Running
   $s=Read-Sample 'server';$a=@($s.combat.actors|Where-Object owner -eq '001')[0]
@@ -36,7 +38,14 @@ try{
 }
 catch{$failure=$_.Exception.ToString()}
 finally{
- foreach($role in @('client2','client1','server')){if($peers.ContainsKey($role)){$p=$peers[$role];if(-not $p.HasExited){New-Item -ItemType File -Path (Join-Path $root ($role+'.quit')) -Force|Out-Null;if(-not $p.WaitForExit(8000)){Stop-Process -Id $p.Id -Force}}}}
+ foreach ($role in @('client2', 'client1', 'server')) {
+  if ($peers.ContainsKey($role)) {
+   $cleanupFailure = Stop-VerificationPeer $peers[$role] (Join-Path $root ($role + '.quit'))
+   if ($cleanupFailure -and -not $failure) { $failure = $cleanupFailure }
+  }
+ }
+ $lateError = Get-VerificationRuntimeError $root
+ if ($lateError -and -not $failure) { $failure = $lateError }
  if(-not $failure){
   try{$meta=Get-Content -LiteralPath (Join-Path $root 'client1.input-probe.json') -Raw|ConvertFrom-Json;if($meta.faults -ne 0 -or $meta.trialCount -ne $Stalls.Count){throw 'Production timing fixture fault/count mismatch'}}catch{$failure=$_.Exception.ToString()}
  }
@@ -44,3 +53,4 @@ finally{
 }
 if($failure){throw ($failure+"`n"+$root)}
 "Completed controlled input pipeline experiment: $root"
+[pscustomobject]@{ reportRoot = $root; completed = $true }

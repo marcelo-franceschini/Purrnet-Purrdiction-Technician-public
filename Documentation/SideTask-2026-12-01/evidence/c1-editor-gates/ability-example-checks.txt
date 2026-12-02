@@ -1,0 +1,265 @@
+PASS twenty-six selectable stable definitions
+PASS reverse wheel returns from Thrust
+PASS reverse wheel returns from HammerImpact
+PASS reverse wheel returns from ChargedSlash
+PASS reverse wheel returns from ArcaneBolt
+PASS reverse wheel returns from HeavyOrb
+PASS reverse wheel returns from ChargedOrb
+PASS reverse wheel returns from PrecisionRay
+PASS reverse wheel returns from TelegraphedRay
+PASS reverse wheel returns from SustainedBeam
+PASS reverse wheel returns from GroundEruption
+PASS reverse wheel returns from Blizzard
+PASS reverse wheel returns from PiercingBolt
+PASS reverse wheel returns from FanShot
+PASS reverse wheel returns from HomingOrb
+PASS reverse wheel returns from RicochetBolt
+PASS reverse wheel returns from ReturningBlade
+PASS reverse wheel returns from Grenade
+PASS reverse wheel returns from ChargedRay
+PASS reverse wheel returns from WeaponSpin
+PASS reverse wheel returns from ConeBreath
+PASS reverse wheel returns from ProximityTrap
+PASS reverse wheel returns from ExpandingRing
+PASS reverse wheel returns from SustainedBlizzard
+PASS reverse wheel returns from LungeThrust
+PASS reverse wheel returns from LimitedTurnBeam
+PASS reverse wheel returns from Slash
+PASS wheel reaches every definition and wraps
+PASS retired abilities rejected
+PASS legal definition Slash
+PASS legal definition Thrust
+PASS legal definition HammerImpact
+PASS legal definition ChargedSlash
+PASS legal definition ArcaneBolt
+PASS legal definition HeavyOrb
+PASS legal definition ChargedOrb
+PASS legal definition PrecisionRay
+PASS legal definition TelegraphedRay
+PASS legal definition SustainedBeam
+PASS legal definition GroundEruption
+PASS legal definition Blizzard
+PASS legal definition PiercingBolt
+PASS legal definition FanShot
+PASS legal definition HomingOrb
+PASS legal definition RicochetBolt
+PASS legal definition ReturningBlade
+PASS legal definition Grenade
+PASS legal definition ChargedRay
+PASS legal definition WeaponSpin
+PASS legal definition ConeBreath
+PASS legal definition ProximityTrap
+PASS legal definition ExpandingRing
+PASS legal definition SustainedBlizzard
+PASS legal definition LungeThrust
+PASS legal definition LimitedTurnBeam
+PASS family mismatch rejected
+PASS unknown definition rejected
+PASS physical charge is not a spell
+PASS reference catalogue excludes examples
+PASS reference and examples have different identities
+PASS authored mutation does not change installed flight
+PASS modifier Slash/None accepted and committed
+PASS modifier Slash/Slow accepted and committed
+PASS modifier Slash/Stun accepted and committed
+PASS modifier Slash/Silence accepted and committed
+PASS modifier Slash/DamageOverTime accepted and committed
+PASS modifier Slash/Bind accepted and committed
+PASS modifier Thrust/None accepted and committed
+PASS modifier Thrust/Slow accepted and committed
+PASS modifier Thrust/Stun accepted and committed
+PASS modifier Thrust/Silence accepted and committed
+PASS modifier Thrust/DamageOverTime accepted and committed
+PASS modifier Thrust/Bind accepted and committed
+PASS modifier HammerImpact/None accepted and committed
+PASS modifier HammerImpact/Slow accepted and committed
+PASS modifier HammerImpact/Stun accepted and committed
+PASS modifier HammerImpact/Silence accepted and committed
+PASS modifier HammerImpact/DamageOverTime accepted and committed
+PASS modifier HammerImpact/Bind accepted and committed
+PASS modifier ChargedSlash/None accepted and committed
+PASS modifier ChargedSlash/Slow accepted and committed
+PASS modifier ChargedSlash/Stun accepted and committed
+PASS modifier ChargedSlash/Silence accepted and committed
+PASS modifier ChargedSlash/DamageOverTime accepted and committed
+PASS modifier ChargedSlash/Bind accepted and committed
+PASS modifier ArcaneBolt/None accepted and committed
+PASS modifier ArcaneBolt/Slow accepted and committed
+PASS modifier ArcaneBolt/Stun accepted and committed
+PASS modifier ArcaneBolt/Silence accepted and committed
+PASS modifier ArcaneBolt/DamageOverTime accepted and committed
+PASS modifier ArcaneBolt/Bind accepted and committed
+PASS modifier HeavyOrb/None accepted and committed
+PASS modifier HeavyOrb/Slow accepted and committed
+PASS modifier HeavyOrb/Stun accepted and committed
+PASS modifier HeavyOrb/Silence accepted and committed
+PASS modifier HeavyOrb/DamageOverTime accepted and committed
+PASS modifier HeavyOrb/Bind accepted and committed
+PASS modifier ChargedOrb/None accepted and committed
+PASS modifier ChargedOrb/Slow accepted and committed
+PASS modifier ChargedOrb/Stun accepted and committed
+PASS modifier ChargedOrb/Silence accepted and committed
+PASS modifier ChargedOrb/DamageOverTime accepted and committed
+PASS modifier ChargedOrb/Bind accepted and committed
+PASS modifier PrecisionRay/None accepted and committed
+PASS modifier PrecisionRay/Slow accepted and committed
+PASS modifier PrecisionRay/Stun accepted and committed
+PASS modifier PrecisionRay/Silence accepted and committed
+PASS modifier PrecisionRay/DamageOverTime accepted and committed
+PASS modifier PrecisionRay/Bind accepted and committed
+PASS modifier TelegraphedRay/None accepted and committed
+PASS modifier TelegraphedRay/Slow accepted and committed
+PASS modifier TelegraphedRay/Stun accepted and committed
+PASS modifier TelegraphedRay/Silence accepted and committed
+PASS modifier TelegraphedRay/DamageOverTime accepted and committed
+PASS modifier TelegraphedRay/Bind accepted and committed
+PASS modifier SustainedBeam/None accepted and committed
+PASS modifier SustainedBeam/Slow accepted and committed
+PASS modifier SustainedBeam/Stun accepted and committed
+PASS modifier SustainedBeam/Silence accepted and committed
+PASS modifier SustainedBeam/DamageOverTime accepted and committed
+PASS modifier SustainedBeam/Bind accepted and committed
+PASS modifier GroundEruption/None accepted and committed
+PASS modifier GroundEruption/Slow accepted and committed
+PASS modifier GroundEruption/Stun accepted and committed
+PASS modifier GroundEruption/Silence accepted and committed
+PASS modifier GroundEruption/DamageOverTime accepted and committed
+PASS modifier GroundEruption/Bind accepted and committed
+PASS modifier Blizzard/None accepted and committed
+PASS modifier Blizzard/Slow accepted and committed
+PASS modifier Blizzard/Stun accepted and committed
+PASS modifier Blizzard/Silence accepted and committed
+PASS modifier Blizzard/DamageOverTime accepted and committed
+PASS modifier Blizzard/Bind accepted and committed
+PASS modifier PiercingBolt/None accepted and committed
+PASS modifier PiercingBolt/Slow accepted and committed
+PASS modifier PiercingBolt/Stun accepted and committed
+PASS modifier PiercingBolt/Silence accepted and committed
+PASS modifier PiercingBolt/DamageOverTime accepted and committed
+PASS modifier PiercingBolt/Bind accepted and committed
+PASS modifier FanShot/None accepted and committed
+PASS modifier FanShot/Slow accepted and committed
+PASS modifier FanShot/Stun accepted and committed
+PASS modifier FanShot/Silence accepted and committed
+PASS modifier FanShot/DamageOverTime accepted and committed
+PASS modifier FanShot/Bind accepted and committed
+PASS modifier HomingOrb/None accepted and committed
+PASS modifier HomingOrb/Slow accepted and committed
+PASS modifier HomingOrb/Stun accepted and committed
+PASS modifier HomingOrb/Silence accepted and committed
+PASS modifier HomingOrb/DamageOverTime accepted and committed
+PASS modifier HomingOrb/Bind accepted and committed
+PASS modifier RicochetBolt/None accepted and committed
+PASS modifier RicochetBolt/Slow accepted and committed
+PASS modifier RicochetBolt/Stun accepted and committed
+PASS modifier RicochetBolt/Silence accepted and committed
+PASS modifier RicochetBolt/DamageOverTime accepted and committed
+PASS modifier RicochetBolt/Bind accepted and committed
+PASS modifier ReturningBlade/None accepted and committed
+PASS modifier ReturningBlade/Slow accepted and committed
+PASS modifier ReturningBlade/Stun accepted and committed
+PASS modifier ReturningBlade/Silence accepted and committed
+PASS modifier ReturningBlade/DamageOverTime accepted and committed
+PASS modifier ReturningBlade/Bind accepted and committed
+PASS modifier Grenade/None accepted and committed
+PASS modifier Grenade/Slow accepted and committed
+PASS modifier Grenade/Stun accepted and committed
+PASS modifier Grenade/Silence accepted and committed
+PASS modifier Grenade/DamageOverTime accepted and committed
+PASS modifier Grenade/Bind accepted and committed
+PASS modifier ChargedRay/None accepted and committed
+PASS modifier ChargedRay/Slow accepted and committed
+PASS modifier ChargedRay/Stun accepted and committed
+PASS modifier ChargedRay/Silence accepted and committed
+PASS modifier ChargedRay/DamageOverTime accepted and committed
+PASS modifier ChargedRay/Bind accepted and committed
+PASS modifier WeaponSpin/None accepted and committed
+PASS modifier WeaponSpin/Slow accepted and committed
+PASS modifier WeaponSpin/Stun accepted and committed
+PASS modifier WeaponSpin/Silence accepted and committed
+PASS modifier WeaponSpin/DamageOverTime accepted and committed
+PASS modifier WeaponSpin/Bind accepted and committed
+PASS modifier ConeBreath/None accepted and committed
+PASS modifier ConeBreath/Slow accepted and committed
+PASS modifier ConeBreath/Stun accepted and committed
+PASS modifier ConeBreath/Silence accepted and committed
+PASS modifier ConeBreath/DamageOverTime accepted and committed
+PASS modifier ConeBreath/Bind accepted and committed
+PASS modifier ProximityTrap/None accepted and committed
+PASS modifier ProximityTrap/Slow accepted and committed
+PASS modifier ProximityTrap/Stun accepted and committed
+PASS modifier ProximityTrap/Silence accepted and committed
+PASS modifier ProximityTrap/DamageOverTime accepted and committed
+PASS modifier ProximityTrap/Bind accepted and committed
+PASS modifier ExpandingRing/None accepted and committed
+PASS modifier ExpandingRing/Slow accepted and committed
+PASS modifier ExpandingRing/Stun accepted and committed
+PASS modifier ExpandingRing/Silence accepted and committed
+PASS modifier ExpandingRing/DamageOverTime accepted and committed
+PASS modifier ExpandingRing/Bind accepted and committed
+PASS modifier SustainedBlizzard/None accepted and committed
+PASS modifier SustainedBlizzard/Slow accepted and committed
+PASS modifier SustainedBlizzard/Stun accepted and committed
+PASS modifier SustainedBlizzard/Silence accepted and committed
+PASS modifier SustainedBlizzard/DamageOverTime accepted and committed
+PASS modifier SustainedBlizzard/Bind accepted and committed
+PASS modifier LungeThrust/None accepted and committed
+PASS modifier LungeThrust/Slow accepted and committed
+PASS modifier LungeThrust/Stun accepted and committed
+PASS modifier LungeThrust/Silence accepted and committed
+PASS modifier LungeThrust/DamageOverTime accepted and committed
+PASS modifier LungeThrust/Bind accepted and committed
+PASS modifier LimitedTurnBeam/None accepted and committed
+PASS modifier LimitedTurnBeam/Slow accepted and committed
+PASS modifier LimitedTurnBeam/Stun accepted and committed
+PASS modifier LimitedTurnBeam/Silence accepted and committed
+PASS modifier LimitedTurnBeam/DamageOverTime accepted and committed
+PASS modifier LimitedTurnBeam/Bind accepted and committed
+PASS same-family unequipped variant cannot fire
+PASS forged family and content pair rejected
+PASS switch keeps committed definition and windup
+PASS committed slash uses its original damage
+PASS variant switch cannot bypass family cooldown
+PASS buffered variant starts at original deadline
+PASS short melee release has no damage or cooldown
+PASS full melee charge prepares instead of spawning projectile
+PASS full melee damage survives windup
+PASS repeated melee release is inert
+PASS charged melee replay reproduces state
+PASS silence does not cancel physical charged slash
+PASS jump cancels melee hold without attacking
+PASS maximum hold cancels melee charge
+PASS missing hold expires after grace
+PASS same-tick press-release cannot charge
+PASS announced ray waits and uses no old history
+PASS announced ray blocks motor movement
+PASS announced ray cannot fire early
+PASS announced ray releases at fixed origin and direction
+PASS ordered modifier is committed at press
+PASS later selection cannot rewrite committed modifier
+PASS server still rejects unknown modifier
+PASS switching ability preserves selected stun
+PASS sustained beam retains nineteen pulses
+PASS living original source keeps autonomous field
+PASS source death ends autonomous field
+PASS respawn cannot inherit old field
+PASS another source cannot inherit field
+PASS same tick never pulses twice across full lifecycle
+PASS blizzard has warning and six exact pulses
+PASS last pulse expires area at inclusive end
+PASS area snapshot owns pulse cadence on replay
+PASS late observation cannot create expired pulse
+PASS eruption waits thirty ticks after creation
+PASS radial query rejects hidden box corners
+PASS radial query includes capsule radius at edge
+PASS radial query rejects outside edge
+PASS radial query cannot damage another floor
+PASS radial height edge respects rounded capsule cap
+PASS radial victim behind wall fails visibility
+PASS waiting blizzard reserves the per-source slot
+PASS another caster retains its own field slot
+PASS first field pulse admitted
+PASS duplicate field pulse suppressed
+PASS next field pulse remains eligible
+PASS separate ability and modifier dropdowns
+PASS old slot controls removed
