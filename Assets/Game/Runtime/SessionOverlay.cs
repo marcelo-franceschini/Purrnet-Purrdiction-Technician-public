@@ -443,7 +443,7 @@ namespace CapsuleGame
             string connectionSummary = BuildConnectionSummary(bootstrapError);
             Text(_connection, connectionSummary);
             if (_sessionStatus != null) Text(_sessionStatus, BuildDetailedSessionStatus());
-            ShowSessionError(!string.IsNullOrEmpty(bootstrapError) ? bootstrapError : (_auth && _auth.LastDenialKind.HasValue ? LabSessionBootstrap.FormatDenialMessage(_auth.LastDenial, _auth.LastDenialKind.Value) : ""));
+            ShowSessionError(!string.IsNullOrEmpty(bootstrapError) ? bootstrapError : (_auth && _auth.LastDenialKind.HasValue ? SessionMessages.DescribeDenial(_auth.LastDenial, _auth.LastDenialKind.Value) : ""));
             if (_reconnectButton != null) _reconnectButton.SetEnabled(_bootstrap && _bootstrap.CanReconnect);
             if (_disconnectButton != null) _disconnectButton.SetEnabled(network && (network.isServer || network.isClient || network.clientState == ConnectionState.Connecting));
             if (_sessionButton != null) _sessionButton.text = connected ? "Sessão · Online" : "Sessão";

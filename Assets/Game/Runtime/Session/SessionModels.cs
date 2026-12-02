@@ -20,6 +20,28 @@ namespace CapsuleGame
         Client = 4
     }
 
+    /// <summary>How a session was (or is about to be) started by this process.</summary>
+    public enum SessionStartKind : byte
+    {
+        None,
+        Host,
+        Client,
+        Server
+    }
+
+    /// <summary>Everything needed to repeat the last Host or Client start (the "Reconnect" button).</summary>
+    public sealed class RememberedSession
+    {
+        public SessionStartKind Kind;
+        public string HostInput = SessionDefaults.LoopbackAddress;
+        public ushort Port = SessionDefaults.Port;
+        public int MaxPlayers = ControllerContract.MaxPlayers;
+        public string SessionName = SessionDefaults.SessionName;
+        public string RawToken = string.Empty;
+        public bool AllowInternet;
+        public float TimeoutSeconds = SessionDefaults.TimeoutSeconds;
+    }
+
     /// <summary>Shared defaults for session settings.</summary>
     public static class SessionDefaults
     {

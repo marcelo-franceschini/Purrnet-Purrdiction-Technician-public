@@ -67,7 +67,7 @@ public static class SessionNetworkChecks
                 "  \"timeoutSeconds\": 12\n" +
                 "}\n");
             var loaded = SessionConfig.LoadFromArguments(new[] { "-server", "-config", cfgPath, "-port", "5454" }, null, true, false, true);
-            string banner = LabSessionBootstrap.FormatServerBanner(loaded);
+            string banner = SessionMessages.ServerBanner(loaded);
             Check("JSON config + CLI override loads PrivateInternet policy and never logs raw token",
                 string.IsNullOrEmpty(loaded.ConfigError) &&
                 loaded.Role == SessionBootRole.DedicatedServer &&
@@ -148,11 +148,11 @@ public static class SessionNetworkChecks
             using (var holder = new UdpClient(new IPEndPoint(IPAddress.Any, 0)))
             {
                 heldPort = (ushort)((IPEndPoint)holder.Client.LocalEndPoint).Port;
-                bool occupied = !LabSessionBootstrap.TryCheckUdpPortAvailable(heldPort, out string busyError);
+                bool occupied = !UdpPortProbe.TryCheckAvailable(heldPort, out string busyError);
                 Check("occupied UDP port is detected synchronously before starting host/server",
                     occupied && !string.IsNullOrEmpty(busyError));
             }
-            bool releasedOk = LabSessionBootstrap.TryCheckUdpPortAvailable(heldPort, out _);
+            bool releasedOk = UdpPortProbe.TryCheckAvailable(heldPort, out _);
             Check("released UDP port becomes available again", releasedOk);
 
             ConfigParsingCases(Check, tempDir);
