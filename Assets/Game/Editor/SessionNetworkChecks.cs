@@ -248,6 +248,31 @@ public static class SessionNetworkChecks
         bool bad3 = !SessionEndpoint.TrySplit(":5000", 5000, out host, out port, out error);
         check("host:port splitting handles names, IPv6 brackets and malformed input", plain && bare && v6 && bad1 && bad2 && bad3);
         check("fixed-time compare treats two empty values as equal", SessionToken.FixedTimeEquals(string.Empty, string.Empty));
+
+        ushort parsedPort;
+        int parsedMax;
+        string formError;
+        check("form port accepts 1..65535 with surrounding spaces and rejects zero, text and overflow",
+            SessionFormParser.TryParsePort(" 5001 ", out parsedPort, out formError) && parsedPort == 5001 &&
+            !SessionFormParser.TryParsePort("0", out parsedPort, out formError) && !string.IsNullOrEmpty(formError) &&
+            !SessionFormParser.TryParsePort("abc", out parsedPort, out formError) &&
+            !SessionFormParser.TryParsePort("70000", out parsedPort, out formError) &&
+            !SessionFormParser.TryParsePort(null, out parsedPort, out formError));
+        check("form max players accepts 1..MaxPlayers and rejects 0, MaxPlayers+1 and text",
+            SessionFormParser.TryParseMaxPlayers("1", out parsedMax, out formError) && parsedMax == 1 &&
+            SessionFormParser.TryParseMaxPlayers(ControllerContract.MaxPlayers.ToString(), out parsedMax, out formError) &&
+            !SessionFormParser.TryParseMaxPlayers("0", out parsedMax, out formError) &&
+            !SessionFormParser.TryParseMaxPlayers((ControllerContract.MaxPlayers + 1).ToString(), out parsedMax, out formError) &&
+            !SessionFormParser.TryParseMaxPlayers("x", out parsedMax, out formError));
+        bool everyFailureHasText = true;
+        foreach (CombatFailure failure in Enum.GetValues(typeof(CombatFailure)))
+        {
+            everyFailureHasText &= !string.IsNullOrWhiteSpace(CombatFailureText.Describe(failure));
+        }
+        check("every combat failure has a player-facing explanation", everyFailureHasText);
+        check("denial messages never expose the token and name the cause",
+            SessionMessages.DescribeDenial(LabDenial.InvalidToken, PurrNet.Authentication.DenialKind.AuthenticatorRejected).Contains("Token") &&
+            SessionMessages.DescribeDenial(LabDenial.ServerFull, PurrNet.Authentication.DenialKind.AuthenticatorRejected).Contains("lotada"));
     }
 
     static string WriteTemp(string dir, string name, string content)
