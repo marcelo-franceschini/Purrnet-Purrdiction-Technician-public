@@ -100,7 +100,7 @@ foreach ($fps in $ClientFrameRates) {
             $pipeline = if (Test-Path (Join-Path $cellDir 'input-pipeline-analysis.json')) { Get-Content -LiteralPath (Join-Path $cellDir 'input-pipeline-analysis.json') -Raw | ConvertFrom-Json } else { $null }
 
             $p95LatencyMs = if ($reliability -and $reliability.localEmissionToServerAcceptanceMs) { [double]$reliability.localEmissionToServerAcceptanceMs.p95 } elseif ($reliability -and $reliability.emissionToAcceptanceMs) { [double]$reliability.emissionToAcceptanceMs.p95 } else { $null }
-            $minFreeMiB = if ($metrics) { [double]$metrics.minimumFreePhysicalMiB } else { $null }
+            $minFreeMiB = if ($metrics -and $null -ne $metrics.minimumFreePhysicalMiB) { [double]$metrics.minimumFreePhysicalMiB } elseif ($metrics -and $null -ne $metrics.minimumFreeMiB) { [double]$metrics.minimumFreeMiB } else { $null }
             $cpuMean = if ($metrics) { [double]$metrics.machineCpuPercentMean } else { $null }
             $fwdP99 = if ($metrics -and $metrics.serverForward) { [double]$metrics.serverForward.p99 } else { $null }
 
