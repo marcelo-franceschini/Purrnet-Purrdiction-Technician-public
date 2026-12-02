@@ -45,7 +45,7 @@ def main() -> int:
                 issues.extend(check_yaml_basic(os.path.join(wf_dir, name)))
 
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in {".git", "Library", "Temp", "Logs", "TestResults", "Build", "__pycache__"}]
+        dirnames[:] = [d for d in dirnames if d not in {".git", ".vscode", ".idea", "Library", "Temp", "Logs", "TestResults", "Build", "__pycache__"}]
         for name in filenames:
             if name.endswith((".json", ".asmdef", ".asmref")):
                 full = os.path.join(dirpath, name)
