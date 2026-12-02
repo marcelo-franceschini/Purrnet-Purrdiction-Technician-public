@@ -38,6 +38,14 @@ Build output layout:
 
 Reports are written under `TestResults`; packaged bundles are written under `Dist` (both git-ignored). Source changes invalidate the recorded digest, so rebuild matching endpoints after editing source or settings. Note that `ControllerBuild.SourceFiles()` and `common.source_digest()` (`Scripts/capsule/common.py`) ignore `__pycache__` / `*.pyc` to prevent Python bytecode from causing source drift; always run Python helpers with `python3 -B` or `PYTHONDONTWRITEBYTECODE=1`.
 
+## Golden master (refactoring guard)
+
+`python3 -B Scripts/capsule.py golden` runs the deterministic simulation core (ability state machine and motor with real physics)
+with fixed seeds and compares the SHA-256 chain of every tick, the network schema of each struct, the contract fingerprints and
+the hot-path allocation with `Scripts/golden/golden-master.json`. It is also one of the ten suites of `verify`.
+A refactoring must leave it identical. An intended change is regenerated with `golden --update` and reviewed as a diff.
+Method and coverage: [Refatoracao-Cobertura.md](Refatoracao-Cobertura.md).
+
 ## Windows validation receipt
 
 On a Windows host, with the checkout closed in Unity, `windows-validation` runs every Windows-only validation in one command and writes one receipt to send back:
