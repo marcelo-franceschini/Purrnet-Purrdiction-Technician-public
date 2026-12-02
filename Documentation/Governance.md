@@ -20,14 +20,14 @@ Execute em uma máquina com sessão `gh` autenticada e permissão administrativa
 
 ```bash
 chmod +x .github/governance/apply-branch-protection.sh
-./.github/governance/apply-branch-protection.sh kenzorxuauj/Purrnet-Purrdiction-Technician main
+./.github/governance/apply-branch-protection.sh marcelo-franceschini/Purrnet-Purrdiction-Technician-public main
 ```
 
 Após confirmar os checks obrigatórios verdes em um PR:
 
 ```bash
 REQUIRED_CHECKS="PR Title (Conventional Commits),Format and Lint,Static Analysis and Verifier Tests" \
-  ./.github/governance/apply-branch-protection.sh kenzorxuauj/Purrnet-Purrdiction-Technician main
+  ./.github/governance/apply-branch-protection.sh marcelo-franceschini/Purrnet-Purrdiction-Technician-public main
 ```
 
 > [!NOTE]

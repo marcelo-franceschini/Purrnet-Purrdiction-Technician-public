@@ -5,7 +5,7 @@
 # GitHub Pro / Team / Enterprise or public visibility enables branch protection APIs.
 set -euo pipefail
 
-REPO="${1:-kenzorxuauj/Purrnet-Purrdiction-Technician}"
+REPO="${1:-marcelo-franceschini/Purrnet-Purrdiction-Technician-public}"
 BRANCH="${2:-main}"
 # Pass comma-separated required check contexts ONLY after confirming exact names on a green run.
 # Example: REQUIRED_CHECKS="PR Title (Conventional Commits),Format and Lint,Static Analysis and Verifier Tests"

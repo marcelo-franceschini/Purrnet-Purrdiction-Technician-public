@@ -19,14 +19,14 @@ The Unity CLI is optional; build and verification scripts can launch the Editor 
 For a regular clone with evidence, install Git LFS, run `git lfs install`, then:
 
 ```bash
-git clone https://github.com/kenzorxuauj/Purrnet-Purrdiction-Technician.git PurrnetPurrdiction
+git clone https://github.com/marcelo-franceschini/Purrnet-Purrdiction-Technician-public.git PurrnetPurrdiction
 cd PurrnetPurrdiction
 ```
 
 For a smaller source checkout, skip automatic downloads of evidence files:
 
 ```bash
-GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/kenzorxuauj/Purrnet-Purrdiction-Technician.git PurrnetPurrdiction
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/marcelo-franceschini/Purrnet-Purrdiction-Technician-public.git PurrnetPurrdiction
 cd PurrnetPurrdiction
 ```
 
