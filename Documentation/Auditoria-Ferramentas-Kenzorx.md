@@ -1,0 +1,60 @@
+# Auditoria das ferramentas do kenzorx (PowerShell e bash)
+
+Escopo: os 23 arquivos `.ps1` e `.sh` que `upstream/main` do kenzorx (`899f3af`) tem em `Scripts/` e que esta integração não trouxe, mais os 5 `.py` de `Scripts/Linux/tests/` e um `.pyc` versionado por engano. Lista obtida com `git diff --name-status upstream/main feat/upstream-abilities-sync -- Scripts`.
+
+Método: o equivalente Python foi conferido no código (subcomando registrado no CLI ou módulo existente). **Isto não prova equivalência de comportamento.** Nenhuma ferramenta antiga foi executada contra a nova. O assunto de cada commit foi resumido a partir de `git log`.
+
+## 1. Ferramentas alteradas pelo kenzorx (12)
+
+Existiam na base comum `2f12951` e mudaram no `upstream/main`. A coluna de commits traz o assunto dos commits do kenzorx que as tocaram, resumido.
+
+| Ferramenta | Mudança no kenzorx (+/−) | Assuntos dos commits do kenzorx | Equivalente Python |
+| --- | --- | --- | --- |
+| `Scripts/CI/Analyze-InputTiming.ps1` | +120 −25 | controles IPC completos; rejeitar evidência incompleta | `analyze-timing` |
+| `Scripts/CI/Invoke-AuthoritySmoke.ps1` | +9 −3 | controles IPC completos; rejeitar evidência incompleta | `authority-smoke` |
+| `Scripts/CI/Invoke-CombatLoad.ps1` | +89 −14 | controles IPC; logs por execução; orçamentos fixos de capacidade; evidência do pipeline de entrada | `combat-load` |
+| `Scripts/CI/Invoke-CombatSmoke.ps1` | +11 −4 | correções de habilidade; rejeitar evidência incompleta | `combat-smoke` |
+| `Scripts/CI/Invoke-ControllerVerification.ps1` | +89 −6 | correções de habilidade; controles IPC; rejeição local não-loopback no verify completo; logs por execução | `verify` |
+| `Scripts/CI/Invoke-InputTimingMatrix.ps1` | +33 −3 | controles IPC; tentativas da matriz; rejeitar evidência incompleta | `input-timing-matrix` |
+| `Scripts/CI/Invoke-InputTimingProbe.ps1` | +12 −2 | controles IPC; rejeitar evidência incompleta | `input-timing-probe` |
+| `Scripts/CI/Invoke-StandaloneSmoke.ps1` | +16 −2 | rejeitar evidência incompleta | `standalone-smoke` |
+| `Scripts/CI/Measure-LoadReliability.ps1` | +51 −13 | controles IPC; pipeline de entrada e staging de build bloqueado; rejeitar evidência incompleta | `measure-reliability` |
+| `Scripts/CI/Test-ReleaseAssemblies.ps1` | +6 −2 | controles IPC; pipeline de entrada e staging; rejeitar evidência incompleta | `release-assemblies` |
+| `Scripts/Tools/Test-Environment.ps1` | +3 −0 | checkouts curtos para o CI Windows | `environment` |
+| `Scripts/Tools/Test-Repository.ps1` | +9 −4 | piloto de workflow de assinatura (sem relação com a validação); rejeitar evidência incompleta | `check` |
+
+**Ponto de atenção.** Vários assuntos aparecem em mais de uma ferramenta. Isso não permite afirmar que o Python tem cada correção. O corpo do #2 registra paridade com o PowerShell **do nosso lado** (`feat/base-multiplayer`), que também divergiu de `2f12951` por edições próprias (por exemplo, `Invoke-CombatLoad.ps1`: +423 −136 contra `2f12951`). Não há no repositório evidência de que as correções posteriores do kenzorx tenham sido portadas. Essa conferência, correção a correção, continua pendente.
+
+## 2. Ferramentas novas do kenzorx (8 `.ps1` e 3 `.sh`)
+
+| Ferramenta | Equivalente Python | Situação |
+| --- | --- | --- |
+| `Scripts/CI/Analyze-InputPipeline.ps1` | `analyze-pipeline` | mapeada |
+| `Scripts/CI/Compare-InputObservation.ps1` | `compare-observation` | mapeada |
+| `Scripts/CI/Invoke-CapacityQualification.ps1` | `capacity-qualification` | mapeada. O perfil é de 30 clientes; o build `LAB_CAPACITY_100` não é chamado por nenhum código Python |
+| `Scripts/CI/New-VerificationCheckout.ps1` | `checkout` | mapeada |
+| `Scripts/CI/Test-LoadQualification.ps1` | `load-qualification` | mapeada |
+| `Scripts/CI/Verification.Common.ps1` (helper) | `Scripts/capsule/common.py` | mapeada |
+| `Scripts/Tests/Test-VerificationTools.ps1` | `Scripts/tests/test_controls.py` (unittest) | portada |
+| `Scripts/Tools/Invoke-EditorCombatProbe.ps1` | nenhum | **não portada** |
+| `Scripts/Linux/launch.sh` | `launch` (`Scripts/capsule/launch.py`) | mapeada |
+| `Scripts/Linux/bot.sh` | nenhum | **não portada** |
+| `Scripts/Linux/tests/ramp.sh` | nenhum | **não portada** |
+
+## 3. Testes Linux do kenzorx (`Scripts/Linux/tests/`)
+
+| Arquivo | Equivalente Python | Situação |
+| --- | --- | --- |
+| `combat_smoke.py` | `combat-smoke` | mapeado |
+| `load.py` | `Scripts/capsule/load.py` | mapeado |
+| `peers.py` | `Scripts/capsule/peers.py` | mapeado |
+| `standalone_smoke.py` | `standalone-smoke` | mapeado |
+| `sync_delay.py` | nenhum | **não portado** |
+| `__pycache__/peers.cpython-314.pyc` | não se aplica | binário versionado por engano; descartável |
+
+## 4. Resumo
+
+- Dos 23 `.ps1` e `.sh`: 20 têm equivalente Python por função. Não têm: `Invoke-EditorCombatProbe.ps1`, `bot.sh` e `ramp.sh`.
+- Dos 5 `.py` de teste: 4 têm equivalente. Não tem: `sync_delay.py`.
+- As 12 ferramentas alteradas pelo kenzorx têm equivalente por função. As correções posteriores a `2f12951` precisam de conferência caso a caso (seção 1).
+- O item de backlog que pedia para portar `Invoke-CapacityQualification`, `Test-LoadQualification`, `Analyze-InputPipeline`, `Compare-InputObservation`, `New-VerificationCheckout` e `launch.sh` estava errado: todos já têm equivalente Python. Os não portados estão listados em `Documentation/Backlog.md`.

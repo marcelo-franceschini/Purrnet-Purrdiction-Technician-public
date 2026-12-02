@@ -1,8 +1,26 @@
 # Contexto do projeto para continuar o desenvolvimento
 
-Revisão documental: 2026-11-09. Investigação do legado concluída no escopo de recuperação, diagnóstico e planejamento. A base de gameplay permanece V0.2.0.7; o commit investigado é `d2b09e5f320c025f10112cb56b2b9e7eba670147`. A [revisão do conteúdo versionado](RepositoryContentReview.md) explica a organização e as decisões de retenção.
+Revisão de contexto: 2026-11-14. Leia a [síntese de validação](ValidationStatus.md), a base técnica e as decisões abaixo antes de escolher o próximo trabalho.
+
+**Limpeza local de 2026-11-14:** a orquestração de agentes e suas configurações foram removidas por solicitação do usuário, com cópia de recuperação fora do projeto. Fontes do jogo, evidências e histórico Git foram preservados. Essa limpeza não executa novos testes Unity nem altera o estado histórico de validação.
+
+**Base preservada:** V0.2.0.7, protocolo 12, conteúdo ability-examples-26-v3, 26 definições/seis modificadores; Unity 6000.6.8f1. Candidato **17ca184c5c972cf38a2a112045f453da9335cea3fc54fe0f7acc3b52b2ccbd61**, recalculado nesta auditoria e igual ao [gate e77397fd](../TestResults/Verification/e77397fd3bdf4b6d99c48a2aec659f8d.json). O gate registrou PASS em 2.258 checks/11 suites, quatro builds/manifests, inspeção release e smoke. Cargas curtas aprovadas conservam sua identidade e escopo; não houve novo teste Unity nesta revisão.
+
+**Ponto do trabalho de jogo:** o [relatório local acumulado](TestRun-AbilityCorrections-2026-11-10.md) encerrou o aceite funcional de Bind, Blizzard, ConeBreath, Grenade, cinco armas, troca durante carga e lifecycle/reconciliação no escopo observado. A [síntese de validação](ValidationStatus.md) distingue declaração do relatório, recibos conferidos e limites. A antiga ordem de executar somente os Cone ou repetir o aceite deixou de representar o próximo passo.
+
+**Bloqueio de capacidade:** progressões 2/8/16 registraram PASS; a etapa de 30 teve tentativas preservadas por RAM, roster sem snapshot conclusivo e diagnóstico final com **87 ações legais ausentes** e **98,834% de CPU**, acima do limite de 85%. Matriz de 12 repetições e soak de 7.200 s permanecem NOT RUN. Prontidão global continua INCOMPLETE; outro PC físico, interação manual em build comum e serviço público não foram qualificados por esses resultados.
+
+**Continuidade e backup:** o [checkpoint de evidência publicado](https://github.com/kenzorxuauj/Purrnet-Purrdiction-Technician/commit/1ae3978b9283773d6c3cc56f9e5bd485dd7e1601) conserva o trabalho de aceite/capacidade. Os dois objetos LFS foram baixados do GitHub para cache novo e conferidos por tamanho/SHA-256, usando kenzorxuauj; o complemento contém 3.459 entradas novas/alteradas e utiliza 786 selecionadas da base. Cinco hashes históricos de fixture sem fonte exata e a origem clone_2 da captura estão explícitos. A base da validação continua 6a8b760/17ca184…; esta publicação não altera gameplay nem aprova produção. A entrega final inclui o segundo commit de migração na mesma branch/PR draft.
+
+**Contas e ambiente:** GitHub deve ser kenzorxuauj; Unity, o login Google joaocolitti. As identidades CLI foram conferidas, mas Unity não tem pin por projeto e Hub/ativação têm conferência própria pendente.
+
+**Próxima ação proposta:** analisar offline as 87 identidades e a preservação de snapshots/métricas antes de propor nova carga. Não repetir campanhas aprovadas por seguir o [handoff Luna histórico](Luna-AcceptanceHandoff-2026-11-10.md).
+
+A investigação do legado está concluída em seu escopo. Fontes de intenção, limites e decisões abaixo permanecem úteis; o estado operacional vigente está neste contexto e na síntese de validação ligada no início.
 
 ## O que estamos construindo
+
+O [plano de prontidão](ProductionReadinessPlan.md) orienta a qualificação. O [estado atual da validação](ValidationStatus.md) registra gate/aceite funcional anteriores e os bloqueios posteriores de capacidade; [ReadinessImplementation](ReadinessImplementation.md) preserva o histórico da implementação. A branch de revisão está publicada no repositório privado e o PR permanece draft. Isto não autoriza execução, merge ou deploy nesta migração.
 
 Um RPG de ação online PvPvE, organizado em expedições por mapas instanciados, com cidades seguras, exploração, coleta e extração. A entrada nos mapas deve ocorrer por portal ou NPC, com matchmaking e limite de poder. Mapas gerados fazem parte da intenção recuperada. Algoritmo, economia, persistência e regras completas de perda/extração ainda precisam de especificação. [Visão e decisões de origem](ProductVision.md).
 
@@ -35,7 +53,7 @@ flowchart LR
 
 [Preparação do ambiente](GettingStarted.md), [arquitetura](Architecture.md), [segurança](Security.md) e [decisão do SDK](Decisions/0001-PatchedPurrDiction.md) detalham esses limites.
 
-Game/GameFolder é a cópia antiga, ignorada pelo Git. As abas do IDE que apontam para ela são referências históricas. O clone antigo compartilha Assets e ProjectSettings por junctions; seus 467 arquivos de fonte de Packages correspondem em bytes ao original. A conferência final identificou também 27 arquivos locais desktop.ini de configuração de ícone, registrados separadamente. Nenhum arquivo do clone deve substituir automaticamente a raiz atual.
+Game/GameFolder é a cópia antiga, ignorada pelo Git. As abas do IDE que apontam para ela são referências históricas. O clone compartilha Assets e ProjectSettings por junctions; após as correções e a sincronização desta campanha, seus 469 arquivos de Packages correspondem em bytes ao original, sem extras. A contagem anterior de 467 descrevia a base recuperada. Arquivos locais desktop.ini de configuração de ícone foram registrados separadamente. Nenhum arquivo do clone deve substituir automaticamente a raiz atual.
 
 ## Requisitos que orientam as próximas mudanças
 
@@ -68,8 +86,12 @@ As 173 fontes de AgentTools estão em um [arquivo histórico verificado](Evidenc
 
 ## Ordem recomendada de trabalho futuro
 
-1. Implementar a observação limitada das perdas somente como tarefa técnica própria, seguindo o plano concluído.
-2. Validar o ambiente em outro PC físico quando houver esse ambiente disponível.
+O [plano e implementação dos exemplos](abilities-real-examples.md) e a [continuação implementada](abilities-next-implementation-plan.md) descrevem a etapa histórica de **28 definições**, cinco modificadores e protocolo **11**, conteúdo `ability-examples-28-v2`. O [recibo daquela etapa](Evidence/AbilityNext-2026-11-10/README.md) registra 2.037 checks e cenários curtos em host/clone. As correções atuais reduziram o catálogo para 26, acrescentaram Bind e usam protocolo 12, conforme o início deste documento. Parar ambos os peers antes de alterar scripts. Não conectar players antigos ao candidato.
+
+A continuação acrescentou piercing, fan, homing, ricochete, retorno, granada, Ray carregado, giro, cone, trap, anel, nevasca sustentada, Drain, arco, lunge e feixe com giro limitado. Healing, allied beam e electric corridor ficam excluídos. Drain causa somente dano no inimigo, sem retorno de saúde/mana. Root motion tem suporte de autoria para curva horizontal de clip genérico; a curva atual é provisória e não há clips/VFX finais aprovados. Esta seção descreve a implementação; a retomada vigente, os grupos já aprovados e as qualificações pendentes estão em ValidationStatus.
+
+1. Preservar o checkpoint de evidência e concluir a migração. Depois, analisar offline as 87 ações ausentes e a preservação de dados do harness antes de propor nova carga. Manter perfil, orçamento e piso de RAM; não reiniciar matriz/soak enquanto a etapa dependente estiver FAIL/INCOMPLETE.
+2. Validar o ambiente em outro PC físico quando houver esse ambiente disponível; ParrelSync não conta como outro PC.
 3. Fazer melhorias de legibilidade em alterações separadas, sem prometer ganho de desempenho.
 4. Especificar sistemas do produto e retomar a escolha de backend quando uma necessidade atual exigir.
 

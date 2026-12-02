@@ -17,22 +17,12 @@ Button:disabled { opacity: 0.45; }
 .vitals { width: 196px; flex-shrink: 0; margin-right: 12px; }
 .vital { margin-bottom: 8px; }
 .vital Label { font-size: 13px; margin-bottom: 3px; }
-.weapons { flex-grow: 1; max-width: 850px; min-width: 0; padding: 10px; }
-.modifiers { position: absolute; left: -1px; right: -1px; bottom: 100%; margin-bottom: 8px; height: 54px; padding: 6px; flex-direction: row; }
-.modifiers Button { flex-grow: 1; flex-basis: 0; min-width: 0; min-height: 30px; padding: 4px; font-size: 12px; }
-.modifiers Button.selected-modifier { background-color: rgb(57,49,36); border-color: rgb(233,198,138); }
-.smaller-skills .slots { align-items: center; }
-.smaller-skills .slots Button Label { margin: 0; }
+.weapons { width: 470px; max-width: 100%; min-width: 0; padding: 10px; }
+DropdownField { margin: 5px 4px; min-height: 28px; }
+DropdownField > Label { min-width: 80px; color: rgb(235,239,242); }
+.unity-base-popup-field__input { min-width: 180px; min-height: 28px; }
 .weapon-summary { flex-direction: row; justify-content: space-between; margin: 0 4px 7px 4px; }
 .equipped { color: rgb(235,201,143); -unity-font-style: bold; }
-.slots { flex-direction: row; }
-.slots Button { flex-grow: 1; flex-basis: 0; min-width: 60px; padding: 5px 4px; min-height: 70px; align-items: center; justify-content: center; }
-.slots Button Label { -unity-text-align: middle-center; }
-.slots Button.equipped-slot { background-color: rgb(57,49,36); border-color: rgb(233,198,138); border-width: 2px; }
-.slots Button.cooling { background-color: rgb(21,29,39); }
-.key { color: rgb(167,185,199); font-size: 11px; }
-.slot-name { font-size: 14px; -unity-font-style: bold; margin-top: 3px; }
-.slot-status { color: rgb(172,191,204); font-size: 11px; margin-top: 4px; }
 .feedback { color: rgb(185,199,209); font-size: 12px; margin: 6px 4px 0 4px; white-space: normal; }
 ProgressBar { height: 6px; min-height: 6px; max-height: 6px; margin: 0; padding: 0; }
 .unity-progress-bar__container { padding: 0; margin: 0; height: 100%; min-height: 0; }
@@ -75,23 +65,16 @@ ProgressBar { height: 6px; min-height: 6px; max-height: 6px; margin: 0; padding:
 .compact .target-row { top: 64px; }
 .compact .target { width: 230px; }
 .compact .footer { left: 10px; right: 10px; bottom: 10px; flex-direction: column; align-items: stretch; }
-.compact .vitals { width: auto; flex-direction: row; margin-right: 0; margin-bottom: 69px; padding: 8px 12px; }
+.compact .vitals { width: auto; flex-direction: row; margin-right: 0; margin-bottom: 8px; padding: 8px 12px; }
 .compact .vital { flex-grow: 1; margin-right: 12px; margin-bottom: 0; }
 .compact .vitals > .muted { align-self: center; font-size: 12px; }
-.compact .weapons { max-width: none; padding: 7px; }
-.compact .slots Button { min-width: 0; padding: 3px 2px; margin: 2px; }
-.compact .slot-name { font-size: 12px; }
+.compact .weapons { width: auto; max-width: none; padding: 7px; }
 .compact .weapon-summary .muted { font-size: 11px; }
 .compact .drawer { width: 330px; top: 58px; bottom: 292px; right: 10px; }
-.tiny .vitals { padding: 3px 9px; margin-bottom: 54px; }
-.tiny .modifiers { height: 42px; padding: 3px; }
-.tiny .modifiers Button { min-height: 24px; font-size: 10px; padding: 2px; }
+.tiny .vitals { padding: 3px 9px; margin-bottom: 8px; }
 .tiny .vital { margin-bottom: 0; }
 .tiny .vitals ProgressBar { display: none; }
 .tiny .weapons { padding: 4px; }
-.tiny .slots Button { min-height: 42px; }
-.tiny .key { display: none; }
-.tiny .slot-status { margin-top: 1px; }
 .tiny .weapon-summary { margin-bottom: 2px; }
 .tiny .feedback { display: none; }
 .tiny .drawer { top: 52px; bottom: 10px; left: 10px; right: 10px; width: auto; }

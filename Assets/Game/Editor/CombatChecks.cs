@@ -76,7 +76,9 @@ public static class CombatChecks
             delivery.Push(Command(AbilityId.Bolt,2,110));delivery.CopyInto(ref delivered,2,110);
             Check("delivery cannot cross actor lifetime",delivered.count==0);
             delivery.Push(Command(AbilityId.Bolt,3,120));delivery.CopyInto(ref delivered,1,110);
-            Check("delivery drops a command after a backwards tick correction",delivered.count==0);
+            bool deferred=delivered.count==0;delivery.CopyInto(ref delivered,1,120);
+            Check("delivery retains a command through a backwards tick correction",deferred&&delivered.count==1&&delivered.a.sequence==3&&delivered.a.tick==120);
+            delivery.Reset();
             bool bounded=true;for(uint i=1;i<=4;i++)bounded&=delivery.Push(Command(AbilityId.Bolt,i,130));
             Check("delivery queue enforces four edges",bounded&&!delivery.Push(Command(AbilityId.Bolt,5,130)));
             s=CombatState.Initial();s.mana=0;var denied=Input(Command(AbilityId.Bolt));Step(ref s,denied,100);s.mana=100;Step(ref s,denied,101);

@@ -1,0 +1,21 @@
+== total 10 (real 8, bots 2) 16:12:50
+PASS  [] | acc 317 / 317 | hz 60.00 p01 59.56 | fwd p99 3.67 max 20.3 | cpu 61% srv 10%core | sent 95 KB/s, per client recv 11.8 KB/s | free 2422 MiB
+== total 20 (real 8, bots 12) 16:16:25
+PASS  [] | acc 314 / 314 | hz 60.00 p01 59.60 | fwd p99 3.91 max 20.9 | cpu 62% srv 12%core | sent 154 KB/s, per client recv 19.3 KB/s | free 2390 MiB
+== total 30 (real 8, bots 22) 16:19:59
+PASS  [] | acc 305 / 305 | hz 59.99 p01 59.54 | fwd p99 4.36 max 20.8 | cpu 65% srv 14%core | sent 205 KB/s, per client recv 25.7 KB/s | free 2218 MiB
+== total 40 (real 8, bots 32) 16:23:34
+PASS  [] | acc 300 / 300 | hz 60.00 p01 59.57 | fwd p99 4.65 max 25.6 | cpu 66% srv 16%core | sent 255 KB/s, per client recv 31.9 KB/s | free 1987 MiB
+== total 50 (real 8, bots 42) 16:27:09
+PASS  [] | acc 310 / 310 | hz 60.00 p01 59.56 | fwd p99 5.54 max 19.4 | cpu 69% srv 18%core | sent 302 KB/s, per client recv 37.8 KB/s | free 1810 MiB
+== total 60 (real 8, bots 52) 16:30:42
+PASS  [] | acc 304 / 304 | hz 60.00 p01 59.49 | fwd p99 6.58 max 23.5 | cpu 71% srv 21%core | sent 341 KB/s, per client recv 42.6 KB/s | free 1656 MiB
+== total 70 (real 8, bots 62) 16:34:17
+PASS  [] | acc 314 / 314 | hz 60.00 p01 59.60 | fwd p99 8.18 max 21.8 | cpu 75% srv 23%core | sent 397 KB/s, per client recv 49.6 KB/s | free 1601 MiB
+== total 80 (real 8, bots 72) 16:37:52
+PASS  [] | acc 309 / 309 | hz 59.99 p01 59.50 | fwd p99 9.31 max 21.2 | cpu 77% srv 26%core | sent 448 KB/s, per client recv 56.0 KB/s | free 1477 MiB
+== total 90 (real 8, bots 82) 16:41:27
+PASS  [] | acc 294 / 294 | hz 59.99 p01 59.55 | fwd p99 11.31 max 32.4 | cpu 80% srv 29%core | sent 511 KB/s, per client recv 63.9 KB/s | free 1283 MiB
+== total 100 (real 8, bots 92) 16:45:02
+PASS  [] | acc 298 / 298 | hz 60.00 p01 59.53 | fwd p99 12.34 max 47.0 | cpu 81% srv 32%core | sent 595 KB/s, per client recv 74.4 KB/s | free 1125 MiB
+ramp done: /home/kenzorx/Documents/Old Projects/Purrnet-Purrdiction-Technician/Logs/sidetask/ramp-161250

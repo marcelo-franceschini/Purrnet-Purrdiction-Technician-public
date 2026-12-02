@@ -1,0 +1,18 @@
+{
+  "release": "0.2.0.7",
+  "utc": "2026-12-01T15:51:30Z",
+  "port": 53117,
+  "passed": true,
+  "sourceDigest": "ae207b83b280a88fb2fa31cd09883462105a718141c09046729e1b7649d3d002",
+  "platform": "Linux x86_64 Mono",
+  "checks": [
+    "PASS equal spawn positions retain distinct owned actors",
+    "PASS dedicated server + two standalone clients: unique owners, movement, one jump/dash each, grounding and peer positions",
+    "PASS reject-protocol denied without player/pawn",
+    "PASS reject-config denied without player/pawn",
+    "PASS reject-content denied without player/pawn",
+    "PASS disconnect cleanup and fresh owned pawn after rejoin"
+  ],
+  "failure": null,
+  "artifacts": "/home/kenzorx/Documents/Old Projects/Purrnet-Purrdiction-Technician/TestResults/Linux/Standalone/39fdbd1606d148878efae0b46b517978"
+}

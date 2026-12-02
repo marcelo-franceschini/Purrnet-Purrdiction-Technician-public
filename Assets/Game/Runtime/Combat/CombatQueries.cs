@@ -68,8 +68,16 @@ namespace CapsuleGame.Combat
                 if(n>=overlaps.Length)
                 {if(!Budget()){failure=CombatFailure.QueryLimit;return 0;}overlaps=LargeOverlaps;n=Overlap(shape,overlaps);}
                 if(n>=overlaps.Length){Overflows++;failure=CombatFailure.QueryLimit;return 0;}
-                for(int i=0;i<n;i++)if(!Add(ref count,overlaps[i],OverlapPoint(overlaps[i],shape.origin),Vector3.zero,0,source))
-                {Overflows++;failure=CombatFailure.QueryLimit;return 0;}
+                for(int i=0;i<n;i++)
+                {
+                    if(shape.kind>=ShapeKind.Cylinder)
+                    {
+                        var hurt=overlaps[i].GetComponent<Hurtbox>();
+                        if(!hurt||!IntersectsVolume(shape,hurt.Shape))continue;
+                    }
+                    if(!Add(ref count,overlaps[i],OverlapPoint(overlaps[i],shape.origin),Vector3.zero,0,source))
+                    {Overflows++;failure=CombatFailure.QueryLimit;return 0;}
+                }
             }
             if(shape.swept&&shape.Distance>.000001f)
             {
@@ -98,10 +106,39 @@ namespace CapsuleGame.Combat
         {
             return s.kind switch
             {
-                ShapeKind.Box=>Physics.OverlapBoxNonAlloc(s.origin,s.extents,results,s.rotation,s.mask,QueryTriggerInteraction.Collide),
+                ShapeKind.Box or ShapeKind.Cylinder or ShapeKind.Cone or ShapeKind.Ring=>Physics.OverlapBoxNonAlloc(s.origin,s.extents,results,s.rotation,s.mask,QueryTriggerInteraction.Collide),
                 ShapeKind.Capsule=>Physics.OverlapCapsuleNonAlloc(s.origin,s.end,s.radius,results,s.mask,QueryTriggerInteraction.Collide),
                 _=>Physics.OverlapSphereNonAlloc(s.origin,s.radius,results,s.mask,QueryTriggerInteraction.Collide)
             };
+        }
+        public static bool IntersectsCylinder(CombatShape cylinder,CombatShape hurtbox)
+            =>IntersectsVolume(cylinder,hurtbox);
+        public static bool IntersectsVolume(CombatShape volume,CombatShape hurtbox)
+        {
+            // Closest height on the upright capsule's central segment. At a rounded
+            // cap the available horizontal radius shrinks; a pivot/bounds test is insufficient.
+            float low=Mathf.Min(hurtbox.origin.y,hurtbox.end.y);
+            float high=Mathf.Max(hurtbox.origin.y,hurtbox.end.y);
+            float gap=Mathf.Max(0,volume.origin.y-volume.extents.y-high,low-volume.origin.y-volume.extents.y);
+            if(gap>hurtbox.radius)return false;
+            float body=Mathf.Sqrt(Mathf.Max(0,hurtbox.radius*hurtbox.radius-gap*gap));
+            Vector3 local=Quaternion.Inverse(volume.rotation)*(hurtbox.origin-volume.origin);
+            Vector2 delta=new Vector2(local.x,local.z);
+            float distance=delta.magnitude;
+            if(volume.kind==ShapeKind.Ring)
+                return distance<=volume.radius+body+.000001f&&distance+body>=volume.innerRadius-.000001f;
+            if(volume.kind==ShapeKind.Cone)
+            {
+                float half=volume.angle*.5f*Mathf.Deg2Rad;
+                float theta=Mathf.Atan2(delta.x,delta.y);
+                if(Mathf.Abs(theta)<=half&&distance<=volume.radius)return true;
+                float clamped=Mathf.Clamp(theta,-half,half);
+                Vector2 edge=new Vector2(Mathf.Sin(clamped),Mathf.Cos(clamped));
+                Vector2 closest=edge*Mathf.Clamp(Vector2.Dot(delta,edge),0,volume.radius);
+                return (delta-closest).sqrMagnitude<=body*body+.000001f;
+            }
+            float combined=volume.radius+body;
+            return delta.sqrMagnitude<=combined*combined+.000001f;
         }
         static int Cast(CombatShape s,RaycastHit[] results,PredictionManager manager,double history)
         {

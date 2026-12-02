@@ -16,6 +16,9 @@ namespace CapsuleGame.Combat
         public ulong tick;
         public double historyTick,colliderTick;
         public AbilityId ability;
+        public AbilityDefinitionId definition;
+        public uint pulse;
+        public byte emission,pass;
         public CombatFailure failure;
         public CombatShape shape,targetShape;
         public Vector3 point,normal;
@@ -103,11 +106,12 @@ namespace CapsuleGame.Combat
         }
         public static bool Equivalent(in CombatTraceRecord a,in CombatTraceRecord b)
         {
-            if(a.effect!=b.effect||a.failure!=b.failure||a.target!=b.target||a.targetLife!=b.targetLife||a.hasContact!=b.hasContact)return false;
+            if(a.definition!=b.definition||a.pulse!=b.pulse||a.emission!=b.emission||a.pass!=b.pass||a.effect!=b.effect||a.failure!=b.failure||a.target!=b.target||a.targetLife!=b.targetLife||a.hasContact!=b.hasContact)return false;
             if(a.effect)return a.damage==b.damage&&a.health==b.health&&a.shield==b.shield;
             return a.shape.kind==b.shape.kind&&a.shape.mask==b.shape.mask&&a.shape.swept==b.shape.swept&&
                 (a.shape.origin-b.shape.origin).sqrMagnitude<=.0001f&&(a.shape.end-b.shape.end).sqrMagnitude<=.0001f&&
                 (a.shape.extents-b.shape.extents).sqrMagnitude<=.000001f&&Mathf.Abs(a.shape.radius-b.shape.radius)<=.0001f&&
+                Mathf.Abs(a.shape.innerRadius-b.shape.innerRadius)<=.0001f&&Mathf.Abs(a.shape.angle-b.shape.angle)<=.0001f&&
                 Mathf.Abs(Quaternion.Dot(a.shape.rotation,b.shape.rotation))>=.99999f&&
                 (!a.hasContact||(a.point-b.point).sqrMagnitude<=.0001f)&&a.historical==b.historical&&(!a.historical||Math.Abs(a.historyTick-b.historyTick)<=.02);
         }
@@ -132,11 +136,11 @@ namespace CapsuleGame.Combat
             if(_pendingCount==Capacity){_pendingRead=(_pendingRead+1)%Capacity;_pendingCount--;Dropped++;}
             Pending[(_pendingRead+_pendingCount)%Capacity]=record;_pendingCount++;
         }
-        public static void Record(CombatWorld world,ActorKey source,uint activation,AbilityId ability,CombatShape shape,CombatContact hit,CombatFailure failure,double history)
+        public static void Record(CombatWorld world,ActorKey source,uint activation,AbilityId ability,CombatShape shape,CombatContact hit,CombatFailure failure,double history,AbilityDefinitionId definition=AbilityDefinitionId.None,uint pulse=0,byte emission=0,byte pass=0)
         {
             if(!Enabled)return;
             var record=new CombatTraceRecord {actor=source.id,life=source.life,
-                activation=activation,ability=ability,shape=shape,failure=failure,historyTick=history,historical=history>=0,
+                activation=activation,ability=ability,definition=definition,pulse=pulse,emission=emission,pass=pass,shape=shape,failure=failure,historyTick=history,historical=history>=0,
                 hasContact=hit.collider,point=hit.point,normal=hit.normal,distance=hit.distance};
             if(hit.actor)
             {
@@ -153,7 +157,7 @@ namespace CapsuleGame.Combat
         {
             if(!Enabled||!hit.target)return;
             Emit(world,new CombatTraceRecord {effect=true,actor=hit.sourceKey.id,life=hit.sourceKey.life,activation=hit.activation,
-                ability=hit.ability,target=hit.targetKey.id,targetLife=hit.targetKey.life,damage=damage,health=hit.target.State.health,shield=hit.target.State.shield,
+                ability=hit.ability,definition=hit.definition,pulse=hit.pulse,emission=hit.emission,pass=hit.pass,target=hit.targetKey.id,targetLife=hit.targetKey.life,damage=damage,health=hit.target.State.health,shield=hit.target.State.shield,
                 hasTargetShape=hit.target.hurtbox,targetShape=hit.target.hurtbox?hit.target.hurtbox.Shape:default});
         }
         public static void Flush()

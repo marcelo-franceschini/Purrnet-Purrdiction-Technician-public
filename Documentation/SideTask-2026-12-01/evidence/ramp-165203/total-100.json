@@ -1,0 +1,25 @@
+{
+ "status": "INCOMPLETE",
+ "failure": "memory pressure: Host memory pressure: 758 MiB available (< 768)",
+ "budgetFailures": [],
+ "platform": "Linux x86_64 Mono",
+ "sourceDigest": "1dd07fa318b27e1ddfac6ce1e9f578e6c28a01a9c2c4bea58ccc8df6383fd0f8",
+ "args": {
+  "clients": 12,
+  "seconds": 120,
+  "mode": "mixed",
+  "fps": 15,
+  "ramp": 30,
+  "sample": 2,
+  "latency": 0,
+  "jitter": 0,
+  "loss": 0,
+  "variant": "capacity",
+  "server_bots": 88,
+  "stages": "2,8,16",
+  "sync_probe": true
+ },
+ "artifacts": "/home/kenzorx/Documents/Old Projects/Purrnet-Purrdiction-Technician/TestResults/Linux/Load-capacity/c45cc5853ccb44558f059b89bb78018d",
+ "reliability": null,
+ "metrics": {}
+}

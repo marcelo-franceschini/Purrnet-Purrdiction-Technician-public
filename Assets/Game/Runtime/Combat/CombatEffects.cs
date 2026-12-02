@@ -8,8 +8,10 @@ namespace CapsuleGame.Combat
         public ActorKey sourceKey,targetKey;
         public uint activation;
         public AbilityId ability;
+        public AbilityDefinitionId definition;
         public ModifierId modifier;
         public uint pulse;
+        public byte emission,pass;
         public int damage,slow,stun;
         public Vector3 knock;
     }
@@ -27,7 +29,7 @@ namespace CapsuleGame.Combat
             {
                 target.deaths++;target.respawnAt=tick+CombatContract.RespawnTicks;
                 target.shieldRechargeAt=0;
-                target.slowUntil=target.stunUntil=target.silenceUntil=0;ModifierEffects.ClearDot(ref target);
+                target.slowUntil=target.stunUntil=target.silenceUntil=target.bindUntil=0;ModifierEffects.ClearDot(ref target);
                 AbilitySimulation.Cancel(ref target,tick,false);target.external=Vector3.zero;
             }
             else

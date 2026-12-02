@@ -39,7 +39,11 @@ namespace CapsuleGame
             _clockFrame=Time.frameCount;_recoveryFrame=-1;Capture(_motor.Snapshot);
         }
         public void RequestWeapon(AbilityId id)=>_combat.RequestWeapon(id);
+        public void RequestDefinition(AbilityDefinitionId id)=>_combat.RequestDefinition(id);
         public void RequestModifier(ModifierId id)=>_combat.RequestModifier(id);
+#if UNITY_EDITOR
+        public CombatInputCapture.CaptureDiagnostics CombatDiagnostics => _combat.Diagnostics;
+#endif
         void Seed(in CapsuleMotor.MoveState state)
         {
             if (_seeded) return;
@@ -65,6 +69,9 @@ namespace CapsuleGame
             input.combat=_combat.Read(state.combat,localTick,actorId,ownerId);
 #if CAPSULE_SMOKE_TESTS
             if (CapsuleSmokeAgent.TryRead(state, ref input)) return input;
+#endif
+#if !UNITY_SERVER
+            if (LabBotWalker.TryRead(ref input)) return input;
 #endif
             if (!TryGetKeyboard(out var k)) return input;
             var keys = new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0),

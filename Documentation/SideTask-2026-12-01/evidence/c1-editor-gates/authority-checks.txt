@@ -1,0 +1,912 @@
+PASS 30 admitted players plus authored targets fit bounded actor storage
+PASS per-source projectile/area limits fit30-player world capacity
+PASS strict network rules accepted
+PASS unsafe rule rejected _defaultRpcRules.ignoreRequireServerAttribute
+PASS unsafe rule rejected _defaultRpcRules.ignoreRequireOwnerAttribute
+PASS unsafe rule rejected _defaultRpcRules.targetRpcsCanTargetServer
+PASS unsafe rule rejected _hostMigrationRules.sharePlayerCookiesWithPeers
+PASS client network-spawn permission rejected
+PASS missing authority rules rejected
+PASS movement finite bounded 0/0
+PASS movement finite bounded 0/1
+PASS movement finite bounded 0/-1
+PASS movement finite bounded 0/3.402823E+38
+PASS movement finite bounded 0/-3.402823E+38
+PASS movement finite bounded 0/1.401298E-45
+PASS movement finite bounded 0/NaN
+PASS movement finite bounded 0/Infinity
+PASS movement finite bounded 0/-Infinity
+PASS movement finite bounded 1/0
+PASS movement finite bounded 1/1
+PASS movement finite bounded 1/-1
+PASS movement finite bounded 1/3.402823E+38
+PASS movement finite bounded 1/-3.402823E+38
+PASS movement finite bounded 1/1.401298E-45
+PASS movement finite bounded 1/NaN
+PASS movement finite bounded 1/Infinity
+PASS movement finite bounded 1/-Infinity
+PASS movement finite bounded -1/0
+PASS movement finite bounded -1/1
+PASS movement finite bounded -1/-1
+PASS movement finite bounded -1/3.402823E+38
+PASS movement finite bounded -1/-3.402823E+38
+PASS movement finite bounded -1/1.401298E-45
+PASS movement finite bounded -1/NaN
+PASS movement finite bounded -1/Infinity
+PASS movement finite bounded -1/-Infinity
+PASS movement finite bounded 3.402823E+38/0
+PASS movement finite bounded 3.402823E+38/1
+PASS movement finite bounded 3.402823E+38/-1
+PASS movement finite bounded 3.402823E+38/3.402823E+38
+PASS movement finite bounded 3.402823E+38/-3.402823E+38
+PASS movement finite bounded 3.402823E+38/1.401298E-45
+PASS movement finite bounded 3.402823E+38/NaN
+PASS movement finite bounded 3.402823E+38/Infinity
+PASS movement finite bounded 3.402823E+38/-Infinity
+PASS movement finite bounded -3.402823E+38/0
+PASS movement finite bounded -3.402823E+38/1
+PASS movement finite bounded -3.402823E+38/-1
+PASS movement finite bounded -3.402823E+38/3.402823E+38
+PASS movement finite bounded -3.402823E+38/-3.402823E+38
+PASS movement finite bounded -3.402823E+38/1.401298E-45
+PASS movement finite bounded -3.402823E+38/NaN
+PASS movement finite bounded -3.402823E+38/Infinity
+PASS movement finite bounded -3.402823E+38/-Infinity
+PASS movement finite bounded 1.401298E-45/0
+PASS movement finite bounded 1.401298E-45/1
+PASS movement finite bounded 1.401298E-45/-1
+PASS movement finite bounded 1.401298E-45/3.402823E+38
+PASS movement finite bounded 1.401298E-45/-3.402823E+38
+PASS movement finite bounded 1.401298E-45/1.401298E-45
+PASS movement finite bounded 1.401298E-45/NaN
+PASS movement finite bounded 1.401298E-45/Infinity
+PASS movement finite bounded 1.401298E-45/-Infinity
+PASS movement finite bounded NaN/0
+PASS movement finite bounded NaN/1
+PASS movement finite bounded NaN/-1
+PASS movement finite bounded NaN/3.402823E+38
+PASS movement finite bounded NaN/-3.402823E+38
+PASS movement finite bounded NaN/1.401298E-45
+PASS movement finite bounded NaN/NaN
+PASS movement finite bounded NaN/Infinity
+PASS movement finite bounded NaN/-Infinity
+PASS movement finite bounded Infinity/0
+PASS movement finite bounded Infinity/1
+PASS movement finite bounded Infinity/-1
+PASS movement finite bounded Infinity/3.402823E+38
+PASS movement finite bounded Infinity/-3.402823E+38
+PASS movement finite bounded Infinity/1.401298E-45
+PASS movement finite bounded Infinity/NaN
+PASS movement finite bounded Infinity/Infinity
+PASS movement finite bounded Infinity/-Infinity
+PASS movement finite bounded -Infinity/0
+PASS movement finite bounded -Infinity/1
+PASS movement finite bounded -Infinity/-1
+PASS movement finite bounded -Infinity/3.402823E+38
+PASS movement finite bounded -Infinity/-3.402823E+38
+PASS movement finite bounded -Infinity/1.401298E-45
+PASS movement finite bounded -Infinity/NaN
+PASS movement finite bounded -Infinity/Infinity
+PASS movement finite bounded -Infinity/-Infinity
+PASS batch boundary 0
+PASS batch boundary 1
+PASS batch boundary 2
+PASS batch boundary 3
+PASS batch boundary 4
+PASS batch boundary 5
+PASS batch boundary 6
+PASS batch boundary 7
+PASS batch boundary 8
+PASS batch boundary 9
+PASS batch boundary 10
+PASS batch boundary 11
+PASS batch boundary 12
+PASS batch boundary 13
+PASS batch boundary 14
+PASS batch boundary 15
+PASS batch boundary 16
+PASS batch boundary 17
+PASS batch boundary 18
+PASS batch boundary 19
+PASS batch boundary 20
+PASS batch boundary 21
+PASS batch boundary 22
+PASS batch boundary 23
+PASS batch boundary 24
+PASS batch boundary 25
+PASS batch boundary 26
+PASS batch boundary 27
+PASS batch boundary 28
+PASS batch boundary 29
+PASS batch boundary 30
+PASS batch boundary 31
+PASS batch boundary 32
+PASS batch boundary 33
+PASS batch boundary 34
+PASS batch boundary 35
+PASS batch boundary 36
+PASS batch boundary 37
+PASS batch boundary 38
+PASS batch boundary 39
+PASS batch boundary 40
+PASS batch boundary 41
+PASS batch boundary 42
+PASS batch boundary 43
+PASS batch boundary 44
+PASS batch boundary 45
+PASS batch boundary 46
+PASS batch boundary 47
+PASS batch boundary 48
+PASS batch boundary 49
+PASS batch boundary 50
+PASS batch boundary 51
+PASS batch boundary 52
+PASS batch boundary 53
+PASS batch boundary 54
+PASS batch boundary 55
+PASS batch boundary 56
+PASS batch boundary 57
+PASS batch boundary 58
+PASS batch boundary 59
+PASS batch boundary 60
+PASS batch boundary 61
+PASS batch boundary 62
+PASS batch boundary 63
+PASS batch boundary 64
+PASS batch boundary 65
+PASS batch boundary 66
+PASS batch boundary 67
+PASS batch boundary 68
+PASS batch boundary 69
+PASS batch boundary 70
+PASS batch boundary 71
+PASS batch boundary 72
+PASS batch boundary 73
+PASS batch boundary 74
+PASS batch boundary 75
+PASS batch boundary 76
+PASS batch boundary 77
+PASS batch boundary 78
+PASS batch boundary 79
+PASS batch boundary 80
+PASS batch boundary 81
+PASS batch boundary 82
+PASS batch boundary 83
+PASS batch boundary 84
+PASS batch boundary 85
+PASS batch boundary 86
+PASS batch boundary 87
+PASS batch boundary 88
+PASS batch boundary 89
+PASS batch boundary 90
+PASS batch boundary 91
+PASS batch boundary 92
+PASS batch boundary 93
+PASS batch boundary 94
+PASS batch boundary 95
+PASS batch boundary 96
+PASS batch boundary 97
+PASS batch boundary 98
+PASS batch boundary 99
+PASS batch boundary 100
+PASS batch boundary 101
+PASS batch boundary 102
+PASS batch boundary 103
+PASS batch boundary 104
+PASS batch boundary 105
+PASS batch boundary 106
+PASS batch boundary 107
+PASS batch boundary 108
+PASS batch boundary 109
+PASS batch boundary 110
+PASS batch boundary 111
+PASS batch boundary 112
+PASS batch boundary 113
+PASS batch boundary 114
+PASS batch boundary 115
+PASS batch boundary 116
+PASS batch boundary 117
+PASS batch boundary 118
+PASS batch boundary 119
+PASS batch boundary 120
+PASS batch boundary 121
+PASS batch boundary 122
+PASS batch boundary 123
+PASS batch boundary 124
+PASS batch boundary 125
+PASS batch boundary 126
+PASS batch boundary 127
+PASS batch boundary 128
+PASS batch boundary 129
+PASS batch boundary 130
+PASS batch boundary 131
+PASS batch boundary 132
+PASS batch boundary 133
+PASS batch boundary 134
+PASS batch boundary 135
+PASS batch boundary 136
+PASS batch boundary 137
+PASS batch boundary 138
+PASS batch boundary 139
+PASS batch boundary 140
+PASS batch boundary 141
+PASS batch boundary 142
+PASS batch boundary 143
+PASS batch boundary 144
+PASS batch boundary 145
+PASS batch boundary 146
+PASS batch boundary 147
+PASS batch boundary 148
+PASS batch boundary 149
+PASS batch boundary 150
+PASS batch boundary 151
+PASS batch boundary 152
+PASS batch boundary 153
+PASS batch boundary 154
+PASS batch boundary 155
+PASS batch boundary 156
+PASS batch boundary 157
+PASS batch boundary 158
+PASS batch boundary 159
+PASS batch boundary 160
+PASS batch boundary 161
+PASS batch boundary 162
+PASS batch boundary 163
+PASS batch boundary 164
+PASS batch boundary 165
+PASS batch boundary 166
+PASS batch boundary 167
+PASS batch boundary 168
+PASS batch boundary 169
+PASS batch boundary 170
+PASS batch boundary 171
+PASS batch boundary 172
+PASS batch boundary 173
+PASS batch boundary 174
+PASS batch boundary 175
+PASS batch boundary 176
+PASS batch boundary 177
+PASS batch boundary 178
+PASS batch boundary 179
+PASS batch boundary 180
+PASS batch boundary 181
+PASS batch boundary 182
+PASS batch boundary 183
+PASS batch boundary 184
+PASS batch boundary 185
+PASS batch boundary 186
+PASS batch boundary 187
+PASS batch boundary 188
+PASS batch boundary 189
+PASS batch boundary 190
+PASS batch boundary 191
+PASS batch boundary 192
+PASS batch boundary 193
+PASS batch boundary 194
+PASS batch boundary 195
+PASS batch boundary 196
+PASS batch boundary 197
+PASS batch boundary 198
+PASS batch boundary 199
+PASS batch boundary 200
+PASS batch boundary 201
+PASS batch boundary 202
+PASS batch boundary 203
+PASS batch boundary 204
+PASS batch boundary 205
+PASS batch boundary 206
+PASS batch boundary 207
+PASS batch boundary 208
+PASS batch boundary 209
+PASS batch boundary 210
+PASS batch boundary 211
+PASS batch boundary 212
+PASS batch boundary 213
+PASS batch boundary 214
+PASS batch boundary 215
+PASS batch boundary 216
+PASS batch boundary 217
+PASS batch boundary 218
+PASS batch boundary 219
+PASS batch boundary 220
+PASS batch boundary 221
+PASS batch boundary 222
+PASS batch boundary 223
+PASS batch boundary 224
+PASS batch boundary 225
+PASS batch boundary 226
+PASS batch boundary 227
+PASS batch boundary 228
+PASS batch boundary 229
+PASS batch boundary 230
+PASS batch boundary 231
+PASS batch boundary 232
+PASS batch boundary 233
+PASS batch boundary 234
+PASS batch boundary 235
+PASS batch boundary 236
+PASS batch boundary 237
+PASS batch boundary 238
+PASS batch boundary 239
+PASS batch boundary 240
+PASS batch boundary 241
+PASS batch boundary 242
+PASS batch boundary 243
+PASS batch boundary 244
+PASS batch boundary 245
+PASS batch boundary 246
+PASS batch boundary 247
+PASS batch boundary 248
+PASS batch boundary 249
+PASS batch boundary 250
+PASS batch boundary 251
+PASS batch boundary 252
+PASS batch boundary 253
+PASS batch boundary 254
+PASS batch boundary 255
+PASS near cooldown waits without payment or timestamp refresh
+PASS near cooldown cannot execute one tick early
+PASS near cooldown commits exactly at server deadline
+PASS buffered delivery repeat cannot pay or activate twice
+PASS cooldown beyond six tick window still rejected
+PASS near cooldown does not extend original expiry
+PASS near cooldown preserves frozen modifier across later selection
+PASS weapon switch cancels near cooldown intent
+PASS stun clears near cooldown intent permanently
+PASS silence clears near cooldown spell intent
+PASS near cooldown rechecks actual resources at commit
+PASS newest near cooldown request supersedes older intent
+PASS near cooldown intent cannot cross lifetime
+PASS active dash cannot queue near cooldown attack
+PASS near cooldown rollback replay reproduces complete state
+PASS four near cooldown presses produce only newest single cast
+PASS invalid trigger cannot activate 4
+PASS invalid trigger cannot activate 5
+PASS invalid trigger cannot activate 6
+PASS invalid trigger cannot activate 7
+PASS invalid trigger cannot activate 8
+PASS invalid trigger cannot activate 9
+PASS invalid trigger cannot activate 10
+PASS invalid trigger cannot activate 11
+PASS invalid trigger cannot activate 12
+PASS invalid trigger cannot activate 13
+PASS invalid trigger cannot activate 14
+PASS invalid trigger cannot activate 15
+PASS invalid trigger cannot activate 16
+PASS invalid trigger cannot activate 17
+PASS invalid trigger cannot activate 18
+PASS invalid trigger cannot activate 19
+PASS invalid trigger cannot activate 20
+PASS invalid trigger cannot activate 21
+PASS invalid trigger cannot activate 22
+PASS invalid trigger cannot activate 23
+PASS invalid trigger cannot activate 24
+PASS invalid trigger cannot activate 25
+PASS invalid trigger cannot activate 26
+PASS invalid trigger cannot activate 27
+PASS invalid trigger cannot activate 28
+PASS invalid trigger cannot activate 29
+PASS invalid trigger cannot activate 30
+PASS invalid trigger cannot activate 31
+PASS invalid trigger cannot activate 32
+PASS invalid trigger cannot activate 33
+PASS invalid trigger cannot activate 34
+PASS invalid trigger cannot activate 35
+PASS invalid trigger cannot activate 36
+PASS invalid trigger cannot activate 37
+PASS invalid trigger cannot activate 38
+PASS invalid trigger cannot activate 39
+PASS invalid trigger cannot activate 40
+PASS invalid trigger cannot activate 41
+PASS invalid trigger cannot activate 42
+PASS invalid trigger cannot activate 43
+PASS invalid trigger cannot activate 44
+PASS invalid trigger cannot activate 45
+PASS invalid trigger cannot activate 46
+PASS invalid trigger cannot activate 47
+PASS invalid trigger cannot activate 48
+PASS invalid trigger cannot activate 49
+PASS invalid trigger cannot activate 50
+PASS invalid trigger cannot activate 51
+PASS invalid trigger cannot activate 52
+PASS invalid trigger cannot activate 53
+PASS invalid trigger cannot activate 54
+PASS invalid trigger cannot activate 55
+PASS invalid trigger cannot activate 56
+PASS invalid trigger cannot activate 57
+PASS invalid trigger cannot activate 58
+PASS invalid trigger cannot activate 59
+PASS invalid trigger cannot activate 60
+PASS invalid trigger cannot activate 61
+PASS invalid trigger cannot activate 62
+PASS invalid trigger cannot activate 63
+PASS invalid trigger cannot activate 64
+PASS invalid trigger cannot activate 65
+PASS invalid trigger cannot activate 66
+PASS invalid trigger cannot activate 67
+PASS invalid trigger cannot activate 68
+PASS invalid trigger cannot activate 69
+PASS invalid trigger cannot activate 70
+PASS invalid trigger cannot activate 71
+PASS invalid trigger cannot activate 72
+PASS invalid trigger cannot activate 73
+PASS invalid trigger cannot activate 74
+PASS invalid trigger cannot activate 75
+PASS invalid trigger cannot activate 76
+PASS invalid trigger cannot activate 77
+PASS invalid trigger cannot activate 78
+PASS invalid trigger cannot activate 79
+PASS invalid trigger cannot activate 80
+PASS invalid trigger cannot activate 81
+PASS invalid trigger cannot activate 82
+PASS invalid trigger cannot activate 83
+PASS invalid trigger cannot activate 84
+PASS invalid trigger cannot activate 85
+PASS invalid trigger cannot activate 86
+PASS invalid trigger cannot activate 87
+PASS invalid trigger cannot activate 88
+PASS invalid trigger cannot activate 89
+PASS invalid trigger cannot activate 90
+PASS invalid trigger cannot activate 91
+PASS invalid trigger cannot activate 92
+PASS invalid trigger cannot activate 93
+PASS invalid trigger cannot activate 94
+PASS invalid trigger cannot activate 95
+PASS invalid trigger cannot activate 96
+PASS invalid trigger cannot activate 97
+PASS invalid trigger cannot activate 98
+PASS invalid trigger cannot activate 99
+PASS invalid trigger cannot activate 100
+PASS invalid trigger cannot activate 101
+PASS invalid trigger cannot activate 102
+PASS invalid trigger cannot activate 103
+PASS invalid trigger cannot activate 104
+PASS invalid trigger cannot activate 105
+PASS invalid trigger cannot activate 106
+PASS invalid trigger cannot activate 107
+PASS invalid trigger cannot activate 108
+PASS invalid trigger cannot activate 109
+PASS invalid trigger cannot activate 110
+PASS invalid trigger cannot activate 111
+PASS invalid trigger cannot activate 112
+PASS invalid trigger cannot activate 113
+PASS invalid trigger cannot activate 114
+PASS invalid trigger cannot activate 115
+PASS invalid trigger cannot activate 116
+PASS invalid trigger cannot activate 117
+PASS invalid trigger cannot activate 118
+PASS invalid trigger cannot activate 119
+PASS invalid trigger cannot activate 120
+PASS invalid trigger cannot activate 121
+PASS invalid trigger cannot activate 122
+PASS invalid trigger cannot activate 123
+PASS invalid trigger cannot activate 124
+PASS invalid trigger cannot activate 125
+PASS invalid trigger cannot activate 126
+PASS invalid trigger cannot activate 127
+PASS invalid trigger cannot activate 128
+PASS invalid trigger cannot activate 129
+PASS invalid trigger cannot activate 130
+PASS invalid trigger cannot activate 131
+PASS invalid trigger cannot activate 132
+PASS invalid trigger cannot activate 133
+PASS invalid trigger cannot activate 134
+PASS invalid trigger cannot activate 135
+PASS invalid trigger cannot activate 136
+PASS invalid trigger cannot activate 137
+PASS invalid trigger cannot activate 138
+PASS invalid trigger cannot activate 139
+PASS invalid trigger cannot activate 140
+PASS invalid trigger cannot activate 141
+PASS invalid trigger cannot activate 142
+PASS invalid trigger cannot activate 143
+PASS invalid trigger cannot activate 144
+PASS invalid trigger cannot activate 145
+PASS invalid trigger cannot activate 146
+PASS invalid trigger cannot activate 147
+PASS invalid trigger cannot activate 148
+PASS invalid trigger cannot activate 149
+PASS invalid trigger cannot activate 150
+PASS invalid trigger cannot activate 151
+PASS invalid trigger cannot activate 152
+PASS invalid trigger cannot activate 153
+PASS invalid trigger cannot activate 154
+PASS invalid trigger cannot activate 155
+PASS invalid trigger cannot activate 156
+PASS invalid trigger cannot activate 157
+PASS invalid trigger cannot activate 158
+PASS invalid trigger cannot activate 159
+PASS invalid trigger cannot activate 160
+PASS invalid trigger cannot activate 161
+PASS invalid trigger cannot activate 162
+PASS invalid trigger cannot activate 163
+PASS invalid trigger cannot activate 164
+PASS invalid trigger cannot activate 165
+PASS invalid trigger cannot activate 166
+PASS invalid trigger cannot activate 167
+PASS invalid trigger cannot activate 168
+PASS invalid trigger cannot activate 169
+PASS invalid trigger cannot activate 170
+PASS invalid trigger cannot activate 171
+PASS invalid trigger cannot activate 172
+PASS invalid trigger cannot activate 173
+PASS invalid trigger cannot activate 174
+PASS invalid trigger cannot activate 175
+PASS invalid trigger cannot activate 176
+PASS invalid trigger cannot activate 177
+PASS invalid trigger cannot activate 178
+PASS invalid trigger cannot activate 179
+PASS invalid trigger cannot activate 180
+PASS invalid trigger cannot activate 181
+PASS invalid trigger cannot activate 182
+PASS invalid trigger cannot activate 183
+PASS invalid trigger cannot activate 184
+PASS invalid trigger cannot activate 185
+PASS invalid trigger cannot activate 186
+PASS invalid trigger cannot activate 187
+PASS invalid trigger cannot activate 188
+PASS invalid trigger cannot activate 189
+PASS invalid trigger cannot activate 190
+PASS invalid trigger cannot activate 191
+PASS invalid trigger cannot activate 192
+PASS invalid trigger cannot activate 193
+PASS invalid trigger cannot activate 194
+PASS invalid trigger cannot activate 195
+PASS invalid trigger cannot activate 196
+PASS invalid trigger cannot activate 197
+PASS invalid trigger cannot activate 198
+PASS invalid trigger cannot activate 199
+PASS invalid trigger cannot activate 200
+PASS invalid trigger cannot activate 201
+PASS invalid trigger cannot activate 202
+PASS invalid trigger cannot activate 203
+PASS invalid trigger cannot activate 204
+PASS invalid trigger cannot activate 205
+PASS invalid trigger cannot activate 206
+PASS invalid trigger cannot activate 207
+PASS invalid trigger cannot activate 208
+PASS invalid trigger cannot activate 209
+PASS invalid trigger cannot activate 210
+PASS invalid trigger cannot activate 211
+PASS invalid trigger cannot activate 212
+PASS invalid trigger cannot activate 213
+PASS invalid trigger cannot activate 214
+PASS invalid trigger cannot activate 215
+PASS invalid trigger cannot activate 216
+PASS invalid trigger cannot activate 217
+PASS invalid trigger cannot activate 218
+PASS invalid trigger cannot activate 219
+PASS invalid trigger cannot activate 220
+PASS invalid trigger cannot activate 221
+PASS invalid trigger cannot activate 222
+PASS invalid trigger cannot activate 223
+PASS invalid trigger cannot activate 224
+PASS invalid trigger cannot activate 225
+PASS invalid trigger cannot activate 226
+PASS invalid trigger cannot activate 227
+PASS invalid trigger cannot activate 228
+PASS invalid trigger cannot activate 229
+PASS invalid trigger cannot activate 230
+PASS invalid trigger cannot activate 231
+PASS invalid trigger cannot activate 232
+PASS invalid trigger cannot activate 233
+PASS invalid trigger cannot activate 234
+PASS invalid trigger cannot activate 235
+PASS invalid trigger cannot activate 236
+PASS invalid trigger cannot activate 237
+PASS invalid trigger cannot activate 238
+PASS invalid trigger cannot activate 239
+PASS invalid trigger cannot activate 240
+PASS invalid trigger cannot activate 241
+PASS invalid trigger cannot activate 242
+PASS invalid trigger cannot activate 243
+PASS invalid trigger cannot activate 244
+PASS invalid trigger cannot activate 245
+PASS invalid trigger cannot activate 246
+PASS invalid trigger cannot activate 247
+PASS invalid trigger cannot activate 248
+PASS invalid trigger cannot activate 249
+PASS invalid trigger cannot activate 250
+PASS invalid trigger cannot activate 251
+PASS invalid trigger cannot activate 252
+PASS invalid trigger cannot activate 253
+PASS invalid trigger cannot activate 254
+PASS invalid trigger cannot activate 255
+PASS invalid modifier cannot alter selection 6
+PASS invalid modifier cannot alter selection 7
+PASS invalid modifier cannot alter selection 8
+PASS invalid modifier cannot alter selection 9
+PASS invalid modifier cannot alter selection 10
+PASS invalid modifier cannot alter selection 11
+PASS invalid modifier cannot alter selection 12
+PASS invalid modifier cannot alter selection 13
+PASS invalid modifier cannot alter selection 14
+PASS invalid modifier cannot alter selection 15
+PASS invalid modifier cannot alter selection 16
+PASS invalid modifier cannot alter selection 17
+PASS invalid modifier cannot alter selection 18
+PASS invalid modifier cannot alter selection 19
+PASS invalid modifier cannot alter selection 20
+PASS invalid modifier cannot alter selection 21
+PASS invalid modifier cannot alter selection 22
+PASS invalid modifier cannot alter selection 23
+PASS invalid modifier cannot alter selection 24
+PASS invalid modifier cannot alter selection 25
+PASS invalid modifier cannot alter selection 26
+PASS invalid modifier cannot alter selection 27
+PASS invalid modifier cannot alter selection 28
+PASS invalid modifier cannot alter selection 29
+PASS invalid modifier cannot alter selection 30
+PASS invalid modifier cannot alter selection 31
+PASS invalid modifier cannot alter selection 32
+PASS invalid modifier cannot alter selection 33
+PASS invalid modifier cannot alter selection 34
+PASS invalid modifier cannot alter selection 35
+PASS invalid modifier cannot alter selection 36
+PASS invalid modifier cannot alter selection 37
+PASS invalid modifier cannot alter selection 38
+PASS invalid modifier cannot alter selection 39
+PASS invalid modifier cannot alter selection 40
+PASS invalid modifier cannot alter selection 41
+PASS invalid modifier cannot alter selection 42
+PASS invalid modifier cannot alter selection 43
+PASS invalid modifier cannot alter selection 44
+PASS invalid modifier cannot alter selection 45
+PASS invalid modifier cannot alter selection 46
+PASS invalid modifier cannot alter selection 47
+PASS invalid modifier cannot alter selection 48
+PASS invalid modifier cannot alter selection 49
+PASS invalid modifier cannot alter selection 50
+PASS invalid modifier cannot alter selection 51
+PASS invalid modifier cannot alter selection 52
+PASS invalid modifier cannot alter selection 53
+PASS invalid modifier cannot alter selection 54
+PASS invalid modifier cannot alter selection 55
+PASS invalid modifier cannot alter selection 56
+PASS invalid modifier cannot alter selection 57
+PASS invalid modifier cannot alter selection 58
+PASS invalid modifier cannot alter selection 59
+PASS invalid modifier cannot alter selection 60
+PASS invalid modifier cannot alter selection 61
+PASS invalid modifier cannot alter selection 62
+PASS invalid modifier cannot alter selection 63
+PASS invalid modifier cannot alter selection 64
+PASS invalid modifier cannot alter selection 65
+PASS invalid modifier cannot alter selection 66
+PASS invalid modifier cannot alter selection 67
+PASS invalid modifier cannot alter selection 68
+PASS invalid modifier cannot alter selection 69
+PASS invalid modifier cannot alter selection 70
+PASS invalid modifier cannot alter selection 71
+PASS invalid modifier cannot alter selection 72
+PASS invalid modifier cannot alter selection 73
+PASS invalid modifier cannot alter selection 74
+PASS invalid modifier cannot alter selection 75
+PASS invalid modifier cannot alter selection 76
+PASS invalid modifier cannot alter selection 77
+PASS invalid modifier cannot alter selection 78
+PASS invalid modifier cannot alter selection 79
+PASS invalid modifier cannot alter selection 80
+PASS invalid modifier cannot alter selection 81
+PASS invalid modifier cannot alter selection 82
+PASS invalid modifier cannot alter selection 83
+PASS invalid modifier cannot alter selection 84
+PASS invalid modifier cannot alter selection 85
+PASS invalid modifier cannot alter selection 86
+PASS invalid modifier cannot alter selection 87
+PASS invalid modifier cannot alter selection 88
+PASS invalid modifier cannot alter selection 89
+PASS invalid modifier cannot alter selection 90
+PASS invalid modifier cannot alter selection 91
+PASS invalid modifier cannot alter selection 92
+PASS invalid modifier cannot alter selection 93
+PASS invalid modifier cannot alter selection 94
+PASS invalid modifier cannot alter selection 95
+PASS invalid modifier cannot alter selection 96
+PASS invalid modifier cannot alter selection 97
+PASS invalid modifier cannot alter selection 98
+PASS invalid modifier cannot alter selection 99
+PASS invalid modifier cannot alter selection 100
+PASS invalid modifier cannot alter selection 101
+PASS invalid modifier cannot alter selection 102
+PASS invalid modifier cannot alter selection 103
+PASS invalid modifier cannot alter selection 104
+PASS invalid modifier cannot alter selection 105
+PASS invalid modifier cannot alter selection 106
+PASS invalid modifier cannot alter selection 107
+PASS invalid modifier cannot alter selection 108
+PASS invalid modifier cannot alter selection 109
+PASS invalid modifier cannot alter selection 110
+PASS invalid modifier cannot alter selection 111
+PASS invalid modifier cannot alter selection 112
+PASS invalid modifier cannot alter selection 113
+PASS invalid modifier cannot alter selection 114
+PASS invalid modifier cannot alter selection 115
+PASS invalid modifier cannot alter selection 116
+PASS invalid modifier cannot alter selection 117
+PASS invalid modifier cannot alter selection 118
+PASS invalid modifier cannot alter selection 119
+PASS invalid modifier cannot alter selection 120
+PASS invalid modifier cannot alter selection 121
+PASS invalid modifier cannot alter selection 122
+PASS invalid modifier cannot alter selection 123
+PASS invalid modifier cannot alter selection 124
+PASS invalid modifier cannot alter selection 125
+PASS invalid modifier cannot alter selection 126
+PASS invalid modifier cannot alter selection 127
+PASS invalid modifier cannot alter selection 128
+PASS invalid modifier cannot alter selection 129
+PASS invalid modifier cannot alter selection 130
+PASS invalid modifier cannot alter selection 131
+PASS invalid modifier cannot alter selection 132
+PASS invalid modifier cannot alter selection 133
+PASS invalid modifier cannot alter selection 134
+PASS invalid modifier cannot alter selection 135
+PASS invalid modifier cannot alter selection 136
+PASS invalid modifier cannot alter selection 137
+PASS invalid modifier cannot alter selection 138
+PASS invalid modifier cannot alter selection 139
+PASS invalid modifier cannot alter selection 140
+PASS invalid modifier cannot alter selection 141
+PASS invalid modifier cannot alter selection 142
+PASS invalid modifier cannot alter selection 143
+PASS invalid modifier cannot alter selection 144
+PASS invalid modifier cannot alter selection 145
+PASS invalid modifier cannot alter selection 146
+PASS invalid modifier cannot alter selection 147
+PASS invalid modifier cannot alter selection 148
+PASS invalid modifier cannot alter selection 149
+PASS invalid modifier cannot alter selection 150
+PASS invalid modifier cannot alter selection 151
+PASS invalid modifier cannot alter selection 152
+PASS invalid modifier cannot alter selection 153
+PASS invalid modifier cannot alter selection 154
+PASS invalid modifier cannot alter selection 155
+PASS invalid modifier cannot alter selection 156
+PASS invalid modifier cannot alter selection 157
+PASS invalid modifier cannot alter selection 158
+PASS invalid modifier cannot alter selection 159
+PASS invalid modifier cannot alter selection 160
+PASS invalid modifier cannot alter selection 161
+PASS invalid modifier cannot alter selection 162
+PASS invalid modifier cannot alter selection 163
+PASS invalid modifier cannot alter selection 164
+PASS invalid modifier cannot alter selection 165
+PASS invalid modifier cannot alter selection 166
+PASS invalid modifier cannot alter selection 167
+PASS invalid modifier cannot alter selection 168
+PASS invalid modifier cannot alter selection 169
+PASS invalid modifier cannot alter selection 170
+PASS invalid modifier cannot alter selection 171
+PASS invalid modifier cannot alter selection 172
+PASS invalid modifier cannot alter selection 173
+PASS invalid modifier cannot alter selection 174
+PASS invalid modifier cannot alter selection 175
+PASS invalid modifier cannot alter selection 176
+PASS invalid modifier cannot alter selection 177
+PASS invalid modifier cannot alter selection 178
+PASS invalid modifier cannot alter selection 179
+PASS invalid modifier cannot alter selection 180
+PASS invalid modifier cannot alter selection 181
+PASS invalid modifier cannot alter selection 182
+PASS invalid modifier cannot alter selection 183
+PASS invalid modifier cannot alter selection 184
+PASS invalid modifier cannot alter selection 185
+PASS invalid modifier cannot alter selection 186
+PASS invalid modifier cannot alter selection 187
+PASS invalid modifier cannot alter selection 188
+PASS invalid modifier cannot alter selection 189
+PASS invalid modifier cannot alter selection 190
+PASS invalid modifier cannot alter selection 191
+PASS invalid modifier cannot alter selection 192
+PASS invalid modifier cannot alter selection 193
+PASS invalid modifier cannot alter selection 194
+PASS invalid modifier cannot alter selection 195
+PASS invalid modifier cannot alter selection 196
+PASS invalid modifier cannot alter selection 197
+PASS invalid modifier cannot alter selection 198
+PASS invalid modifier cannot alter selection 199
+PASS invalid modifier cannot alter selection 200
+PASS invalid modifier cannot alter selection 201
+PASS invalid modifier cannot alter selection 202
+PASS invalid modifier cannot alter selection 203
+PASS invalid modifier cannot alter selection 204
+PASS invalid modifier cannot alter selection 205
+PASS invalid modifier cannot alter selection 206
+PASS invalid modifier cannot alter selection 207
+PASS invalid modifier cannot alter selection 208
+PASS invalid modifier cannot alter selection 209
+PASS invalid modifier cannot alter selection 210
+PASS invalid modifier cannot alter selection 211
+PASS invalid modifier cannot alter selection 212
+PASS invalid modifier cannot alter selection 213
+PASS invalid modifier cannot alter selection 214
+PASS invalid modifier cannot alter selection 215
+PASS invalid modifier cannot alter selection 216
+PASS invalid modifier cannot alter selection 217
+PASS invalid modifier cannot alter selection 218
+PASS invalid modifier cannot alter selection 219
+PASS invalid modifier cannot alter selection 220
+PASS invalid modifier cannot alter selection 221
+PASS invalid modifier cannot alter selection 222
+PASS invalid modifier cannot alter selection 223
+PASS invalid modifier cannot alter selection 224
+PASS invalid modifier cannot alter selection 225
+PASS invalid modifier cannot alter selection 226
+PASS invalid modifier cannot alter selection 227
+PASS invalid modifier cannot alter selection 228
+PASS invalid modifier cannot alter selection 229
+PASS invalid modifier cannot alter selection 230
+PASS invalid modifier cannot alter selection 231
+PASS invalid modifier cannot alter selection 232
+PASS invalid modifier cannot alter selection 233
+PASS invalid modifier cannot alter selection 234
+PASS invalid modifier cannot alter selection 235
+PASS invalid modifier cannot alter selection 236
+PASS invalid modifier cannot alter selection 237
+PASS invalid modifier cannot alter selection 238
+PASS invalid modifier cannot alter selection 239
+PASS invalid modifier cannot alter selection 240
+PASS invalid modifier cannot alter selection 241
+PASS invalid modifier cannot alter selection 242
+PASS invalid modifier cannot alter selection 243
+PASS invalid modifier cannot alter selection 244
+PASS invalid modifier cannot alter selection 245
+PASS invalid modifier cannot alter selection 246
+PASS invalid modifier cannot alter selection 247
+PASS invalid modifier cannot alter selection 248
+PASS invalid modifier cannot alter selection 249
+PASS invalid modifier cannot alter selection 250
+PASS invalid modifier cannot alter selection 251
+PASS invalid modifier cannot alter selection 252
+PASS invalid modifier cannot alter selection 253
+PASS invalid modifier cannot alter selection 254
+PASS invalid modifier cannot alter selection 255
+PASS bounded movement sequence 0
+PASS repeated movement edge inert 0
+PASS bounded movement sequence 1
+PASS repeated movement edge inert 1
+PASS bounded movement sequence 1024
+PASS repeated movement edge inert 1024
+PASS bounded movement sequence 1025
+PASS repeated movement edge inert 1025
+PASS bounded movement sequence 4294967295
+PASS repeated movement edge inert 4294967295
+PASS nonfinite/out-of-range aim rejected (NaN, 0.00, 0.00)
+PASS nonfinite/out-of-range aim rejected (0.00, Infinity, 0.00)
+PASS nonfinite/out-of-range aim rejected (0.00, 0.00, -Infinity)
+PASS nonfinite/out-of-range aim rejected (4097.00, 4097.00, 4097.00)
+PASS 1000 hostile/random batches remain bounded and replay exactly seed0
+PASS 1000 hostile/random batches remain bounded and replay exactly seed1
+PASS 1000 hostile/random batches remain bounded and replay exactly seed2
+PASS 1000 hostile/random batches remain bounded and replay exactly seed3
+PASS 1000 hostile/random batches remain bounded and replay exactly seed4
+PASS 1000 hostile/random batches remain bounded and replay exactly seed5
+PASS 1000 hostile/random batches remain bounded and replay exactly seed6
+PASS 1000 hostile/random batches remain bounded and replay exactly seed7
+PASS 1000 hostile/random batches remain bounded and replay exactly seed8
+PASS 1000 hostile/random batches remain bounded and replay exactly seed9
+PASS 1000 hostile/random batches remain bounded and replay exactly seed10
+PASS 1000 hostile/random batches remain bounded and replay exactly seed11
+PASS 1000 hostile/random batches remain bounded and replay exactly seed12
+PASS 1000 hostile/random batches remain bounded and replay exactly seed13
+PASS 1000 hostile/random batches remain bounded and replay exactly seed14
+PASS 1000 hostile/random batches remain bounded and replay exactly seed15
+PASS 1000 hostile/random batches remain bounded and replay exactly seed16
+PASS 1000 hostile/random batches remain bounded and replay exactly seed17
+PASS 1000 hostile/random batches remain bounded and replay exactly seed18
+PASS 1000 hostile/random batches remain bounded and replay exactly seed19
+PASS 1000 hostile/random batches remain bounded and replay exactly seed20
+PASS 1000 hostile/random batches remain bounded and replay exactly seed21
+PASS 1000 hostile/random batches remain bounded and replay exactly seed22
+PASS 1000 hostile/random batches remain bounded and replay exactly seed23
+PASS 1000 hostile/random batches remain bounded and replay exactly seed24
+PASS 1000 hostile/random batches remain bounded and replay exactly seed25
+PASS 1000 hostile/random batches remain bounded and replay exactly seed26
+PASS 1000 hostile/random batches remain bounded and replay exactly seed27
+PASS 1000 hostile/random batches remain bounded and replay exactly seed28
+PASS 1000 hostile/random batches remain bounded and replay exactly seed29
+PASS 1000 hostile/random batches remain bounded and replay exactly seed30
+PASS 1000 hostile/random batches remain bounded and replay exactly seed31
+PASS concave mesh overlap retains world candidate without unsupported closest-point warning
+PASS concave mesh still blocks actual damage visibility

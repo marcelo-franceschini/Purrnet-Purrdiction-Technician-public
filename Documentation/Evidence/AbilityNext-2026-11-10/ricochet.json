@@ -1,0 +1,7 @@
+{
+  "pass": true,
+  "observed": 147,
+  "bounces": 2,
+  "travel": 14.8771954,
+  "result": "PASS Bolt/RicochetBolt: server casts=1, target damage=15, pulses=0, local/server casts=2/2, phase=Ready, equipped=RicochetBolt, pose error=0.0000, hold override=-1"
+}

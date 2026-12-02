@@ -46,6 +46,9 @@ public static class GoldenMasterChecks
         if (EditorApplication.isPlaying) throw new InvalidOperationException("Run golden master in Edit Mode.");
         Directory.CreateDirectory("TestResults");
         File.Delete("TestResults/golden-checks.xml");
+        // Earlier suites install their own ability catalogues (CombatContract.Install) and do not restore them.
+        // The golden must measure the shipped defaults regardless of which suites ran before it in the same batch.
+        CombatContract.ResetDefaults();
 
         var actual = new SortedDictionary<string, string>(StringComparer.Ordinal);
         CollectContracts(actual);

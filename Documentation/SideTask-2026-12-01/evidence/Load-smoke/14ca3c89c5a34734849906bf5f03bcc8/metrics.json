@@ -1,0 +1,73 @@
+{
+  "clients": 2,
+  "serverBots": 0,
+  "mode": "mixed",
+  "seconds": 30,
+  "clientFps": 15,
+  "latency": 0,
+  "jitter": 0,
+  "loss": 0,
+  "serverTickRateMean": 59.98301233539965,
+  "serverTickRateP01": 59.90352432565218,
+  "machineCpuPercentMean": 22.038665592839784,
+  "minimumFreeMiB": 4214.03125,
+  "serverRssMiBMax": 276.56640625,
+  "serverCpuCorePercentMean": 6.8298758202688425,
+  "clientRssMiBMean": 278.98033854166664,
+  "clientCpuCorePercentMean": 64.51606964700416,
+  "serverPayloadSentBytesPerSecond": 11150.559523177993,
+  "serverPayloadReceivedBytesPerSecond": 25488.69550636145,
+  "clientPayloadReceivedBytesPerSecondMean": 5590.108268458351,
+  "rttP50": 66.6656494140625,
+  "rttP95": 66.66755676269531,
+  "serverMaxAckLagTicks": 9,
+  "maximumBolts": 0,
+  "perClient": [
+    {
+      "role": "client1",
+      "attempted": 10,
+      "accepted": 10,
+      "acceptanceRate": 1.0,
+      "damage": 200,
+      "rttP50": 66.6656494140625,
+      "rttP95": 66.66755676269531,
+      "finalPoseError": 7.77479035280571e-05,
+      "starvationJumps": 1,
+      "leadPauses": 1,
+      "minLeadSnaps": 0
+    },
+    {
+      "role": "client2",
+      "attempted": 9,
+      "accepted": 9,
+      "acceptanceRate": 1.0,
+      "damage": 196,
+      "rttP50": 66.6666030883789,
+      "rttP95": 66.66946411132812,
+      "finalPoseError": 0.00026542087841342006,
+      "starvationJumps": 1,
+      "leadPauses": 1,
+      "minLeadSnaps": 0
+    }
+  ],
+  "serverForward": {
+    "count": 2112,
+    "total": 1226.8510999999985,
+    "mean": 0.580895407196969,
+    "min": 0.2389,
+    "max": 16.977,
+    "p50": 0.48928603104385004,
+    "p95": 1.0,
+    "p99": 2.0437942973082333
+  },
+  "serverPredictionFrame": {
+    "count": 2111,
+    "total": 1226.3799999999985,
+    "mean": 0.5809474182851722,
+    "min": 0.2389,
+    "max": 16.977,
+    "p50": 0.48928603104385004,
+    "p95": 1.0,
+    "p99": 2.0437942973082333
+  }
+}

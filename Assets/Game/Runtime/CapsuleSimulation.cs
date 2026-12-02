@@ -15,6 +15,7 @@ namespace CapsuleGame
         const float MinProbeRadius = .01f;
         const float SlideMinNormalY = .05f;
         const float WishEpsilonSqr = .0001f;
+        const float ConstrainedFacingSqr = .5f;
         const float TangentEpsilonSqr = .000001f;
         const float DashRemainderEpsilon = .000001f;
         const float FacingEpsilonSqr = .01f;
@@ -72,7 +73,9 @@ namespace CapsuleGame
             ApplySupport(ref s, support, dt);
 
             var wish = new Vector3(input.move.x, 0, input.move.y);
-            if (wish.sqrMagnitude > WishEpsilonSqr && s.dashLeft <= 0) s.facing = wish.normalized;
+            // A combat constraint may own facing (skill aim); otherwise the walk direction does.
+            if (constraint.enabled && constraint.facing.sqrMagnitude > ConstrainedFacingSqr) s.facing = constraint.facing.normalized;
+            else if (wish.sqrMagnitude > WishEpsilonSqr && s.dashLeft <= 0) s.facing = wish.normalized;
             bool jumped = StartJumpOrDash(ref s, wish, jump, dash);
 
             var previous = capsule.transform.position;
@@ -168,6 +171,7 @@ namespace CapsuleGame
                 flags |= capsule.Move(ordinary * dt + Vector3.up * ((previousVertical + s.vertical) * .5f * dt));
             }
             if (constraint.enabled && constraint.external.sqrMagnitude > 0) flags |= capsule.Move(constraint.external * dt);
+            if (constraint.enabled && constraint.skillDisplacement.sqrMagnitude > 0) flags |= capsule.Move(constraint.skillDisplacement);
             return flags;
         }
 

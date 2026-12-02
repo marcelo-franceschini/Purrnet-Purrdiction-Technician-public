@@ -39,6 +39,14 @@ Regras: o comportamento não muda (exceto bugs apontados e testados); testes de 
 - Incluir `PR Title` nos checks obrigatórios depois do primeiro merge; `actionlint`.
 - S4-a em escala real.
 
+## Ferramentas do kenzorx: o que não foi portado
+
+Estado em 2026-12-02. Mapeamento completo em [Auditoria-Ferramentas-Kenzorx.md](Auditoria-Ferramentas-Kenzorx.md).
+
+- Sem equivalente em Python: `Scripts/Tools/Invoke-EditorCombatProbe.ps1`, `Scripts/Linux/bot.sh`, `Scripts/Linux/tests/ramp.sh` e `Scripts/Linux/tests/sync_delay.py`.
+- Portadas por função, com as correções posteriores do kenzorx **não conferidas uma a uma**: as 12 ferramentas alteradas no `upstream/main`. Critério de pronto: cada correção entra no Python com teste, ou fica registrada como não aplicável.
+- Estender o golden master para definições de habilidade (ver *Limitações conhecidas* na descrição do PR da integração).
+
 ## Revisão geral da documentação (chat dedicado)
 
 `Documentation/` é grande e mistura material vivo com histórico e artefatos de execução (`Investigation/`, prompts, evidências). Fica **para um chat próprio**, sem executar agora. Direção:

@@ -24,7 +24,14 @@ from .peers import DEFAULT_MIN_FREE_MIB, Peers, distance
 
 STANDALONE_TIMEOUT = 75
 COMBAT_TIMEOUT = 100
-MODIFIER_MATRIX_TIMEOUT = 420  # the 33-case matrix needs this long; a larger timeout still applies
+# Six skills x six modifiers = 36 pairs, plus three overlapping-cast cases (Assets/Game/Runtime/Combat/ModifierSmokeScenario.cs,
+# PairCount + 3). These are the values the Unity scenario and the upstream PowerShell gate both expect.
+MODIFIER_MATRIX_PAIRS = 36
+MODIFIER_MATRIX_OVERLAP_CASES = 3
+MODIFIER_MATRIX_CASES = MODIFIER_MATRIX_PAIRS + MODIFIER_MATRIX_OVERLAP_CASES
+# Each pair accepts one cast; each overlapping case accepts two (primary and secondary skill).
+MODIFIER_MATRIX_CASTS = MODIFIER_MATRIX_PAIRS + 2 * MODIFIER_MATRIX_OVERLAP_CASES
+MODIFIER_MATRIX_TIMEOUT = 420  # the 39-case matrix needs this long; a larger timeout still applies
 MAX_CLIENTS = 30
 STALE_SECONDS = 3
 SKILLS = ("strike", "bolt", "ray", "ground", "channel", "charge")
@@ -381,15 +388,15 @@ def _combat_checks(session: _CombatSession, checks: list[str], options: _CombatO
             cases = matrix.get("cases") or []
             bad = [case for case in cases if not case.get("passed") or case.get("damage") != case.get("expected")
                    or not case.get("selectionChanged") or case.get("unexpectedStatus")]
-            if not matrix.get("complete") or len(cases) != 33 or bad:
+            if not matrix.get("complete") or len(cases) != MODIFIER_MATRIX_CASES or bad:
                 raise VerificationError(f"Modifier matrix failed: {name}")
             total = sum(case["damage"] for case in cases)
             accepted = sum(actor["accepted"][skill] for skill in SKILLS)
             if (actor["dealt"] != total + matrix["preparationDamage"]
-                    or actor["casts"] != 36 + matrix["preparationCasts"] or accepted != actor["casts"]):
+                    or actor["casts"] != MODIFIER_MATRIX_CASTS + matrix["preparationCasts"] or accepted != actor["casts"]):
                 raise VerificationError(f"Extra/missing damage or activations in {name} matrix")
             _write_json(s.reports / f"{name}-verified.json", client)
-            checks.append(f"PASS {name}:30 skill/modifier pairs +3 overlapping casts, frozen payloads, "
+            checks.append(f"PASS {name}:{MODIFIER_MATRIX_PAIRS} skill/modifier pairs +3 overlapping casts, frozen payloads, "
                           "exact global damage/activation accounting")
             continue
         if index > 2:
@@ -498,7 +505,7 @@ def register(subparsers: Any) -> None:
     combat.add_argument("--soak-seconds", "--soak", dest="soak_seconds", type=int, default=0,
                         help="Seconds of sustained Bolt input after the checks (default 0)")
     combat.add_argument("--trace-off", action="store_true", help="Do not require the diagnostic trace feed")
-    combat.add_argument("--modifier-matrix", action="store_true", help="Run the 33-case skill/modifier matrix")
+    combat.add_argument("--modifier-matrix", action="store_true", help="Run the 39-case skill/modifier matrix")
     combat.set_defaults(func=run, kind="combat")
 
 

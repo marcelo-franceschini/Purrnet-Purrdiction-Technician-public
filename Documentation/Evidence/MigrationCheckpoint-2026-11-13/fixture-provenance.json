@@ -1,0 +1,316 @@
+{
+  "schema": 1,
+  "checkedUtc": "2026-11-13T07:07:43.389Z",
+  "scope": "Exact source-file SHA-256 lookup for explicit fixtureSha256 references in selected JSON receipts",
+  "checks": [
+    {
+      "receipt": "host/TestResults/BindFixture/02f38c38062e4fb4b47ae5c5c6256bac/result.json",
+      "field": "fixtureSha256",
+      "sha256": "187cb48582cfe6a484a0f0366bc2014d8c41e3b6ffabe779da61f53c245c162c",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/096a1ae7a517419c94c46456eb47e875/result.json",
+      "field": "fixtureSha256",
+      "sha256": "d75c6a7f8d61dd05ac3daaaf6010e13a13315c4b71a1cc7cae02608317a28bb5",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/12aa6cc3dc3448f59d92c5d5f54f34d6/result.json",
+      "field": "fixtureSha256",
+      "sha256": "187cb48582cfe6a484a0f0366bc2014d8c41e3b6ffabe779da61f53c245c162c",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/152fce54c33245b294557c565a339845/result.json",
+      "field": "fixtureSha256",
+      "sha256": "b7c9e436eebde286d58eec27ea140994cc3f0a8552d914de8022fcbf4400d0a6",
+      "sourcePreserved": true,
+      "status": "INCOMPLETE"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/238bcc0183fc4ba7b9787c09e1d084ca/result.json",
+      "field": "fixtureSha256",
+      "sha256": "d75c6a7f8d61dd05ac3daaaf6010e13a13315c4b71a1cc7cae02608317a28bb5",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/23e62e0297844065b5bfb3b8926c98a7/result.json",
+      "field": "fixtureSha256",
+      "sha256": "187cb48582cfe6a484a0f0366bc2014d8c41e3b6ffabe779da61f53c245c162c",
+      "sourcePreserved": true,
+      "status": "INCOMPLETE"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/253d1ef0768a432d9309fe5987aeb10e/result.json",
+      "field": "fixtureSha256",
+      "sha256": "b7c9e436eebde286d58eec27ea140994cc3f0a8552d914de8022fcbf4400d0a6",
+      "sourcePreserved": true,
+      "status": "INCOMPLETE"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/2e68e4639be74636ada3104ba246bb44/result.json",
+      "field": "fixtureSha256",
+      "sha256": "d75c6a7f8d61dd05ac3daaaf6010e13a13315c4b71a1cc7cae02608317a28bb5",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/39fc19e7532b47c2a5a92515aaec4bf5/result.json",
+      "field": "fixtureSha256",
+      "sha256": "187cb48582cfe6a484a0f0366bc2014d8c41e3b6ffabe779da61f53c245c162c",
+      "sourcePreserved": true,
+      "status": "INCOMPLETE"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/4273b6d6ceba451eb0626cc89f57c235/result.json",
+      "field": "fixtureSha256",
+      "sha256": "187cb48582cfe6a484a0f0366bc2014d8c41e3b6ffabe779da61f53c245c162c",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/62baf634c3e148a7b32337ebfd76c161/result.json",
+      "field": "fixtureSha256",
+      "sha256": "d75c6a7f8d61dd05ac3daaaf6010e13a13315c4b71a1cc7cae02608317a28bb5",
+      "sourcePreserved": true,
+      "status": "INCOMPLETE"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/7ca2250e4f2c4005bed37de4eea719f3/result.json",
+      "field": "fixtureSha256",
+      "sha256": "187cb48582cfe6a484a0f0366bc2014d8c41e3b6ffabe779da61f53c245c162c",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/a181cb4097944b1c97ec8f13ba1963b3/result.json",
+      "field": "fixtureSha256",
+      "sha256": "7074725c71a5ac3c9057b70b2a85360acd944eee2a84f67a8932cc5c43280a82",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/a5e0a8c8efd84b68a92ee853d650bc16/result.json",
+      "field": "fixtureSha256",
+      "sha256": "d75c6a7f8d61dd05ac3daaaf6010e13a13315c4b71a1cc7cae02608317a28bb5",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/b17fd08315c747778eeebe6a19956cd0/result.json",
+      "field": "fixtureSha256",
+      "sha256": "d75c6a7f8d61dd05ac3daaaf6010e13a13315c4b71a1cc7cae02608317a28bb5",
+      "sourcePreserved": true,
+      "status": "INCOMPLETE"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/bcf77810c8a64756a99aa63d681e4edf/result.json",
+      "field": "fixtureSha256",
+      "sha256": "d75c6a7f8d61dd05ac3daaaf6010e13a13315c4b71a1cc7cae02608317a28bb5",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/cb193d90ceb44ca4a7311b0424d2ecf9/result.json",
+      "field": "fixtureSha256",
+      "sha256": "d75c6a7f8d61dd05ac3daaaf6010e13a13315c4b71a1cc7cae02608317a28bb5",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/cd1c272b4e5148949cba5afe307454c6/result.json",
+      "field": "fixtureSha256",
+      "sha256": "187cb48582cfe6a484a0f0366bc2014d8c41e3b6ffabe779da61f53c245c162c",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/cd677a179e6d4d1489021e865b365c00/result.json",
+      "field": "fixtureSha256",
+      "sha256": "187cb48582cfe6a484a0f0366bc2014d8c41e3b6ffabe779da61f53c245c162c",
+      "sourcePreserved": true,
+      "status": "INCOMPLETE"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/f95623626789484b8166cfb1384e5399/result.json",
+      "field": "fixtureSha256",
+      "sha256": "d75c6a7f8d61dd05ac3daaaf6010e13a13315c4b71a1cc7cae02608317a28bb5",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BindFixture/fc89b6ee382d4414ad42ba3670c51c2c/result.json",
+      "field": "fixtureSha256",
+      "sha256": "187cb48582cfe6a484a0f0366bc2014d8c41e3b6ffabe779da61f53c245c162c",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BlizzardDeath/0445923b506540e6bc98a66258f2487c/host-result.json",
+      "field": "fixtureSha256",
+      "sha256": "f5b25de61fc69a876a161edeb2719aef65cd69c92a3e7a7302303e09015df843",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BlizzardDeath/eec9dc124c9545fcb97fc7b932e4e59a/client-result.json",
+      "field": "fixtureSha256",
+      "sha256": "f5b25de61fc69a876a161edeb2719aef65cd69c92a3e7a7302303e09015df843",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BlizzardSpatial/302b219fcc56409cbb3955066d57bb48/result.json",
+      "field": "fixtureSha256",
+      "sha256": "28225a54ae50ee9590d192b33bdd00b3e34be169dfa8c3907906cefccbe96910",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BlizzardSpatial/3d876bf5352f4f0584153af7fcd980ad/result.json",
+      "field": "fixtureSha256",
+      "sha256": "debb6eb02e58d26fbe9cd5726e8915b34cfd4d1da5cbfa37f8a2bf99e57c0530",
+      "sourcePreserved": false,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BlizzardSpatial/791b8bdbf0704720af26ef06dd5a6dad/result.json",
+      "field": "fixtureSha256",
+      "sha256": "b3eca914457ed5e0c19a66108f1ace4cc6ce039f77f7dcb4d8d59fc329209036",
+      "sourcePreserved": false,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BlizzardSpatial/b90a34ac0b1f490faf6b9899e59eda49/result.json",
+      "field": "fixtureSha256",
+      "sha256": "b2899f7de677e51b2ae3ba9a629197e0aa71968c13fb67d9304115461ac26668",
+      "sourcePreserved": false,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BlizzardSpatial/bbfb61a9578b47d7985824a5aeb1dddb/result.json",
+      "field": "fixtureSha256",
+      "sha256": "debb6eb02e58d26fbe9cd5726e8915b34cfd4d1da5cbfa37f8a2bf99e57c0530",
+      "sourcePreserved": false,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BlizzardSpatial/c42c23e8d90a47889f8eb05a9af604e6/result.json",
+      "field": "fixtureSha256",
+      "sha256": "b3eca914457ed5e0c19a66108f1ace4cc6ce039f77f7dcb4d8d59fc329209036",
+      "sourcePreserved": false,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/GrenadeCover/6ab858ff88914857b5eb64f74e72c490/result.json",
+      "field": "fixtureSha256",
+      "sha256": "eafce38aa59f3bc9b9aba50fb170882f399c9206f2c498f7a8a136adb473e846",
+      "sourcePreserved": false,
+      "status": "FAIL"
+    },
+    {
+      "receipt": "host/TestResults/GrenadeCover/8fea2169d04744ef936643c7cb45d336/result.json",
+      "field": "fixtureSha256",
+      "sha256": "1f04838dc6d013a67e3a00e8f59b499b1e3c3f66ccb0545b1bf53f835d8bb6f2",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/GrenadeCover/ac58ef1db10a4a7d96d388d2cee81a5f/result.json",
+      "field": "fixtureSha256",
+      "sha256": "eafce38aa59f3bc9b9aba50fb170882f399c9206f2c498f7a8a136adb473e846",
+      "sourcePreserved": false,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/WeaponSwitch/76e4e58286ec4088a4b993d150319c4f/result.json",
+      "field": "fixtureSha256",
+      "sha256": "e9acdf1e367534fb580194ff2c2a28c47a23e233362d06eb2ed86dceb7babdba",
+      "sourcePreserved": true,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/WeaponSwitch/8979e19a22cb4d7eb1dd394570324aaf/result.json",
+      "field": "fixtureSha256",
+      "sha256": "5337965e28f28d6e86e1cb1e5db87021cccd38a84ed6532d24c9d2e6ae0e4044",
+      "sourcePreserved": false,
+      "status": "PASS"
+    }
+  ],
+  "unavailable": [
+    {
+      "receipt": "host/TestResults/BlizzardSpatial/3d876bf5352f4f0584153af7fcd980ad/result.json",
+      "field": "fixtureSha256",
+      "sha256": "debb6eb02e58d26fbe9cd5726e8915b34cfd4d1da5cbfa37f8a2bf99e57c0530",
+      "sourcePreserved": false,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BlizzardSpatial/791b8bdbf0704720af26ef06dd5a6dad/result.json",
+      "field": "fixtureSha256",
+      "sha256": "b3eca914457ed5e0c19a66108f1ace4cc6ce039f77f7dcb4d8d59fc329209036",
+      "sourcePreserved": false,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BlizzardSpatial/b90a34ac0b1f490faf6b9899e59eda49/result.json",
+      "field": "fixtureSha256",
+      "sha256": "b2899f7de677e51b2ae3ba9a629197e0aa71968c13fb67d9304115461ac26668",
+      "sourcePreserved": false,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BlizzardSpatial/bbfb61a9578b47d7985824a5aeb1dddb/result.json",
+      "field": "fixtureSha256",
+      "sha256": "debb6eb02e58d26fbe9cd5726e8915b34cfd4d1da5cbfa37f8a2bf99e57c0530",
+      "sourcePreserved": false,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/BlizzardSpatial/c42c23e8d90a47889f8eb05a9af604e6/result.json",
+      "field": "fixtureSha256",
+      "sha256": "b3eca914457ed5e0c19a66108f1ace4cc6ce039f77f7dcb4d8d59fc329209036",
+      "sourcePreserved": false,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/GrenadeCover/6ab858ff88914857b5eb64f74e72c490/result.json",
+      "field": "fixtureSha256",
+      "sha256": "eafce38aa59f3bc9b9aba50fb170882f399c9206f2c498f7a8a136adb473e846",
+      "sourcePreserved": false,
+      "status": "FAIL"
+    },
+    {
+      "receipt": "host/TestResults/GrenadeCover/ac58ef1db10a4a7d96d388d2cee81a5f/result.json",
+      "field": "fixtureSha256",
+      "sha256": "eafce38aa59f3bc9b9aba50fb170882f399c9206f2c498f7a8a136adb473e846",
+      "sourcePreserved": false,
+      "status": "PASS"
+    },
+    {
+      "receipt": "host/TestResults/WeaponSwitch/8979e19a22cb4d7eb1dd394570324aaf/result.json",
+      "field": "fixtureSha256",
+      "sha256": "5337965e28f28d6e86e1cb1e5db87021cccd38a84ed6532d24c9d2e6ae0e4044",
+      "sourcePreserved": false,
+      "status": "PASS"
+    }
+  ],
+  "summary": {
+    "fixtureHashReferences": 34,
+    "sourcePreservedReferences": 26,
+    "unavailableReferences": 8,
+    "distinctUnavailableHashes": 5,
+    "additionalSourceSnapshots": 12,
+    "otherLocalSourceFilesSearched": 737
+  },
+  "limits": [
+    "The original test result statuses were not edited.",
+    "Unavailable means no exact source bytes were found in the selection, base archive, or bounded local source search; it does not prove deletion elsewhere.",
+    "This provenance check does not establish full test coverage or production readiness."
+  ]
+}
