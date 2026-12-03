@@ -80,14 +80,6 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Restore Unity Library cache
-        uses: actions/cache@d4323d4df104b026a6aa633fdb11d772146be0bf # v4.2.2
-        with:
-          path: Library
-          key: unity-lib-${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
-          restore-keys: |
-            unity-lib-${{ runner.os }}-${{ matrix.target }}-
-
       - name: Prepare independent verification checkout
         shell: bash
         run: |
@@ -226,14 +218,6 @@ jobs:
           ref: ${{ inputs.ref }}
           lfs: false
           persist-credentials: false
-
-      - name: Restore Unity Library cache
-        uses: actions/cache@d4323d4df104b026a6aa633fdb11d772146be0bf # v4.2.2
-        with:
-          path: Library
-          key: unity-gameci-${{ matrix.platform }}-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
-          restore-keys: |
-            unity-gameci-${{ matrix.platform }}-
 
       - name: Build Unity player via GameCI
         uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
