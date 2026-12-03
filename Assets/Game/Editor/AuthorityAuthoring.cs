@@ -12,7 +12,7 @@ public static class AuthorityAuthoring
     public static string Apply()
     {
         var scene=SceneManager.GetActiveScene();
-        if(EditorApplication.isPlaying||ParrelSync.ClonesManager.IsClone()||scene.path!=ControllerSceneBuilder.ScenePath||scene.isDirty)
+        if(EditorApplication.isPlaying||!ProjectLocation.IsMainEditor||scene.path!=ControllerSceneBuilder.ScenePath||scene.isDirty)
             throw new InvalidOperationException("Saved original lab in Edit Mode required");
         var network=UnityEngine.Object.FindAnyObjectByType<NetworkManager>();
         network.GetComponent<UDPTransport>().maxConnections=ControllerContract.MaxPlayers;

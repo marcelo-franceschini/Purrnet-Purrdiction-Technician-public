@@ -18,7 +18,7 @@ public static class CombatLabAuthoring
         var scene=SceneManager.GetActiveScene();
         if(EditorApplication.isPlaying||scene.path!=ControllerSceneBuilder.ScenePath||SceneManager.sceneCount!=1||scene.isDirty)
             throw new InvalidOperationException("Open only the saved ControllerLab in Edit Mode.");
-        if(ParrelSync.ClonesManager.IsClone())throw new InvalidOperationException("Author combat assets in the original project.");
+        if(!ProjectLocation.IsMainEditor)throw new InvalidOperationException("Author combat assets in the main editor, not in a virtual player.");
         Folder("Assets/Game/Config/Combat");Folder("Assets/Game/Prefabs/Combat");
         ConfigureLayers();
         var catalogue=AssetDatabase.LoadAssetAtPath<AbilityCatalogue>(CataloguePath);

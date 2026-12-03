@@ -44,7 +44,7 @@ public sealed class NetworkProbeScope : IDisposable
     static NetworkProbeScope _active;
     static double _nextRead;
     public static bool Busy => _active != null;
-    static string Root => Path.Combine(ParrelSync.ClonesManager.GetOriginalProjectPath(), "TestResults", "NetworkProbes");
+    static string Root => Path.Combine(ProjectLocation.Root, "TestResults", "NetworkProbes");
     readonly string _basePath;
     readonly Request _request;
     readonly UDPTransport _transport;

@@ -17,7 +17,7 @@ PurrNet is pinned to a full Git revision. PurrDiction 1.4.1 is embedded with a r
 ## Start here
 
 1. [Clone, install prerequisites and open the project](Documentation/GettingStarted.md).
-2. Open `Assets/Game/Scenes/ControllerLab.unity` and enter Play Mode for a local host. Use a local ParrelSync clone or a standalone client for multiplayer testing.
+2. Open `Assets/Game/Scenes/ControllerLab.unity` and enter Play Mode for a local host. Use a Multiplayer Play Mode virtual player or a standalone client for multiplayer testing.
 3. Read the [gameplay manual](Documentation/UserManual.md), [architecture](Documentation/Architecture.md), [build and validation procedure](Documentation/BuildAndValidation.md), and [governance policy](Documentation/Governance.md).
 4. For project decisions, recovered requirements and agent handoffs, start with the [consolidated project context](Documentation/ProjectContext.md).
 
@@ -43,7 +43,7 @@ Run `python3 -B Scripts/capsule.py --help` (Windows: `python Scripts\capsule.py 
 | Path | Responsibility |
 | --- | --- |
 | `Assets/Game` | Gameplay, presentation, authored scene/prefabs, Editor checks and build tools |
-| `Assets/ParrelSync`, `Assets/Plugins`, `Assets/Settings` | Preserved development dependency and project assets/settings |
+| `Assets/Settings` | Render pipeline and project settings assets |
 | `Packages` | Dependency manifests and the patched embedded PurrDiction package |
 | `ProjectSettings` | Shared Unity configuration and required Editor version |
 | `Scripts/capsule.py`, `Scripts/capsule/` | Single Python entry point (`python3 -B Scripts/capsule.py <command>`) and command modules for checks, verification, smokes, load runs, packaging and governance; standard library only |
@@ -51,7 +51,7 @@ Run `python3 -B Scripts/capsule.py --help` (Windows: `python Scripts\capsule.py 
 | `Documentation` | Current guidance, decisions, governance, release process and historical evidence |
 | `.github` | GitHub Actions CI/release workflows; branch protection is applied with `python3 -B Scripts/capsule.py protect-branch` |
 
-Generated caches, builds, logs, `__pycache__`, local Editor settings and ParrelSync clones are excluded. The former `Game/GameFolder` workspace, if present locally, is an ignored migration reference and is not required by this repository.
+Generated caches, builds, logs, `__pycache__`, local Editor settings and Multiplayer Play Mode state are excluded. The former `Game/GameFolder` workspace, if present locally, is an ignored migration reference and is not required by this repository.
 
 ## Scope
 

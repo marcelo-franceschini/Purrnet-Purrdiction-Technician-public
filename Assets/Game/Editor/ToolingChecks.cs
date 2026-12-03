@@ -9,13 +9,8 @@ public static class ToolingChecks
 {
     public static string Run()
     {
-        var preference = new ParrelSync.ListOfStringsPreference("unused-verification-key");
         var cases = new List<(string name, bool pass)>
         {
-            ("unset optional folders do not link the project root", preference.Deserialize("").Count == 0),
-            ("trailing separator does not create a root entry", preference.Deserialize("/Audio|||").SequenceEqual(new[] { "/Audio" })),
-            ("blank optional folders are ignored", preference.Deserialize(" |||\t|||").Count == 0),
-            ("distinct optional folders retain their paths", preference.Deserialize("/Audio|||/Data|||").SequenceEqual(new[] { "/Audio", "/Data" })),
             ("combat probe keeps ConeBreath observation at several metres", NetworkCombatProbe.ProbeApproachDistance(AbilityDefinitions.Get(AbilityDefinitionId.ConeBreath))==4f),
             ("combat probe keeps melee observation inside safe range", NetworkCombatProbe.ProbeApproachDistance(AbilityDefinitions.Get(AbilityDefinitionId.Slash))<=1.25f),
             ("combat probe expects zero damage below charge minimum", NetworkCombatProbe.ExpectedChargedDamage(40,11)==0),

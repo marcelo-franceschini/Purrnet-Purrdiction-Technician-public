@@ -9,7 +9,7 @@ public static class PassiveShieldAuthoring
 {
     public static string Apply()
     {
-        if(EditorApplication.isPlaying||ParrelSync.ClonesManager.IsClone()||SceneManager.GetActiveScene().path!=ControllerSceneBuilder.ScenePath||SceneManager.GetActiveScene().isDirty)
+        if(EditorApplication.isPlaying||!ProjectLocation.IsMainEditor||SceneManager.GetActiveScene().path!=ControllerSceneBuilder.ScenePath||SceneManager.GetActiveScene().isDirty)
             throw new InvalidOperationException("Use the saved original lab in Edit Mode.");
         var catalogue=AssetDatabase.LoadAssetAtPath<AbilityCatalogue>(CombatLabAuthoring.CataloguePath);
         if(!catalogue||catalogue.definitions==null)throw new InvalidOperationException("Existing catalogue missing.");

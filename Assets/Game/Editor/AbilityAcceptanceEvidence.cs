@@ -71,14 +71,14 @@ public static class AbilityAcceptanceEvidence
         if (!EditorApplication.isPlaying || !CapsuleMotor.Local)
             throw new InvalidOperationException("Connect an owned player in Play Mode first.");
         if (seconds < 1 || seconds > 120) throw new ArgumentOutOfRangeException(nameof(seconds));
-        var root = System.IO.Path.Combine(ParrelSync.ClonesManager.GetOriginalProjectPath(), "TestResults", "AbilityAcceptance");
+        var root = System.IO.Path.Combine(ProjectLocation.Root, "TestResults", "AbilityAcceptance");
         Directory.CreateDirectory(root);
         Path = System.IO.Path.Combine(root, Guid.NewGuid().ToString("N") + ".jsonl");
-        bool clone = ParrelSync.ClonesManager.IsClone();
-        // A ParrelSync clone has no CI scripts/Git checkout, so its source digest
-        // is not comparable. Verify its junctions/packages against the host separately.
+        bool clone = !ProjectLocation.IsMainEditor;
+        // Virtual Multiplayer Play Mode players share this project folder, so their source digest
+        // is comparable with the main editor's. clone only records that this is not the main editor.
         var header = new Header { utc = DateTime.UtcNow.ToString("O"), project = Application.dataPath,
-            label = label, clone = clone, sourceDigest = clone ? null : ControllerBuild.SourceDigest(), configuration = ControllerContract.Fingerprint,
+            label = label, clone = clone, sourceDigest = ControllerBuild.SourceDigest(), configuration = ControllerContract.Fingerprint,
             protocol = ControllerContract.Protocol, content = ControllerContract.Content };
         _writer = new StreamWriter(new FileStream(Path, FileMode.CreateNew, FileAccess.Write, FileShare.Read)) { AutoFlush = true };
         _samples = 0;

@@ -14,7 +14,7 @@ public static class AbilityExamplesAuthoring
     {
         var scene = SceneManager.GetActiveScene();
         if (EditorApplication.isPlaying || scene.path != ControllerSceneBuilder.ScenePath ||
-            SceneManager.sceneCount != 1 || scene.isDirty || ParrelSync.ClonesManager.IsClone())
+            SceneManager.sceneCount != 1 || scene.isDirty || !ProjectLocation.IsMainEditor)
             throw new InvalidOperationException("Prepare examples in the saved original ControllerLab, in Edit Mode.");
         var reference = AssetDatabase.LoadAssetAtPath<AbilityCatalogue>("Assets/Game/Config/Combat/RawAbilities.asset");
         reference.Validate();

@@ -44,7 +44,7 @@ public static class NetworkAbilitySelectionProbe
             _phase = Phase.Baseline;
             _frame = Time.frameCount;
             _deadline = EditorApplication.timeSinceStartup + 5;
-            var root = System.IO.Path.Combine(ParrelSync.ClonesManager.GetOriginalProjectPath(), "TestResults", "AbilityAcceptance");
+            var root = System.IO.Path.Combine(ProjectLocation.Root, "TestResults", "AbilityAcceptance");
             Directory.CreateDirectory(root);
             LedgerPath = System.IO.Path.Combine(root, (popup ? "dropdown-" : "scroll-") + Guid.NewGuid().ToString("N") + ".tsv");
             _ledger = new StreamWriter(new FileStream(LedgerPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read)) { AutoFlush = true };

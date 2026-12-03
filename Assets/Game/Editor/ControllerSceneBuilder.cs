@@ -157,7 +157,7 @@ public static class ControllerSceneBuilder
         foreach (var entry in EditorBuildSettings.scenes) if (entry.path != ScenePath) scenes.Add(entry);
         EditorBuildSettings.scenes = scenes.ToArray();
         AssetDatabase.SaveAssets();
-        Debug.Log("Controller Lab created with ServerStrict rules, 60 Hz prediction and ParrelSync autostart.");
+        Debug.Log("Controller Lab created with ServerStrict rules and 60 Hz prediction.");
     }
 
     public static void FixGraphicsOrigin()

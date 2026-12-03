@@ -14,7 +14,7 @@ public static class TrainingHudAuthoring
     public static void Apply()
     {
         var scene=SceneManager.GetActiveScene();
-        if(EditorApplication.isPlaying||scene.path!=ControllerSceneBuilder.ScenePath||SceneManager.sceneCount!=1||scene.isDirty||ParrelSync.ClonesManager.IsClone())
+        if(EditorApplication.isPlaying||scene.path!=ControllerSceneBuilder.ScenePath||SceneManager.sceneCount!=1||scene.isDirty||!ProjectLocation.IsMainEditor)
             throw new InvalidOperationException("Use only the saved original ControllerLab in Edit Mode.");
         var layout=AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(Folder+"/TrainingHud.uxml");
         var style=AssetDatabase.LoadAssetAtPath<StyleSheet>(Folder+"/TrainingHud.uss");
