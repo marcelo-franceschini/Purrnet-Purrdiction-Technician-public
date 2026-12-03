@@ -255,7 +255,7 @@ namespace CapsuleGame
             }
             if(!_telemetry&&Time.realtimeSinceStartup-_started>3&&(network.isServer||network.isClient))
             {
-                var world=FindAnyObjectByType<PredictionManager>();
+                var world=_world;
                 if(world)
                 {
                     PredictionPerformanceTelemetry.Begin(world);
@@ -293,9 +293,9 @@ namespace CapsuleGame
                 rttMilliseconds=network.TryGetModule<TickManager>(out var ticks,false)?ticks.rtt*1000:0,
                 managedBytes=GC.GetTotalMemory(false),nativeBytes=UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong(),
                 transportPayloadSent=_payloadSent,transportPayloadReceived=_payloadReceived,
-                starvationJumps=FindAnyObjectByType<PredictionManager>()?.starvationJumpsTotal??0,
-                minLeadSnaps=FindAnyObjectByType<PredictionManager>()?.minLeadSnapsTotal??0,
-                leadPauses=FindAnyObjectByType<PredictionManager>()?.leadPausesTotal??0,
+                starvationJumps=_world ? _world.starvationJumpsTotal : 0,
+                minLeadSnaps=_world ? _world.minLeadSnapsTotal : 0,
+                leadPauses=_world ? _world.leadPausesTotal : 0,
                 impairmentActive=network.GetComponent<UDPTransport>().networkSimulation.ShouldApply()&&network.GetComponent<UDPTransport>().networkSimulation
                     .isActive,
                 latencyMin=network.GetComponent<UDPTransport>().networkSimulation.minLatency,latencyMax=network.GetComponent<UDPTransport>().networkSimulation

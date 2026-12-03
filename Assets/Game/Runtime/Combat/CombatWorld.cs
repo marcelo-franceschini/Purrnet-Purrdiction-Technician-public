@@ -54,11 +54,14 @@ namespace CapsuleGame.Combat
             get;
             private set;
         }
+        // A catalogue must not change under connected players, so it is replaced only before the network runs.
+        bool NetworkMatchRunning => Application.isPlaying && predictionManager && predictionManager.networkManager &&
+            (predictionManager.networkManager.isServer || predictionManager.networkManager.isClient);
         void Awake()
         {
             Current = this;
             if (catalogue)
-                CombatContract.Install(catalogue);
+                CombatContract.Install(catalogue, NetworkMatchRunning);
 #if UNITY_EDITOR || CAPSULE_COMBAT_DIAGNOSTICS
             if(Application.isPlaying)CombatTraceHub.Attach(this);
 #endif

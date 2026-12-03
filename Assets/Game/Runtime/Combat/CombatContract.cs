@@ -69,14 +69,12 @@ namespace CapsuleGame.Combat
                 AbilitySpec.Create(AbilityId.Channel,3,1,30,12,.15f,duration:120,pulse:6),
                 AbilitySpec.Create(AbilityId.Charge,40,10,45,24,.15f,20,duration:72) };
         }
-        public static void Install(AbilityCatalogue catalogue)
+        // The world reports whether a match runs; the contract does not look the world up.
+        public static void Install(AbilityCatalogue catalogue, bool matchRunning = false)
         {
             if (!catalogue) throw new InvalidOperationException("Combat catalogue is required.");
             catalogue.Validate();
-            if (Application.isPlaying && CombatWorld.Current && CombatWorld.Current.predictionManager &&
-                CombatWorld.Current.predictionManager.networkManager &&
-                (CombatWorld.Current.predictionManager.networkManager.isServer || CombatWorld.Current.predictionManager.networkManager.isClient))
-                throw new InvalidOperationException("Cannot replace an active match catalogue.");
+            if (matchRunning) throw new InvalidOperationException("Cannot replace an active match catalogue.");
             _specs=(AbilitySpec[])catalogue.definitions.Clone();
             AbilityDefinitions.Install(_specs, catalogue.includeExamples, catalogue.lungeMotion);
         }
