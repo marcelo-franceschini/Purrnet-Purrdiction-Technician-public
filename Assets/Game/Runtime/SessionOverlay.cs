@@ -337,7 +337,7 @@ namespace CapsuleGame
         void Update()
         {
             if (_root == null) return;
-            if (!_camera) _camera = Camera.main;
+            if (!_camera) _camera = GameCamera.Main;
             _damageNumbers.Update(_camera);
             if (_width != Screen.width || _height != Screen.height)
             {
@@ -596,7 +596,7 @@ namespace CapsuleGame
         {
             var mouse = Mouse.current;
             if (mouse == null || BlocksPointer(mouse.position.ReadValue())) return null;
-            if (!_camera) _camera = Camera.main;
+            if (!_camera) _camera = GameCamera.Main;
             if (!_camera) return null;
             int count = Physics.RaycastNonAlloc(_camera.ScreenPointToRay(mouse.position.ReadValue()), _targetHits, 200, CombatContract.HitMask, QueryTriggerInteraction.Collide);
             if (count == 0 || count == _targetHits.Length) return null;

@@ -43,7 +43,7 @@ namespace CapsuleGame
             if (recovered) { _lastRecovery = verified.Value.recoverySequence; _pose.ResetInterpolation(); }
             if (!owned) return;
             Local = _motor;
-            if (!_camera && Camera.main) _camera = Camera.main.GetComponent<IsometricCamera>();
+            if (!_camera && GameCamera.Main) _camera = GameCamera.Main.GetComponent<IsometricCamera>();
             if (_camera && graphics) _camera.Render(graphics, changed || recovered);
         }
         public void Release()

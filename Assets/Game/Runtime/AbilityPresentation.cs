@@ -29,7 +29,7 @@ namespace CapsuleGame
         void LateUpdate()
         {
             if (!_material) return;
-            if (!_camera) _camera = Camera.main;
+            if (!_camera) _camera = GameCamera.Main;
             if (!_camera || !_camera.isActiveAndEnabled) return;
             _vertices.Clear(); _colors.Clear(); _indices.Clear();
             foreach (var actor in CombatActor.Actors)

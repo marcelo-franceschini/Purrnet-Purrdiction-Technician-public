@@ -76,7 +76,7 @@ namespace CapsuleGame
             if (!TryGetKeyboard(out var k)) return input;
             var keys = new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0),
                 (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0));
-            if (!_camera) _camera = Camera.main;
+            if (!_camera) _camera = GameCamera.Main;
             input.move = CapsuleMotor.CameraRelativeInput(keys, _camera ? _camera.transform.rotation : Quaternion.identity);
             input.run = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
             return input;

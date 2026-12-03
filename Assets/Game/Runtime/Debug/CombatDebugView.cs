@@ -42,7 +42,7 @@ namespace CapsuleGame.Combat
         void LateUpdate()
         {
             if(!_visible||!_material)return;
-            if(!_camera)_camera=Camera.main;if(!_camera||!_camera.isActiveAndEnabled)return;
+            if(!_camera)_camera=GameCamera.Main;if(!_camera||!_camera.isActiveAndEnabled)return;
             _vertices.Clear();_colors.Clear();_indices.Clear();
             if(_frozen)
             {Record(_selection);if(CombatTraceHub.TryCounterpart(_selection,out var paired))Record(paired);}

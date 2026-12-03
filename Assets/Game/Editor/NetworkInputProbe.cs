@@ -27,7 +27,7 @@ public static class NetworkInputProbe
         _scope = new NetworkProbeScope(crest ? "crest40" : "camera-right"); _armed = false;
         _start = EditorApplication.timeSinceStartup;
         _position = CapsuleMotor.Local.transform.position;
-        var direction = CapsuleMotor.CameraRelativeInput(Vector2.right, Camera.main.transform.rotation);
+        var direction = CapsuleMotor.CameraRelativeInput(Vector2.right, GameCamera.Main.transform.rotation);
         _expectedDirection = new Vector3(direction.x, 0, direction.y);
         _released = false; _last = "Running";
         _crestProbe = crest; _crestArrived = false;
@@ -67,7 +67,7 @@ public static class NetworkInputProbe
             }
             if (elapsed > 12) { Finish($"FAIL crest traversal timed out at {p:F3}"); return; }
             var worldIntent = Mathf.Abs(p.x) > .08f ? (p.x < 0 ? Vector2.right : Vector2.left) : Vector2.up;
-            var rotation = Camera.main.transform.rotation;
+            var rotation = GameCamera.Main.transform.rotation;
             var right = CapsuleMotor.CameraRelativeInput(Vector2.right, rotation);
             var forward = CapsuleMotor.CameraRelativeInput(Vector2.up, rotation);
             float x = Vector2.Dot(worldIntent, right), y = Vector2.Dot(worldIntent, forward);

@@ -63,7 +63,7 @@ public static class NetworkTrainingUiProbe
             if(!Application.isFocused&&now-_armed>.2){Finish("FAIL application focus lost");return;}
             double t=now-_armed;Result="Running UI input segment "+t.ToString("0.0");
             var keys=new KeyboardState();var mouse=new MouseState();
-            var world=Camera.main.WorldToScreenPoint(_target.transform.position);mouse.position=new Vector2(world.x,world.y);
+            var world=GameCamera.Main.WorldToScreenPoint(_target.transform.position);mouse.position=new Vector2(world.x,world.y);
             if(t>.5&&t<.65){mouse.position=Point("abilities");mouse=mouse.WithButton(MouseButton.Left);}
             if(t>=.65&&t<.8)mouse.position=Choice("Precision ray");
             if(t>=.8&&t<.95){mouse.position=Choice("Precision ray");mouse=mouse.WithButton(MouseButton.Left);}

@@ -163,7 +163,7 @@ public static class NetworkCombatProbe
                 if(approach&&!inRange)
                 {
                     Vector3 d=_target.transform.position-CapsuleMotor.Local.transform.position;d.y=0;
-                    Vector3 forward=Camera.main.transform.forward;forward.y=0;forward.Normalize();
+                    Vector3 forward=GameCamera.Main.transform.forward;forward.y=0;forward.Normalize();
                     Vector3 right=Vector3.Cross(Vector3.up,forward);
                     var keys=new System.Collections.Generic.List<Key>();
                     float f=Vector3.Dot(d.normalized,forward),r=Vector3.Dot(d.normalized,right);
@@ -182,7 +182,7 @@ public static class NetworkCombatProbe
             // The ring's center is safe. Put the stationary victim in its travelling band.
             if(selected.Area==AreaMode.Ring)
             {var away=aim-CapsuleMotor.Local.transform.position;away.y=0;aim+=away.normalized*1.5f;}
-            var point=Camera.main.WorldToScreenPoint(aim);
+            var point=GameCamera.Main.WorldToScreenPoint(aim);
             if(!_pulse.Started&&elapsed>=.5&&
                 (point.z<=0||point.x<0||point.x>=Screen.width||point.y<0||point.y>=Screen.height||
                  LabUiInput.KeyboardBlocked||LabUiInput.PointerBlocked(new Vector2(point.x,point.y))))

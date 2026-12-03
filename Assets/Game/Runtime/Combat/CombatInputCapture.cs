@@ -50,7 +50,7 @@ namespace CapsuleGame.Combat
         bool Aim(out Vector3 point)
         {
             point=default;
-            if(!_camera)_camera=Camera.main;
+            if(!_camera)_camera=GameCamera.Main;
             if(!_camera||Mouse.current==null)return false;
             var ray=_camera.ScreenPointToRay(Mouse.current.position.ReadValue());
             if(!Physics.Raycast(ray,out var hit,200,ControllerContract.WorldMask,QueryTriggerInteraction.Ignore))return false;

@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using CapsuleGame;
 
 // Scene changes are authored through Unity; collision has no stair/step workaround.
 public static class LabPresentationUpgrade
@@ -17,7 +18,7 @@ public static class LabPresentationUpgrade
         foreach (var entry in entries)
             if (!GameObject.Find(entry.Item1) || !GameObject.Find(entry.Item1).GetComponent<Renderer>())
                 throw new System.InvalidOperationException("Missing lab fixture: " + entry.Item1);
-        if (!Camera.main || !AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Materials/Floor.mat"))
+        if (!GameCamera.Main || !AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Materials/Floor.mat"))
             throw new System.InvalidOperationException("Lab camera/floor material missing.");
         foreach (var entry in entries)
         {
@@ -33,7 +34,7 @@ public static class LabPresentationUpgrade
         var floor = AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Materials/Floor.mat");
         floor.shader = Shader.Find("CapsuleGame/AntialiasedWorldGrid");
         EditorUtility.SetDirty(floor);
-        var camera = Camera.main;
+        var camera = GameCamera.Main;
         var rig = camera.GetComponent<CapsuleGame.IsometricCamera>();
         if (!rig) rig = camera.gameObject.AddComponent<CapsuleGame.IsometricCamera>();
         rig.Preview(new Vector3(0, .8f, -6));
