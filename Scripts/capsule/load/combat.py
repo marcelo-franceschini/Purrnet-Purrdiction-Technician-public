@@ -1,352 +1,25 @@
-"""Combat load run: one dedicated server plus separate headless client processes.
+"""The combat load run state machine (_CombatLoad) and its public entry point, combat_load."""
 
-Merges Scripts/CI/Invoke-CombatLoad.ps1 (Windows PowerShell original, including its
-Measure-LoadReliability.ps1 and Analyze-InputPipeline.ps1 checks) with the Linux port that lived in
-Scripts/Linux/tests/load.py. Stdlib only, Python 3.10+. Peers come from capsule.peers; machine and
-process metrics come from capsule.common. Reports land in TestResults/<Target>/Load-<variant>/<runId>,
-Peers' default directory, because the analysis tools match the directory name against the runId.
-"""
 from __future__ import annotations
 
-import argparse
 import csv
-import datetime as dt
-import glob
 import json
 import os
 import platform
 import re
 import shutil
-import sys
 import time
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from . import common
-from .common import VerificationError
-from .peers import Peers, distance
-
-MODES = ("mixed", "burst")
-PROFILES = ("Qualification", "Diagnostic")
-SKILLS = ("strike", "bolt", "ray", "ground", "channel", "charge")
-DEFAULT_STAGES = (2, 8, 16)
-STEADY_PHASES = ("steady", "recovery-after")
-RTT_PHASES = ("steady", "recovery-after", "outage-recovery", "outage", "recovery-before")
-BUDGET_FIELDS = ("minimumFreePhysicalMiB", "minimumMeanServerHz", "maximumForwardP99Ms",
-                 "maximumMeanMachineCpuPercent", "maximumServerPayloadSentMiBPerSecond",
-                 "maximumObserverResidentMiBAcrossPeers")
-# Union of the PowerShell and Linux status classifiers.
-INCOMPLETE_PATTERN = re.compile(r"memory pressure|Missing|Timeout:|Timed out|Incomplete/faulted|forced")
-CONCURRENCY = ("One dedicated server and separate full headless Unity client processes on the same PC; "
-               "profiles run sequentially")
-RTT_ESTIMATOR = ("PurrNet TickManager RTT estimate sampled over time; not a per-packet delay or configured "
-                 "loss measurement")
-MEASUREMENT_NOTE = ("Application payload counters, colocated generators and sampling overhead included; "
-                    "memory-window change is not a leak-freedom proof")
-RTT_DISTINCTION = ("localEmissionToServerAcceptanceMs measures generator-to-authoritative acceptance, separate "
-                   "from Transport RTT (ping) and visible UI prediction.")
-RELIABILITY_SCOPE = ("Same-host monotonic counters validated against parent-process bounds during collection; "
-                     "generator emission to server acceptance, including scheduling. Raw sanitizer receipts "
-                     "distinguish owned inputs observed there from requests not observed there; absence is not "
-                     "proof of network packet loss. This is not hardware-input latency, client-visible "
-                     "acknowledgment delay, arbitrary-WAN one-way delay or a packet delivery ratio.")
-REQUEST_FIELDS = ("actor", "life", "sequence", "tick", "ability", "modifier", "emittedCounter")
-INGRESS_FIELDS = ("actor", "life", "sequence", "trigger", "ability", "modifier", "requestTick", "simulationTick",
-                  "counter")
-ACCEPTANCE_FIELDS = ("actor", "life", "sequence", "activation", "requestTick", "serverTick", "ability", "modifier",
-                     "acceptedCounter")
-LATENCY_COLUMNS = ("role", "actor", "life", "sequence", "ability", "modifier", "requestTick", "acceptedTick",
-                   "schedulingTicks", "localEmissionToServerAcceptanceMs", "requestSource")
-UNACCEPTED_COLUMNS = ("key", "role", "actor", "life", "sequence", "tick", "ability", "modifier", "emittedCounter",
-                      "observedAtServerSanitizer", "observedTrigger", "observedTick", "observedOriginalTick")
-# Same columns as the PowerShell timeseries.csv header, plus maxAckLagTicks from the Linux port.
-CSV_COLUMNS = ("sample", "phase", "elapsedSeconds", "role", "owner", "utc", "simulationTick", "verifiedTick",
-               "ticksPerSecond", "rttEstimateMs", "inputSends", "inputBytes", "inputTicks", "rollbackBatches",
-               "starvationJumps", "minLeadSnaps", "leadPauses", "cpuCorePercent", "cpuMachinePercent",
-               "privateMiB", "workingMiB", "managedMiB", "nativeMiB", "freePhysicalMiB", "gc0", "gc1", "gc2",
-               "attempted", "accepted", "rejected", "hits", "damage", "players", "bolts", "areas", "queryWork",
-               "duplicateHits", "overflows", "payloadSent", "payloadReceived", "clockCounter", "clockFrequency",
-               "machineCpuPercent", "maxAckLagTicks")
-
-_STAMP = re.compile(r"^(.*?T\d{2}:\d{2}:\d{2})(\.\d+)?(.*)$")
-
-
-# --------------------------------------------------------------------------- small helpers
-
-def _utc_now() -> dt.datetime:
-    return dt.datetime.now(dt.UTC)
-
-
-def _utc_text(moment: dt.datetime | None = None) -> str:
-    moment = moment or _utc_now()
-    return moment.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-
-
-def parse_utc(text: Any) -> dt.datetime:
-    """Parse peer UTC stamps: .NET 'O' format (up to 7 fractional digits, 'Z' suffix) or plain ISO 8601."""
-    value = str(text or "").strip()
-    if value[-1:] in ("Z", "z"):
-        value = value[:-1] + "+00:00"
-    match = _STAMP.match(value)
-    if match is None:
-        raise VerificationError(f"Invalid UTC timestamp: {text}")
-    fraction = (match.group(2) or "")[1:7].ljust(6, "0")
-    parsed = dt.datetime.fromisoformat(f"{match.group(1)}.{fraction}{match.group(3)}")
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=dt.UTC)
-
-
-def _num(value: Any) -> float:
-    return 0 if value is None else value
-
-
-def _mean(values: Iterable[Any]) -> float | None:
-    items = [float(v) for v in values if v is not None]
-    return sum(items) / len(items) if items else None
-
-
-def _mib(value: Any) -> float | None:
-    return None if value is None else float(value) / 2**20
-
-
-def _window_growth(tail: list[dict[str, Any]], head: list[dict[str, Any]], key: str) -> float | None:
-    before = _mean(r.get(key) for r in head)
-    after = _mean(r.get(key) for r in tail)
-    return None if before is None or after is None else after - before
-
-
-def _delta_rate(first: dict[str, Any], last: dict[str, Any], key: str) -> float | None:
-    seconds = (parse_utc(last["utc"]) - parse_utc(first["utc"])).total_seconds()
-    if seconds <= 0 or first.get(key) is None or last.get(key) is None:
-        return None
-    return (last[key] - first[key]) / seconds
-
-
-def _failure_text(exc: BaseException) -> str:
-    if isinstance(exc, VerificationError):
-        return str(exc)
-    return f"{type(exc).__name__}: {exc}"
-
-
-def _status(failure: str | None, budget_failures: list[str], blocking: bool, diagnostic: bool) -> str:
-    if failure and INCOMPLETE_PATTERN.search(failure):
-        return "INCOMPLETE"
-    if failure or (budget_failures and blocking):
-        return "FAIL"
-    if diagnostic:
-        return "DIAGNOSTIC"
-    return "PASS"
-
-
-def _write_rows(path: Path, columns: Sequence[str], rows: Iterable[dict[str, Any]]) -> None:
-    with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(columns))
-        writer.writeheader()
-        writer.writerows(rows)
-
-
-def _load_profile() -> dict[str, Any]:
-    """Fixed qualification profile: budgets and the client frame rate that load.py always used as its default."""
-    document = common.read_json(common.TOOLS_ROOT / "CI" / "qualification-profile.json",
-                                ("budgets", "clientFrameRate"))
-    common.assert_fields(document["budgets"], BUDGET_FIELDS, "qualification budgets")
-    return document
-
-
-def _analysis_hook() -> Callable[..., dict[str, Any]] | None:
-    """capsule.analysis.measure_load_reliability when that module exists; otherwise the inline implementation."""
-    try:
-        from . import analysis
-    except ImportError:
-        return None
-    return getattr(analysis, "measure_load_reliability", None)
-
-
-# --------------------------------------------------------------------------- journal analysis
-
-def measure_reliability(reports: str | os.PathLike[str], *, allow_unaccepted: bool = False,
-                        profile: str = "Qualification", release: str = "", target: str = "") -> dict[str, Any]:
-    """Action reliability over the server and client journals (Measure-LoadReliability.ps1 semantics).
-
-    Uses capsule.analysis.measure_load_reliability when that exists; the inline function below is the source
-    of truth. Returns the result dict, writes action-reliability.json, unaccepted-requests.csv and
-    action-latency.csv, and does not raise for ordinary problems (the caller decides); it raises
-    VerificationError only for missing or malformed evidence.
-    """
-    output = Path(reports) / "action-reliability.json"
-    hook = _analysis_hook()
-    try:
-        if hook is not None:
-            result = hook(Path(reports), allow_unaccepted=allow_unaccepted, profile=profile)
-        else:
-            result = _measure_reliability_inline(Path(reports), allow_unaccepted=allow_unaccepted,
-                                                 profile=profile, release=release, target=target)
-    except VerificationError as exc:
-        # The shared implementation writes its evidence and then raises "; ".join(problems). Only that exact
-        # message is accepted as problems; any other error (missing or malformed evidence) is re-raised.
-        written = json.loads(output.read_text(encoding="utf-8")) if output.is_file() else {}
-        problems = written.get("problems") or []
-        if not problems or "; ".join(problems) != str(exc):
-            raise
-        result = written
-    result.setdefault("problemCount", len(result.get("problems") or []))
-    latency = result.get("localEmissionToServerAcceptanceMs") or {}
-    result.setdefault("emissionToAcceptanceMs", {"p50": latency.get("p50"), "p95": latency.get("p95"),
-                                                 "p99": latency.get("p99"), "max": latency.get("maximum")})
-    output.write_text(json.dumps(result, indent=2), encoding="utf-8")
-    return result
-
-
-def _measure_reliability_inline(reports: Path, *, allow_unaccepted: bool, profile: str, release: str,
-                                target: str) -> dict[str, Any]:
-    output = reports / "action-reliability.json"
-    output.write_text(json.dumps({"passed": False, "status": "INCOMPLETE", "qualification": False}, indent=2),
-                      encoding="utf-8")
-    server = common.read_json(reports / "server-final.json",
-                              ("clockFrequency", "clockCounter", "ingress", "acceptanceAudit"))
-    common.assert_fields(server["ingress"], ("commandsUnique", "commandOverflow", "conflictingCommands",
-                                             "rejectionsByReason"), "server.ingress")
-    common.assert_fields(server["acceptanceAudit"], ("records", "dropped", "frequency"), "server.acceptanceAudit")
-    frequency = common.number(server["clockFrequency"], "server clock frequency")
-    if frequency <= 0 or frequency != common.number(server["acceptanceAudit"]["frequency"],
-                                                    "acceptance clock frequency"):
-        raise VerificationError("Missing or inconsistent positive monotonic clock frequency.")
-
-    problems: list[str] = []
-    ingress_rows = common.read_csv(reports / "server.ingress.csv", INGRESS_FIELDS)
-    ingress: dict[str, dict[str, str]] = {}
-    for entry in ingress_rows:
-        key = common.command_key(entry)
-        if key in ingress:
-            raise VerificationError("Duplicate unique server ingress identity")
-        ingress[key] = entry
-    if (len(ingress_rows) != common.uint64(server["ingress"]["commandsUnique"], "ingress commandsUnique")
-            or common.uint64(server["acceptanceAudit"]["dropped"], "acceptance dropped") != 0):
-        raise VerificationError("Incomplete/overflowed authoritative journals.")
-    if (common.uint64(server["ingress"]["commandOverflow"], "commandOverflow") > 0
-            or common.uint64(server["ingress"]["conflictingCommands"], "conflictingCommands") > 0):
-        problems.append("Server ingress journal overflow or conflicting command identity")
-
-    requests: dict[str, dict[str, Any]] = {}
-    for path in sorted(glob.glob(str(reports / "**" / "*.requests.csv"), recursive=True)):
-        source = Path(path)
-        role = source.name.replace(".requests.csv", "")
-        for entry in common.read_csv(source, REQUEST_FIELDS):
-            if not entry["actor"] or not entry["emittedCounter"]:
-                raise VerificationError("Request journal schema mismatch")
-            key = common.command_key(entry)
-            if key in requests:
-                problems.append("Duplicate emitted identity " + key)
-                continue
-            requests[key] = {"data": entry, "role": role, "source": source.relative_to(reports).as_posix()}
-
-    acceptances = common.read_csv(reports / "server.acceptances.csv", ACCEPTANCE_FIELDS)
-    if len(acceptances) != common.uint64(server["acceptanceAudit"]["records"], "acceptance records"):
-        raise VerificationError("Acceptance journal count mismatch.")
-    accepted: dict[str, bool] = {}
-    activations: dict[str, bool] = {}
-    latencies: list[float] = []
-    joined: list[dict[str, Any]] = []
-    for entry in acceptances:
-        key = common.command_key(entry)
-        activation = f"{entry['actor']}|{entry['life']}|{common.uint64(entry['activation'], 'activation')}"
-        if key in accepted:
-            problems.append("Duplicate authoritative command acceptance " + key)
-            continue
-        if activation in activations:
-            problems.append("Duplicate authoritative activation " + activation)
-            continue
-        accepted[key] = activations[activation] = True
-        if key not in requests:
-            problems.append("Authoritative acceptance without an emitted request " + key)
-            continue
-        request = requests[key]
-        data = request["data"]
-        receipt = ingress.get(key)
-        if (receipt is None or receipt["trigger"] != "Press" or receipt["ability"] != data["ability"]
-                or receipt["requestTick"] != data["tick"]):
-            problems.append("Accepted action lacks matching raw owned-input sanitizer receipt " + key)
-        if entry["ability"] != data["ability"] or entry["modifier"] != data["modifier"] or entry["requestTick"] != data["tick"]:
-            problems.append("Frozen request payload mismatch " + key)
-        age = common.uint64(entry["serverTick"], "serverTick") - common.uint64(entry["requestTick"], "requestTick")
-        if age < 0 or age > 6:
-            problems.append("Authoritative acceptance outside original request lifetime " + key)
-        emitted = common.uint64(data["emittedCounter"], "emittedCounter")
-        accepted_counter = common.uint64(entry["acceptedCounter"], "acceptedCounter")
-        if receipt is not None:
-            received = common.uint64(receipt["counter"], "sanitizer counter")
-            if received < emitted or received > accepted_counter:
-                problems.append("Inconsistent sanitizer chronology " + key)
-        if accepted_counter > common.uint64(server["clockCounter"], "server clockCounter"):
-            problems.append("Acceptance exceeds final clock " + key)
-        delay = (accepted_counter - emitted) * 1000.0 / frequency
-        if delay < 0:
-            problems.append("Negative delay: clock/correlation mismatch " + key)
-        else:
-            latencies.append(delay)
-        joined.append({"role": request["role"], "actor": entry["actor"], "life": entry["life"],
-                       "sequence": entry["sequence"], "ability": entry["ability"], "modifier": entry["modifier"],
-                       "requestTick": entry["requestTick"], "acceptedTick": entry["serverTick"],
-                       "schedulingTicks": age, "localEmissionToServerAcceptanceMs": delay,
-                       "requestSource": request["source"]})
-    if not requests or not accepted:
-        problems.append("Missing request/acceptance evidence")
-    rate = len(accepted) / len(requests) if requests else 0.0
-    if not allow_unaccepted:
-        if profile == "Qualification" and len(accepted) != len(requests):
-            problems.append("Qualification requires every legal emitted request to have one valid authoritative "
-                            "acceptance.")
-        elif profile == "Diagnostic" and rate < 0.99:
-            problems.append("Diagnostic unique legal action acceptance below 99%.")
-
-    unaccepted_rows: list[dict[str, Any]] = []
-    for key in (k for k in requests if k not in accepted):
-        item = requests[key]
-        data = item["data"]
-        receipt = ingress.get(key)
-        unaccepted_rows.append({
-            "key": key, "role": item["role"], "actor": data["actor"], "life": data["life"],
-            "sequence": data["sequence"], "tick": data["tick"], "ability": data["ability"],
-            "modifier": data["modifier"], "emittedCounter": data["emittedCounter"],
-            "observedAtServerSanitizer": receipt is not None,
-            "observedTrigger": receipt["trigger"] if receipt else "",
-            "observedTick": receipt["simulationTick"] if receipt else "",
-            "observedOriginalTick": receipt["requestTick"] if receipt else "",
-        })
-    _write_rows(reports / "unaccepted-requests.csv", UNACCEPTED_COLUMNS, unaccepted_rows)
-    _write_rows(reports / "action-latency.csv", LATENCY_COLUMNS, joined)
-
-    observed = sum(1 for row in unaccepted_rows if row["observedAtServerSanitizer"])
-    result = {
-        "passed": not problems,
-        "executionHeader": {"release": release, "utc": _utc_text(), "targetPlatform": target, "profile": profile,
-                            "rttVsActionDistinction": RTT_DISTINCTION},
-        "attemptedUnique": len(requests),
-        "acceptedUnique": len(accepted),
-        "unacceptedUnique": len(unaccepted_rows),
-        "unacceptedObservedAtSanitizer": observed,
-        "unacceptedNotObservedAtSanitizer": len(unaccepted_rows) - observed,
-        "serverRejectionsByReason": server["ingress"]["rejectionsByReason"],
-        "acceptanceRate": rate,
-        "localEmissionToServerAcceptanceMs": {
-            "p50": common.percentile(latencies, 0.5), "p95": common.percentile(latencies, 0.95),
-            "p99": common.percentile(latencies, 0.99), "maximum": max(latencies, default=None),
-            "minimum": min(latencies, default=None)},
-        "emissionToAcceptanceMs": {
-            "p50": common.percentile(latencies, 0.5), "p95": common.percentile(latencies, 0.95),
-            "p99": common.percentile(latencies, 0.99), "max": max(latencies, default=None)},
-        "counterFrequency": frequency,
-        "scope": RELIABILITY_SCOPE,
-        "profile": profile,
-        "qualification": profile == "Qualification" and not allow_unaccepted and not problems,
-        "status": "FAIL" if problems else ("DIAGNOSTIC" if allow_unaccepted or profile == "Diagnostic" else "PASS"),
-        "problems": problems,
-        "problemCount": len(problems),
-    }
-    output.write_text(json.dumps(result, indent=2), encoding="utf-8")
-    return result
-
+from .. import common
+from ..common import VerificationError
+from ..peers import Peers, distance
+from .constants import CONCURRENCY, CSV_COLUMNS, DEFAULT_STAGES, MEASUREMENT_NOTE, MODES, PROFILES, RTT_ESTIMATOR, RTT_PHASES, SKILLS, STEADY_PHASES
+from .helpers import _delta_rate, _failure_text, _load_profile, _mean, _mib, _num, _status, _utc_now, _utc_text, _window_growth, parse_utc
+from .reliability import measure_reliability
 
 # --------------------------------------------------------------------------- run state machine
 
@@ -883,7 +556,7 @@ class _CombatLoad:
 
         if self.input_trace:
             try:
-                from . import analysis  # shared Analyze-InputPipeline.ps1 port
+                from .. import analysis  # shared Analyze-InputPipeline.ps1 port
                 analysis.analyze_input_pipeline(self.reports)
             except Exception as exc:
                 failure = failure or _failure_text(exc)
@@ -920,7 +593,7 @@ class _CombatLoad:
         return result
 
 
-# --------------------------------------------------------------------------- public API and CLI
+# --------------------------------------------------------------------------- public API
 
 def _check_range(name: str, value: float, low: float, high: float) -> None:
     if not low <= value <= high:
@@ -1011,48 +684,3 @@ def combat_load(project: str | os.PathLike[str] | None = None, target: str = "",
         error.result = result  # type: ignore[attr-defined]
         raise error
     return result
-
-
-def register(subparsers: Any) -> None:
-    parser = subparsers.add_parser("combat-load", help="Run one server plus separate headless clients and grade it")
-    parser.add_argument("--project", default=None, help="Unity project root (default: this checkout)")
-    parser.add_argument("--target", default="", choices=("", "Windows", "Linux"))
-    parser.add_argument("--release", default="")
-    parser.add_argument("--clients", type=int, required=True)
-    parser.add_argument("--seconds", type=int, default=120)
-    parser.add_argument("--fps", "--client-fps", dest="fps", type=int, default=None,
-                        help="Client frame rate (default: qualification profile clientFrameRate)")
-    parser.add_argument("--latency", type=int, default=0)
-    parser.add_argument("--jitter", type=int, default=0)
-    parser.add_argument("--loss", type=int, default=0)
-    parser.add_argument("--mode", default="mixed", choices=MODES)
-    parser.add_argument("--sample", "--sample-seconds", dest="sample", type=float, default=2)
-    parser.add_argument("--ramp", "--ramp-seconds", dest="ramp", type=int, default=30)
-    parser.add_argument("--recovery", action="store_true", help="Outage and churn run (diagnostic)")
-    parser.add_argument("--skip-full-admission", action="store_true")
-    parser.add_argument("--profile", type=str.capitalize, choices=PROFILES, default="Qualification")
-    parser.add_argument("--variant", default="smoke")
-    parser.add_argument("--stages", default="2,8,16")
-    parser.add_argument("--input-trace", action="store_true", help="Enable the O0-O9 input pipeline journal")
-    parser.add_argument("--allow-unaccepted", action="store_true",
-                        help="Permit unaccepted requests (diagnostic; not a qualification result)")
-    parser.add_argument("--report-root", "--report-directory", dest="report_root", default=None,
-                        help="New <32-hex runId> directory under TestResults/<Target>/Load-<variant>")
-    parser.set_defaults(func=run)
-
-
-def run(args: argparse.Namespace) -> int:
-    try:
-        result = combat_load(
-            project=args.project, target=args.target, release=args.release, clients=args.clients,
-            seconds=args.seconds, fps=args.fps, latency=args.latency, jitter=args.jitter, loss=args.loss,
-            mode=args.mode, sample=args.sample, ramp=args.ramp, recovery=args.recovery,
-            skip_full_admission=args.skip_full_admission, profile=args.profile, variant=args.variant,
-            stages=args.stages, input_trace=args.input_trace, allow_unaccepted=args.allow_unaccepted,
-            report_root=args.report_root)
-    except VerificationError as exc:
-        print(str(exc), file=sys.stderr)
-        return 1
-    print(f"{result['status']} {result['clients']} real clients,{result['seconds']}s,{result['mode']}; "
-          f"latency/reliability evidence: {result['artifacts']}")
-    return 0
