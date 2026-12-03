@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 MODULES = (
     "repo_checks", "environment", "verification", "release_assemblies", "smoke", "authority_smoke", "input_timing",
     "load", "analysis", "qualification", "packaging", "package_smoke", "s4a", "checkout", "governance", "launch",
-    "windows_validation", "sync_version", "golden",
+    "windows_validation", "sync_version", "golden", "lint",
 )
 
 

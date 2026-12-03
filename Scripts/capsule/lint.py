@@ -1,0 +1,157 @@
+"""Pinned linters: actionlint (with shellcheck) for the workflows, gitleaks for the committed history.
+
+Each tool is a GitHub release asset. Its sha256 is pinned below, copied from the digest GitHub publishes for that asset,
+and a download that does not match is refused before anything is run. Verified binaries are cached under the user's
+cache directory, so a CI step is one command. Only Linux x86_64 is pinned: that is the platform of the CI lint job.
+"""
+from __future__ import annotations
+
+import hashlib
+import os
+import platform
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+from .common import VerificationError, project_root
+
+Download = Callable[[str, Path], None]
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    version: str
+    url: str
+    sha256: str
+    member: str  # path of the executable inside the archive
+
+    @property
+    def binary_name(self) -> str:
+        return Path(self.member).name
+
+
+TOOLS: dict[str, Tool] = {
+    "actionlint": Tool(
+        "actionlint",
+        "1.7.12",
+        "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz",
+        "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
+        "actionlint",
+    ),
+    "shellcheck": Tool(
+        "shellcheck",
+        "0.11.0",
+        "https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.gz",
+        "b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6",
+        "shellcheck-v0.11.0/shellcheck",
+    ),
+    "gitleaks": Tool(
+        "gitleaks",
+        "8.30.1",
+        "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz",
+        "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
+        "gitleaks",
+    ),
+}
+
+
+def cache_root() -> Path:
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "capsule-tools"
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def download_to(url: str, destination: Path) -> None:
+    with urllib.request.urlopen(url, timeout=120) as response, destination.open("wb") as handle:
+        shutil.copyfileobj(response, handle)
+
+
+def install(tool: Tool, cache: Path, download: Download = download_to) -> Path:
+    """Return the cached executable for `tool`, downloading and verifying the archive first when it is missing."""
+    folder = cache / f"{tool.name}-{tool.version}"
+    binary = folder / tool.binary_name
+    if binary.is_file() and os.access(binary, os.X_OK):
+        return binary
+    folder.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder) as scratch:
+        work = Path(scratch)
+        archive = work / "archive.tar.gz"
+        download(tool.url, archive)
+        actual = sha256_file(archive)
+        if actual != tool.sha256:
+            raise VerificationError(
+                f"{tool.name} {tool.version} failed its checksum: expected {tool.sha256}, got {actual}. Nothing was run."
+            )
+        with tarfile.open(archive, "r:gz") as bundle:
+            try:
+                member = bundle.getmember(tool.member)
+            except KeyError as exc:
+                raise VerificationError(f"The {tool.name} archive has no {tool.member}.") from exc
+            source = bundle.extractfile(member)
+            if source is None:
+                raise VerificationError(f"{tool.member} in the {tool.name} archive is not a regular file.")
+            staged = work / tool.binary_name
+            with staged.open("wb") as handle:
+                shutil.copyfileobj(source, handle)
+        staged.chmod(0o755)
+        os.replace(staged, binary)
+    return binary
+
+
+def ensure(name: str) -> Path:
+    if platform.system() != "Linux" or platform.machine() not in ("x86_64", "AMD64"):
+        raise VerificationError(f"{name} is pinned for Linux x86_64 only.")
+    return install(TOOLS[name], cache_root())
+
+
+def actionlint(project: str | Path | None = None) -> int:
+    root = project_root(project)
+    binary = ensure("actionlint")
+    shellcheck = ensure("shellcheck")
+    workflows = sorted((root / ".github" / "workflows").glob("*.y*ml"))
+    result = subprocess.run([str(binary), "-no-color", "-shellcheck", str(shellcheck)], cwd=root, check=False)
+    if result.returncode == 0:
+        print(f"PASS actionlint {TOOLS['actionlint'].version} on {len(workflows)} workflow file(s).")
+    return result.returncode
+
+
+def secrets(project: str | Path | None = None) -> int:
+    root = project_root(project)
+    binary = ensure("gitleaks")
+    result = subprocess.run(
+        [str(binary), "detect", "--source", str(root), "--redact", "--no-banner", "--exit-code", "1"],
+        cwd=root,
+        check=False,
+    )
+    if result.returncode == 0:
+        print(f"PASS gitleaks {TOOLS['gitleaks'].version}: no committed secrets in the git history.")
+    return result.returncode
+
+
+def run_actionlint(args) -> int:
+    return actionlint(args.project_path)
+
+
+def run_secrets(args) -> int:
+    return secrets(args.project_path)
+
+
+def register(subparsers) -> None:
+    parser = subparsers.add_parser("actionlint", help="Lint GitHub workflows with pinned actionlint and shellcheck")
+    parser.add_argument("--project-path", default=None)
+    parser.set_defaults(func=run_actionlint)
+    parser = subparsers.add_parser("secrets", help="Scan the git history for committed secrets with pinned gitleaks")
+    parser.add_argument("--project-path", default=None)
+    parser.set_defaults(func=run_secrets)
