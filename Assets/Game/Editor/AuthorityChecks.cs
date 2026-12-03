@@ -243,9 +243,14 @@ public static class AuthorityChecks
             Application.LogCallback observe=(message,trace,type)=>
             {
                 if(message.Contains("Physics.ClosestPoint"))warnings++;
-            };Application.logMessageReceived+=observe;
-            try{Physics.SyncTransforms();CombatQueries.BeginPass();int contacts=CombatQueries.Query(CombatShape.Box(new Vector3(500,1,500),Vector3.one,
-                Quaternion.identity),null,null,-1,out var failure);
+            };
+            Application.logMessageReceived+=observe;
+            try
+            {
+                Physics.SyncTransforms();
+                CombatQueries.BeginPass();
+                int contacts=CombatQueries.Query(CombatShape.Box(new Vector3(500,1,500),Vector3.one,
+                    Quaternion.identity),null,null,-1,out var failure);
                 Check("concave mesh overlap retains world candidate without unsupported closest-point warning",contacts==1&&CombatQueries.Contact(0).world&&
                     warnings==0&&failure==CombatFailure.None);
                 }

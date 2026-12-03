@@ -67,8 +67,15 @@ namespace CapsuleGame.Combat
         };
         public void Set(AbilityId id,ulong value)
         {
-            switch(id){case AbilityId.Strike:strike=value;break;case AbilityId.Bolt:bolt=value;break;case AbilityId.Ray:ray=value;break;case AbilityId
-                .GroundBox:ground=value;break;case AbilityId.Channel:channel=value;break;case AbilityId.Charge:charge=value;break;}
+            switch(id)
+            {
+                case AbilityId.Strike:strike=value;break;
+                case AbilityId.Bolt:bolt=value;break;
+                case AbilityId.Ray:ray=value;break;
+                case AbilityId.GroundBox:ground=value;break;
+                case AbilityId.Channel:channel=value;break;
+                case AbilityId.Charge:charge=value;break;
+            }
         }
     }
     [System.Serializable]
@@ -117,8 +124,15 @@ namespace CapsuleGame.Combat
         };
         public void Add(AbilityId id)
         {
-            switch(id){case AbilityId.Strike:strike++;break;case AbilityId.Bolt:bolt++;break;case AbilityId.Ray:ray++;break;case AbilityId.GroundBox:
-                ground++;break;case AbilityId.Channel:channel++;break;case AbilityId.Charge:charge++;break;}
+            switch(id)
+            {
+                case AbilityId.Strike:strike++;break;
+                case AbilityId.Bolt:bolt++;break;
+                case AbilityId.Ray:ray++;break;
+                case AbilityId.GroundBox:ground++;break;
+                case AbilityId.Channel:channel++;break;
+                case AbilityId.Charge:charge++;break;
+            }
         }
     }
     // Fixed value storage: history/view copies own their hit ledger without pooled aliases.
@@ -157,9 +171,25 @@ namespace CapsuleGame.Combat
         {
             if(count>=16||Contains(key))return false;
             ulong value=((ulong)key.life<<32)|key.id;
-            switch(count++){case 0:a=value;break;case 1:b=value;break;case 2:c=value;break;case 3:d=value;break;case 4:e=value;break;case 5:
-                f=value;break;case 6:g=value;break;case 7:h=value;break;case 8:i=value;break;case 9:j=value;break;case 10:k=value;break;case 11:
-                l=value;break;case 12:m=value;break;case 13:n=value;break;case 14:o=value;break;case 15:p=value;break;}
+            switch(count++)
+            {
+                case 0:a=value;break;
+                case 1:b=value;break;
+                case 2:c=value;break;
+                case 3:d=value;break;
+                case 4:e=value;break;
+                case 5:f=value;break;
+                case 6:g=value;break;
+                case 7:h=value;break;
+                case 8:i=value;break;
+                case 9:j=value;break;
+                case 10:k=value;break;
+                case 11:l=value;break;
+                case 12:m=value;break;
+                case 13:n=value;break;
+                case 14:o=value;break;
+                case 15:p=value;break;
+            }
             return true;
         }
     }
