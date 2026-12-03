@@ -206,6 +206,38 @@ def run_pyright(args) -> int:
     return pyright(args.project_path)
 
 
+# Ratchet: the percentage of statements in the tooling that the unit tests execute today. The number may only go up.
+# Modules that need Unity, child processes or hardware (verification, launch, peers, golden, ...) stay at 0 offline.
+COVERAGE_FLOOR = 22
+COVERED_SOURCES = "Scripts/capsule,Scripts/CI"
+
+
+def python_coverage(project: str | Path | None = None) -> int:
+    root = project_root(project)
+    env = python_env()
+    data = cache_root() / "coverage" / "coverage.data"
+    data.parent.mkdir(parents=True, exist_ok=True)
+    quiet = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    run = subprocess.run(
+        [str(venv_executable(env, "coverage")), "run", f"--data-file={data}", f"--source={COVERED_SOURCES}",
+         "-m", "unittest", "discover", "-s", "Scripts/tests", "-t", "Scripts"],
+        cwd=root, env=quiet, check=False,
+    )
+    if run.returncode != 0:
+        return run.returncode
+    report = subprocess.run(
+        [str(venv_executable(env, "coverage")), "report", f"--data-file={data}", f"--fail-under={COVERAGE_FLOOR}"],
+        cwd=root, check=False,
+    )
+    if report.returncode == 0:
+        print(f"PASS python coverage of {COVERED_SOURCES} is at least {COVERAGE_FLOOR}% (ratchet).")
+    return report.returncode
+
+
+def run_python_coverage(args) -> int:
+    return python_coverage(args.project_path)
+
+
 def actionlint(project: str | Path | None = None) -> int:
     root = project_root(project)
     binary = ensure("actionlint")
@@ -251,3 +283,6 @@ def register(subparsers) -> None:
     parser = subparsers.add_parser("pyright", help="Type-check the Python tools with pinned pyright and pyrightconfig.json")
     parser.add_argument("--project-path", default=None)
     parser.set_defaults(func=run_pyright)
+    parser = subparsers.add_parser("python-coverage", help="Run the tooling's unit tests under coverage and enforce the ratchet")
+    parser.add_argument("--project-path", default=None)
+    parser.set_defaults(func=run_python_coverage)
