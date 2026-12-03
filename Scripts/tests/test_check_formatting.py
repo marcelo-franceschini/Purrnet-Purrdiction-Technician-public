@@ -74,5 +74,37 @@ class VerbatimEvidenceTests(unittest.TestCase):
         self.assertIn("not valid UTF-8", result.stderr)
 
 
+class ExemptionRuleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import check_formatting
+
+        cls.gate = check_formatting
+
+    def test_unity_written_json_is_exempt_and_nothing_else_is(self):
+        rules = self.gate.UNITY_WRITTEN
+        self.assertTrue(self.gate.is_exempt("ProjectSettings/VirtualProjectsConfig.json", rules))
+        self.assertFalse(self.gate.is_exempt("ProjectSettings/ProjectVersion.txt", rules))
+        self.assertFalse(self.gate.is_exempt("Assets/Game/Config/data.json", rules))
+
+    def test_full_tree_exempts_documentation_and_vendored_package_only(self):
+        rules = self.gate.FULL_TREE_ONLY
+        self.assertTrue(self.gate.is_exempt("Documentation/Notes/ordinary.md", rules))
+        self.assertTrue(self.gate.is_exempt("Packages/dev.purrnet.purrdiction/Runtime/Core/UpdateViewMode.cs", rules))
+        self.assertFalse(self.gate.is_exempt("Assets/Game/Runtime/CapsuleMotor.cs", rules))
+        self.assertFalse(self.gate.is_exempt("Packages/manifest.json", rules))
+
+    def test_unity_written_json_without_final_newline_passes_the_gate(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            target = root / "ProjectSettings" / "VirtualProjectsConfig.json"
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b'{"PlayerTags": [], "version": "6000.6.8f1"}')
+            result = run_gate(root, "ProjectSettings/VirtualProjectsConfig.json")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("PASS formatting checks on 0 file(s).", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -19,8 +19,28 @@ NO_TRAILING_WS_EXCLUDE = {".md"}
 # two rules are relaxed for these paths; CRLF, UTF-8 and tab checks still apply to them.
 VERBATIM_PREFIXES = ("Documentation/SideTask-2026-12-01/",)
 VERBATIM_FILES = frozenset({"Documentation/TestRun-AbilityCorrections-2026-11-10.md"})
+# (path prefix, extension or "") rules. Unity writes these JSON files itself, without a final newline; the next
+# editor save would undo any edit, so they are skipped in every mode.
+UNITY_WRITTEN = (("ProjectSettings/", ".json"),)
+# Full-tree mode only (the pull request gate still checks what a change touches in these paths):
+#   Documentation/: historical and imported material, reviewed in its own pass (Backlog, documentation review).
+#   Packages/dev.purrnet.purrdiction/: vendored PurrDiction with a tracked local patch
+#   (Documentation/Decisions/0001-PatchedPurrDiction.md); whitespace changes would widen that patch.
+FULL_TREE_ONLY = (("Documentation/", ""), ("Packages/dev.purrnet.purrdiction/", ""))
 TWO_SPACE_EXTS = {".md", ".json", ".yml", ".yaml", ".asmdef", ".asmref", ".uxml", ".uss"}
 HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+
+
+def is_exempt(rel: str, rules: tuple[tuple[str, str], ...]) -> bool:
+    ext = os.path.splitext(rel)[1].lower()
+    return any(rel.startswith(prefix) and (not suffix or ext == suffix) for prefix, suffix in rules)
+
+
+def full_tree_files(root: str) -> list[str]:
+    """Every tracked file the gate applies to, with the full-tree exemptions removed."""
+    proc = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True, check=True)
+    names = [name for name in proc.stdout.decode("utf-8").split("\0") if name]
+    return [name for name in names if not is_exempt(name, FULL_TREE_ONLY)]
 
 
 def list_changed_files(root: str, base: str | None) -> tuple[list[str], dict[str, set[int]]]:
@@ -108,12 +128,16 @@ def main() -> int:
     parser.add_argument("--project-path", default=".")
     parser.add_argument("--base", default=None)
     parser.add_argument("--files", nargs="*", default=None)
+    parser.add_argument("--full-tree", action="store_true", help="check every tracked file, not only the changes")
     args = parser.parse_args()
     root = os.path.abspath(args.project_path)
     if args.files is not None:
         files, added_lines = args.files, {}
+    elif args.full_tree:
+        files, added_lines = full_tree_files(root), {}
     else:
         files, added_lines = list_changed_files(root, args.base)
+    files = [rel for rel in files if not is_exempt(rel, UNITY_WRITTEN)]
     all_issues: list[str] = []
     for rel in files:
         all_issues.extend(check_file(root, rel, added_lines.get(rel)))
