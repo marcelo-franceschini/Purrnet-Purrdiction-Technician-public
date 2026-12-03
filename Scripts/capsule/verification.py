@@ -1,20 +1,77 @@
 """Full verification: repository checks, tool tests, Unity regression, builds, assemblies and smokes."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
+import os
+import secrets
 import socket
 import subprocess
 import sys
+import time
 import unittest
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import common
+from . import common, lint
 from .common import VerificationError
 
 REQUIRED_SUITES = ("motor", "combat", "training", "shield", "modifier", "authority", "input-timing", "input-clock-sdk",
                    "tooling", "ability-example", "ability-next", "session-network", "golden")
+
+
+RECEIPT_KEY = "receipt-key"  # in the tooling cache, outside the repository: keys the address digests
+
+
+class _PhaseClock:
+    """The phase a verification is in and the wall-clock seconds each phase took, for the receipt."""
+
+    def __init__(self, first: str, clock: Callable[[], float] = time.monotonic) -> None:
+        self.current = first
+        self.seconds: dict[str, float] = {}
+        self._clock = clock
+        self._begun = clock()
+        self._since = self._begun
+
+    def enter(self, name: str) -> None:
+        self.finish()
+        self.current = name
+
+    def finish(self) -> None:
+        now = self._clock()
+        self.seconds[self.current] = round(self.seconds.get(self.current, 0.0) + now - self._since, 3)
+        self._since = now
+
+    def total(self) -> float:
+        return round(self._clock() - self._begun, 3)
+
+
+def address_digest(address: str, key: bytes) -> str:
+    """Keyed digest of the non-loopback address: receipts from one machine stay comparable, the address is not written."""
+    if not address:
+        return ""
+    return "hmac-sha256:" + hmac.new(key, address.encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+
+
+def receipt_key() -> bytes:
+    """The machine's secret for address digests, created once with owner-only permissions."""
+    path = lint.cache_root() / RECEIPT_KEY
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            pass  # created by another run in the meantime
+        else:
+            with os.fdopen(descriptor, "wb") as handle:
+                handle.write(secrets.token_bytes(32))
+    key = path.read_bytes()
+    if len(key) != 32:
+        raise VerificationError(f"{path} does not hold a 32-byte receipt key; move it to the trash and retry.")
+    return key
 
 
 def local_ipv4() -> str:
@@ -39,6 +96,7 @@ def run_tool_tests(project: Path) -> None:
 
 def verify(project: Path | None = None, editor_path: str = "", target: str = "", checks_only: bool = False, full: bool = False,
            editor_allocation_diagnostics: bool = False, non_loopback_address: str = "") -> dict:
+    phases = _PhaseClock("setup")
     from . import environment, release_assemblies, repo_checks
     if checks_only and full:
         raise VerificationError("checks-only and full are separate verification scopes.")
@@ -62,23 +120,23 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
         raise VerificationError("Cannot determine verification source revision.")
     receipt.write_text(json.dumps({"runId": run_id, "target": resolved, "status": "INCOMPLETE", "passed": False,
                                    "sourceDigest": digest, "sourceCommit": commit}), encoding="utf-8")
-    phase, failure, passed, suites = "tool-tests", None, False, []
+    failure, passed, suites = None, False, []
     address = non_loopback_address
     try:
         if full:
-            phase = "local-network-address-discovery"
+            phases.enter("local-network-address-discovery")
             address = address or local_ipv4()
-        phase = "tool-tests"
+        phases.enter("tool-tests")
         run_tool_tests(root)
         method = "ControllerBuild.RunChecksBatch" if checks_only else ("ControllerBuild.RunLinuxBatch" if resolved == "Linux" else "ControllerBuild.RunBatch")
-        phase = "unity-regression-and-build"
+        phases.enter("unity-regression-and-build")
         arguments = [env["editorPath"], "-batchmode", "-quit", "-projectPath", str(root), "-executeMethod", method, "-logFile", str(editor_log)]
         if editor_allocation_diagnostics:
             arguments += ["-diag-temp-memory-leak-validation", "-diag-job-temp-memory-leak-validation"]
         done = subprocess.run(arguments)
         if done.returncode != 0:
             raise VerificationError(f"Unity batch verification failed: {done.returncode}")
-        phase = "regression-report-validation"
+        phases.enter("regression-report-validation")
         for suite in REQUIRED_SUITES:
             report = root / "TestResults" / f"{suite}-checks.xml"
             if not report.is_file() or report.stat().st_mtime < started:
@@ -86,31 +144,33 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
             suites.append(common.assert_junit(report, started))
         if not checks_only:
             from . import authority_smoke, input_timing, smoke
-            phase = "release-assembly-inspection"
+            phases.enter("release-assembly-inspection")
             release_assemblies.inspect(root, release, resolved)
-            phase = "standalone-movement-and-lifecycle"
+            phases.enter("standalone-movement-and-lifecycle")
             smoke.standalone_smoke(root, resolved, release)
-            phase = "combat-baseline"
+            phases.enter("combat-baseline")
             smoke.combat_smoke(root, resolved, release)
             if full:
-                phase = "authority"
+                phases.enter("authority")
                 authority_smoke.authority_smoke(root, resolved, release, non_loopback_address=address)
-                phase = "combat-impaired"
+                phases.enter("combat-impaired")
                 smoke.combat_smoke(root, resolved, release, latency=80, jitter=20, loss=2)
-                phase = "modifiers-baseline"
+                phases.enter("modifiers-baseline")
                 smoke.combat_smoke(root, resolved, release, modifier_matrix=True)
-                phase = "modifiers-impaired"
+                phases.enter("modifiers-impaired")
                 smoke.combat_smoke(root, resolved, release, modifier_matrix=True, latency=80, jitter=20, loss=2)
-                phase = "input-timing-matrix"
+                phases.enter("input-timing-matrix")
                 input_timing.input_timing_matrix(root, resolved, release, impaired_first=True)
-        phase = "final-source-integrity"
+        phases.enter("final-source-integrity")
         if common.source_digest(root) != digest:
             raise VerificationError("Source changed during verification.")
-        phase, passed = "completed", True
+        phases.enter("completed")
+        passed = True
     except Exception as exc:
         failure = f"{type(exc).__name__}: {exc}"
         raise
     finally:
+        phases.finish()
         if len(suites) < len(REQUIRED_SUITES):
             suites = []
             for suite in REQUIRED_SUITES:
@@ -123,8 +183,10 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
                 else:
                     suites.append({"suite": suite, "passed": False, "status": "NOT RUN"})
         data = {"runId": run_id, "target": resolved, "utc": datetime.now(UTC).isoformat(), "passed": passed,
-                "sourceCommit": commit, "sourceDigest": digest, "phase": phase, "editorLog": str(editor_log),
-                "editorAllocationDiagnostics": editor_allocation_diagnostics, "nonLoopbackAddress": address,
+                "sourceCommit": commit, "sourceDigest": digest, "phase": phases.current, "editorLog": str(editor_log),
+                "phaseSeconds": phases.seconds, "totalSeconds": phases.total(),
+                "editorAllocationDiagnostics": editor_allocation_diagnostics,
+                "nonLoopbackAddress": address_digest(address, receipt_key() if address else b""),
                 "status": "PASS" if passed else "FAIL",
                 "scope": "regression" if checks_only else ("functional-build-authority-modifiers-timing" if full else "regression-build-smoke"),
                 "capacityQualified": False, "ordinaryReleaseInteractionQualified": False, "secondPhysicalPcQualified": False,
