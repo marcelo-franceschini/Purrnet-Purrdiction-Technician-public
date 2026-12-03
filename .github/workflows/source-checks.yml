@@ -100,3 +100,6 @@ jobs:
 
       - name: Lint Python with ruff (hash-pinned in Scripts/CI/requirements-dev.txt)
         run: python3 -B Scripts/capsule.py ruff --project-path "$GITHUB_WORKSPACE"
+
+      - name: Type-check the Python tools with pinned pyright (needs Node.js, preinstalled on the runner)
+        run: python3 -B Scripts/capsule.py pyright --project-path "$GITHUB_WORKSPACE"

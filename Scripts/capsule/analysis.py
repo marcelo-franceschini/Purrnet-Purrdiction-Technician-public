@@ -120,6 +120,8 @@ def _double_text(value: float) -> str:
     if 1e-4 <= abs(value) < 1e15:
         return repr(value)
     sign, digits, exponent = Decimal(repr(value)).normalize().as_tuple()
+    if not isinstance(exponent, int):  # only NaN and infinity have a non-integer exponent, and they returned above
+        return str(value)
     text = "".join(str(digit) for digit in digits)
     scientific = text[0] + ("." + text[1:] if len(text) > 1 else "")
     power = len(text) - 1 + exponent

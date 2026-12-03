@@ -31,7 +31,7 @@ class Tool:
     version: str
     url: str
     sha256: str
-    member: str  # path of the executable inside the archive
+    member: str  # the file to run inside the archive: the executable, or the entry script of an npm package
 
     @property
     def binary_name(self) -> str:
@@ -59,6 +59,13 @@ TOOLS: dict[str, Tool] = {
         "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz",
         "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
         "gitleaks",
+    ),
+    "pyright": Tool(
+        "pyright",
+        "1.1.414",
+        "https://github.com/microsoft/pyright/releases/download/1.1.414/pyright.tgz",
+        "bf5f473f6167c0d14175492c3263d783b4489a6956e1c06c18e15228e3a3fa42",
+        "package/index.js",
     ),
 }
 
@@ -156,6 +163,49 @@ def run_ruff(args) -> int:
     return ruff(args.project_path)
 
 
+def install_package(tool: Tool, cache: Path, download: Download = download_to) -> Path:
+    """Return the entry script of a pinned npm tarball. The archive is verified before anything is extracted."""
+    top = Path(tool.member).parts[0]
+    folder = cache / f"{tool.name}-{tool.version}"
+    entry = folder / tool.member
+    if entry.is_file():
+        return entry
+    if (folder / top).exists():
+        raise VerificationError(f"A partial {tool.name} install is in {folder / top}; delete that folder and retry.")
+    folder.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder) as scratch:
+        work = Path(scratch)
+        archive = work / "archive.tgz"
+        download(tool.url, archive)
+        actual = sha256_file(archive)
+        if actual != tool.sha256:
+            raise VerificationError(
+                f"{tool.name} {tool.version} failed its checksum: expected {tool.sha256}, got {actual}. Nothing was run."
+            )
+        extracted = work / "extracted"
+        extracted.mkdir()
+        with tarfile.open(archive, "r:gz") as bundle:
+            bundle.extractall(extracted, filter="data")
+        os.replace(extracted / top, folder / top)
+    return entry
+
+
+def pyright(project: str | Path | None = None) -> int:
+    root = project_root(project)
+    entry = install_package(TOOLS["pyright"], cache_root())
+    node = shutil.which("node")
+    if node is None:
+        raise VerificationError("pyright runs on Node.js, which is not on PATH.")
+    result = subprocess.run([node, str(entry), "-p", str(root / "pyrightconfig.json")], cwd=root, check=False)
+    if result.returncode == 0:
+        print(f"PASS pyright {TOOLS['pyright'].version} with pyrightconfig.json: no type errors.")
+    return result.returncode
+
+
+def run_pyright(args) -> int:
+    return pyright(args.project_path)
+
+
 def actionlint(project: str | Path | None = None) -> int:
     root = project_root(project)
     binary = ensure("actionlint")
@@ -198,3 +248,6 @@ def register(subparsers) -> None:
     parser = subparsers.add_parser("ruff", help="Lint the repository's Python files with pinned ruff and ruff.toml")
     parser.add_argument("--project-path", default=None)
     parser.set_defaults(func=run_ruff)
+    parser = subparsers.add_parser("pyright", help="Type-check the Python tools with pinned pyright and pyrightconfig.json")
+    parser.add_argument("--project-path", default=None)
+    parser.set_defaults(func=run_pyright)

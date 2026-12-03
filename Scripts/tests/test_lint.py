@@ -21,7 +21,7 @@ def make_archive(path: Path, member: str, payload: bytes) -> bytes:
 
 class PinnedToolTests(unittest.TestCase):
     def test_every_tool_pins_a_sha256_and_its_version(self):
-        self.assertEqual(set(lint.TOOLS), {"actionlint", "shellcheck", "gitleaks"})
+        self.assertEqual(set(lint.TOOLS), {"actionlint", "shellcheck", "gitleaks", "pyright"})
         for tool in lint.TOOLS.values():
             with self.subTest(tool=tool.name):
                 self.assertEqual(len(tool.sha256), 64)
@@ -86,6 +86,40 @@ class InstallTests(unittest.TestCase):
             with self.assertRaises(VerificationError) as raised:
                 lint.install(tool, Path(scratch) / "cache", download)
             self.assertIn("fake-1.0/fake", str(raised.exception))
+
+
+class NpmPackageTests(unittest.TestCase):
+    def fake_package(self, digest: str) -> lint.Tool:
+        return lint.Tool("fakepkg", "2.0", "https://example.invalid/fake.tgz", digest, "package/index.js")
+
+    def test_entry_script_is_extracted_once_and_reused(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            archive = make_archive(Path(scratch) / "src.tgz", "package/index.js", b"console.log('ok')\n")
+            calls = []
+
+            def download(url: str, destination: Path) -> None:
+                calls.append(url)
+                destination.write_bytes(archive)
+
+            tool = self.fake_package(hashlib.sha256(archive).hexdigest())
+            cache = Path(scratch) / "cache"
+            entry = lint.install_package(tool, cache, download)
+            again = lint.install_package(tool, cache, download)
+            self.assertEqual(entry, cache / "fakepkg-2.0" / "package" / "index.js")
+            self.assertEqual(entry, again)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(entry.read_text(encoding="utf-8"), "console.log('ok')\n")
+
+    def test_partial_install_is_reported_and_left_for_the_user_to_remove(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            cache = Path(scratch) / "cache"
+            partial = cache / "fakepkg-2.0" / "package"
+            partial.mkdir(parents=True)
+            tool = self.fake_package("0" * 64)
+            with self.assertRaises(VerificationError) as raised:
+                lint.install_package(tool, cache, lambda url, destination: None)
+            self.assertIn("partial fakepkg install", str(raised.exception))
+            self.assertTrue(partial.is_dir(), "the partial folder must not be deleted by the tool")
 
 
 if __name__ == "__main__":

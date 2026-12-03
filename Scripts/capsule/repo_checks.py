@@ -34,6 +34,7 @@ ESSENTIAL_TRACKED = (
 ROOT_FILES = {
     "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md", ".gitignore", ".gitattributes",
     ".editorconfig", "release-please-config.json", ".release-please-manifest.json", "server-config.example.json",
+    "ruff.toml", "pyrightconfig.json",
 }
 
 TRACKED_ROOTS = re.compile(r"^(Assets|Packages|ProjectSettings|Scripts|Documentation|\.github)/")

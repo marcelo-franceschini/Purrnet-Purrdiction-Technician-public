@@ -1,0 +1,6 @@
+{
+  "include": ["Scripts"],
+  "extraPaths": ["Scripts", "Scripts/CI"],
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "basic"
+}

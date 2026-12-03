@@ -158,6 +158,8 @@ def _installed_version(editor: Path, data_root: Path, version: str, windows_host
 
 def _product_version(path: str) -> str | None:
     """ProductVersion from the file's version resource (what PS FileInfo.VersionInfo reads). Windows only."""
+    if os.name != "nt":
+        return None
     import ctypes
 
     version_dll = ctypes.WinDLL("version")

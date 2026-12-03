@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 import uuid
 from collections.abc import Callable, Sequence
@@ -241,7 +242,7 @@ def input_timing_probe(project: str | None = None, target: str = "", release: st
 
 # --------------------------------------------------------------------------- matrix
 
-def input_timing_matrix(project: str | None = None, target: str = "", release: str = "",
+def input_timing_matrix(project: str | os.PathLike[str] | None = None, target: str = "", release: str = "",
                         impaired_first: bool = False, production: bool = True) -> dict:
     """Run the three timing profiles, analyse each run and check its cohort (Invoke-InputTimingMatrix.ps1).
 

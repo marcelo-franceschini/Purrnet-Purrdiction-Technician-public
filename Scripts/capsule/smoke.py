@@ -60,7 +60,8 @@ class _Session(Peers):
 
     def __init__(self, name: str, *, project: str | os.PathLike[str] | None, target: str, release: str,
                  port: int, timeout: float) -> None:
-        super().__init__(name, project=project, target=target, port=port, release=release)
+        super().__init__(name, project=None if project is None else Path(project), target=target, port=port,
+                         release=release)
         self.timeout = timeout
         self.allowed_exit: set[str] = set()  # roles that may end by themselves, but only with exit code 0
         self.what = ""  # the wait in progress, used in messages

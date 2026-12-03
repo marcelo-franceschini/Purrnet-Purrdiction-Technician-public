@@ -518,9 +518,8 @@ class _CombatLoad:
             if strict and age > 6:
                 raise VerificationError(f"Stale sample {role}: {age:.3f}s")
             if self.input_trace:
-                pipe = sample.get("inputPipeline")
-                common.assert_fields(pipe, ("enabled", "runId", "residentBytes", "dropped", "faults",
-                                            "nativeCallbackFailures"), "input pipeline")
+                pipe = common.assert_fields(sample.get("inputPipeline"), ("enabled", "runId", "residentBytes", "dropped",
+                                           "faults", "nativeCallbackFailures"), "input pipeline")
                 if (not pipe["enabled"] or pipe["runId"] != self.run_id or pipe["dropped"] != 0
                         or pipe["faults"] != 0 or pipe["nativeCallbackFailures"] != 0):
                     raise VerificationError(f"Incomplete/faulted input observation: {role}")

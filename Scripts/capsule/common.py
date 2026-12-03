@@ -100,7 +100,7 @@ def start_peer(file_path: str | os.PathLike[str], args: Sequence[str], cwd: str 
         env.pop("DISPLAY", None)
         env.pop("WAYLAND_DISPLAY", None)
     kwargs: dict[str, Any] = {"cwd": str(cwd), "env": env, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-    if is_windows():
+    if os.name == "nt":  # same test as is_windows(), written so the type checker narrows STARTUPINFO to Windows
         startup = subprocess.STARTUPINFO()
         startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         startup.wShowWindow = 0  # SW_HIDE
@@ -312,12 +312,14 @@ def assert_runner(project: Path) -> None:
 
 # --------------------------------------------------------------------------- evidence parsing
 
-def assert_fields(value: Any, fields: Iterable[str], context: str) -> None:
+def assert_fields(value: Any, fields: Iterable[str], context: str) -> dict[str, Any]:
+    """Return `value` after checking that it is an object holding every field; raise VerificationError otherwise."""
     if value is None:
         raise VerificationError(f"Missing {context}.")
     for field in fields:
         if not isinstance(value, dict) or field not in value or value[field] is None:
             raise VerificationError(f"Missing field {context}.{field}.")
+    return value
 
 
 def _reject_constant(token: str) -> None:
