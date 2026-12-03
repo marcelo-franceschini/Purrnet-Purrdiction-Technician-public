@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -15,7 +16,8 @@ using UnityEngine;
 /// <summary>
 /// Golden master of the deterministic simulation core. Seeded scripted inputs drive CapsuleSimulation.Step and
 /// AbilitySimulation.Begin; the SHA-256 chain of the full state after every tick, the wire schema of every network
-/// struct, the contract fingerprints and the hot-path allocation are compared with Scripts/golden/golden-master.json.
+/// struct, the contract fingerprints, the example ability definitions, a scripted lunge and the hot-path allocation are compared
+/// with Scripts/golden/golden-master.json.
 /// A refactor must keep every value identical; an intentional change regenerates the file with
 /// `python3 -B Scripts/capsule.py golden --update` and shows up as a reviewed diff.
 /// </summary>
@@ -30,7 +32,7 @@ public static class GoldenMasterChecks
     const int MotorAllocationCalls = 100000;
     const long AllocationNoiseBytes = 64 * 1024;
     const uint MinimumActivations = 25;
-    static readonly ulong[] CombatSeeds = { 1, 2, 3, 4, 5, 6, 7, 8 };
+    static readonly ulong[] CombatSeeds = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
     static readonly ulong[] MotorSeeds = { 11, 12, 13 };
     static readonly ulong[] VoidSeeds = { 21, 22 };
     static readonly long[] PhaseCoverage = new long[6];
@@ -67,6 +69,8 @@ public static class GoldenMasterChecks
         actual["motor.freshAction"] = CollectFreshAction();
         actual["alloc.combat.begin"] = MeasureCombatAllocation().ToString();
         actual["alloc.combat.movement"] = MeasureMovementAllocation().ToString();
+        // Last: the example catalogue is installed here and the reference defaults are restored before returning.
+        CollectExamples(actual);
 
         WriteGolden(ActualPath, actual);
         // Regeneration needs an explicit argument that only `capsule.py golden --update` passes; verify never does.
@@ -423,6 +427,65 @@ public static class GoldenMasterChecks
         return chain.Hex() + " fresh=" + fresh;
     }
 
+    // ---- ability examples and lunge ---------------------------------------------------------------------------
+
+    // The example definitions and the lunge are outside the reference catalogue used by the fuzz, so they are measured under
+    // their own install. The reference defaults are restored in every case.
+    static void CollectExamples(IDictionary<string, string> into)
+    {
+        var profile = ScriptableObject.CreateInstance<AbilityCatalogue>();
+        try
+        {
+            profile.definitions = CombatContract.Defaults();
+            profile.includeExamples = true;
+            CombatContract.Install(profile);
+            into["ability.examples.identity"] = CombatContract.Identity;
+            into["ability.examples.count"] = AbilityDefinitions.Count.ToString();
+            into["ability.lunge.scripted"] = RunLungeScenario();
+        }
+        finally
+        {
+            CombatContract.ResetDefaults();
+            UnityEngine.Object.DestroyImmediate(profile);
+        }
+    }
+
+    // A committed lunge: its windup sets the displacement on every tick it runs, so the shares add up to the lunge distance.
+    static string RunLungeScenario()
+    {
+        var chain = new Chain();
+        var definition = AbilityDefinitions.Get(AbilityDefinitionId.LungeThrust);
+        var state = CombatState.Initial();
+        state.equipped = definition.spec.id;
+        state.equippedDefinition = definition.key;
+        var position = new Vector3(-15, .04f, -12);
+        var aim = position + Vector3.forward * 5;
+        var press = new CombatInput
+        {
+            count = 1, validAim = true, point = aim,
+            a = new CombatCommand
+            {
+                ability = definition.spec.id, definition = definition.key, sequence = 1, life = 1, tick = 100,
+                trigger = TriggerKind.Press, validAim = true, point = aim
+            }
+        };
+        float displacement = 0;
+        int windupTicks = 0;
+        for (ulong tick = 100; tick < 160; tick++)
+        {
+            AbilitySimulation.Begin(ref state, tick == 100 ? press : default, true, tick, position, false, false, false, tick - 3);
+            var constraint = AbilitySimulation.Movement(in state, tick);
+            if (state.phase == CastPhase.Windup) windupTicks++;
+            displacement += constraint.skillDisplacement.magnitude;
+            chain.Add(state);
+            chain.Add(constraint);
+        }
+        if (Math.Abs(displacement - definition.lungeDistance) > .001f)
+            throw new InvalidOperationException("Scripted lunge moved " + displacement + " m, expected " + definition.lungeDistance + " m.");
+        return chain.Hex() + " displacement=" + displacement.ToString("R", CultureInfo.InvariantCulture) + " windupTicks=" + windupTicks +
+               " phaseEnd=" + state.phase;
+    }
+
     // ---- motor (real CharacterController physics) ------------------------------------------------------------
 
     static void CollectMotor(IDictionary<string, string> into)
@@ -491,7 +554,8 @@ public static class GoldenMasterChecks
             chain.Add(go.transform.rotation);
         }
         Vector3 end = go.transform.position;
-        return chain.Hex() + " end=" + end.x.ToString("R") + "," + end.y.ToString("R") + "," + end.z.ToString("R") +
+        return chain.Hex() + " end=" + end.x.ToString("R", CultureInfo.InvariantCulture) + "," + end.y.ToString("R", CultureInfo.InvariantCulture) + "," +
+               end.z.ToString("R", CultureInfo.InvariantCulture) +
                " jumps=" + state.jumpActivations + " dashes=" + state.dashActivations + " recoveries=" + state.recoverySequence;
     }
 
