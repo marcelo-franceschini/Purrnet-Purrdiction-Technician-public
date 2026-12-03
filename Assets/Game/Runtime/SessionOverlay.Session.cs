@@ -14,6 +14,7 @@ namespace CapsuleGame
 {
     public sealed partial class SessionOverlay
     {
+#if UNITY_EDITOR || !UNITY_SERVER
         void SetupSessionControls()
         {
             if (_sessionModal == null) return;
@@ -145,5 +146,6 @@ namespace CapsuleGame
             _sessionError.text = has ? message : "";
             _sessionError.style.display = has ? DisplayStyle.Flex : DisplayStyle.None;
         }
+#endif
     }
 }

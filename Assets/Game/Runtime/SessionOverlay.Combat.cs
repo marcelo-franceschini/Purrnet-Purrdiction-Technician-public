@@ -14,6 +14,7 @@ namespace CapsuleGame
 {
     public sealed partial class SessionOverlay
     {
+#if UNITY_EDITOR || !UNITY_SERVER
         void Refresh()
         {
             if (!_bootstrap && network) _bootstrap = network.GetComponent<LabSessionBootstrap>();
@@ -299,5 +300,6 @@ namespace CapsuleGame
             _refresh = 0;
 #endif
         }
+#endif
     }
 }
