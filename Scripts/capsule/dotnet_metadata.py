@@ -106,7 +106,7 @@ class PropertyInfo:
 class TypeInfo:
     namespace: str
     name: str
-    declaring: "TypeInfo | None" = None
+    declaring: TypeInfo | None = None
     fields: list[FieldInfo] = field(default_factory=list)
     methods: list[MethodInfo] = field(default_factory=list)
     properties: list[PropertyInfo] = field(default_factory=list)

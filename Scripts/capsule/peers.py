@@ -7,8 +7,8 @@ import os
 import subprocess
 import time
 import uuid
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Callable, Iterable
 
 from . import common
 from .common import VerificationError

@@ -1,6 +1,7 @@
 """Shared evidence, platform and process helpers (stdlib only, Python 3.10+)."""
 from __future__ import annotations
 
+import contextlib
 import csv
 import hashlib
 import json
@@ -14,9 +15,10 @@ import sys
 import time
 import uuid
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any
 
 TOOLS_ROOT = Path(__file__).resolve().parent.parent  # <project>/Scripts
 PROVENANCE_SCOPE = "all-assets+scripts+project-settings+embedded-sdk-v4"
@@ -115,10 +117,8 @@ def stop_peer(process: subprocess.Popen, quit_file: str | os.PathLike[str], time
                 process.wait(timeout=timeout_ms / 1000)
             except subprocess.TimeoutExpired:
                 process.kill()
-                try:
+                with contextlib.suppress(subprocess.TimeoutExpired):
                     process.wait(timeout=2)
-                except subprocess.TimeoutExpired:
-                    pass
                 return f"Peer {process.pid} required forced termination."
         if process.returncode not in (0, None):
             return f"Peer {process.pid} exited with code {process.returncode}."
@@ -350,7 +350,7 @@ def read_csv(path: str | os.PathLike[str], fields: Sequence[str]) -> list[dict[s
                 raise VerificationError(f"Missing CSV column {field}: {path}")
         rows = []
         for raw in reader:
-            row = dict(zip(columns, raw))
+            row = dict(zip(columns, raw, strict=False))
             for field in fields:
                 if not str(row.get(field, "")).strip():
                     raise VerificationError(f"Empty CSV field {field}: {path}")

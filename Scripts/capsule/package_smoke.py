@@ -14,6 +14,7 @@ TestResults/Release/<Target>. Archives are only read: they are extracted into fr
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -23,8 +24,8 @@ import tarfile
 import tempfile
 import time
 import zipfile
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 from . import common
 from .common import VerificationError
@@ -191,10 +192,8 @@ def _handshake(label: str, session: str, server_cmd: list[str], client_cmd: list
         for process in processes:
             if process.poll() is None:
                 process.kill()
-                try:
+                with contextlib.suppress(subprocess.TimeoutExpired):
                     process.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    pass
         # The token lives only in server-config.json inside run_dir, which is removed below; the logs are kept.
         for source, name in ((server_log, f"{label}-server.log"), (client_ok_log, f"{label}-client-ok.log")):
             if source.is_file():

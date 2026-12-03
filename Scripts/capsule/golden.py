@@ -18,7 +18,7 @@ ACTUAL = Path("TestResults/golden-actual.json")
 
 def _read(path: Path) -> dict[str, str]:
     data = json.loads(path.read_text(encoding="utf-8-sig"))
-    return dict(zip(data["keys"], data["values"]))
+    return dict(zip(data["keys"], data["values"], strict=True))
 
 
 def run_golden(project: Path | None = None, update: bool = False, editor_path: str = "", target: str = "") -> dict:

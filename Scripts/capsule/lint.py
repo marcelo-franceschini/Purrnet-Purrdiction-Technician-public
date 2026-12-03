@@ -1,8 +1,9 @@
-"""Pinned linters: actionlint (with shellcheck) for the workflows, gitleaks for the committed history.
+"""Pinned tools: actionlint (with shellcheck) for the workflows, gitleaks for the committed history, and ruff.
 
-Each tool is a GitHub release asset. Its sha256 is pinned below, copied from the digest GitHub publishes for that asset,
-and a download that does not match is refused before anything is run. Verified binaries are cached under the user's
-cache directory, so a CI step is one command. Only Linux x86_64 is pinned: that is the platform of the CI lint job.
+The binaries are GitHub release assets. Each sha256 is pinned below, copied from the digest GitHub publishes for that
+asset, and a download that does not match is refused before anything is run. Verified binaries are cached under the
+user's cache directory. Only Linux x86_64 is pinned: that is the platform of the CI lint job. ruff comes from PyPI into
+a virtual environment whose every package is pinned with a hash (Scripts/CI/requirements-dev.txt).
 """
 from __future__ import annotations
 
@@ -11,12 +12,13 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 from .common import VerificationError, project_root
 
@@ -116,6 +118,44 @@ def ensure(name: str) -> Path:
     return install(TOOLS[name], cache_root())
 
 
+REQUIREMENTS = Path(__file__).resolve().parents[1] / "CI" / "requirements-dev.txt"
+
+
+def venv_executable(env: Path, name: str) -> Path:
+    if os.name == "nt":
+        return env / "Scripts" / f"{name}.exe"
+    return env / "bin" / name
+
+
+def python_env() -> Path:
+    """Virtual environment with the hash-pinned dev tools, built once per requirements file."""
+    digest = sha256_file(REQUIREMENTS)
+    env = cache_root() / f"python-dev-{digest[:16]}"
+    marker = env / "installed.sha256"
+    if marker.is_file() and marker.read_text(encoding="utf-8").strip() == digest:
+        return env
+    subprocess.run([sys.executable, "-m", "venv", str(env)], check=True)
+    subprocess.run(
+        [str(venv_executable(env, "python")), "-m", "pip", "install", "--quiet", "--require-hashes", "-r", str(REQUIREMENTS)],
+        check=True,
+    )
+    marker.write_text(digest + "\n", encoding="utf-8")
+    return env
+
+
+def ruff(project: str | Path | None = None) -> int:
+    root = project_root(project)
+    env = python_env()
+    result = subprocess.run([str(venv_executable(env, "ruff")), "check", "--no-cache", "."], cwd=root, check=False)
+    if result.returncode == 0:
+        print("PASS ruff check with ruff.toml (version pinned in Scripts/CI/requirements-dev.txt).")
+    return result.returncode
+
+
+def run_ruff(args) -> int:
+    return ruff(args.project_path)
+
+
 def actionlint(project: str | Path | None = None) -> int:
     root = project_root(project)
     binary = ensure("actionlint")
@@ -155,3 +195,6 @@ def register(subparsers) -> None:
     parser = subparsers.add_parser("secrets", help="Scan the git history for committed secrets with pinned gitleaks")
     parser.add_argument("--project-path", default=None)
     parser.set_defaults(func=run_secrets)
+    parser = subparsers.add_parser("ruff", help="Lint the repository's Python files with pinned ruff and ruff.toml")
+    parser.add_argument("--project-path", default=None)
+    parser.set_defaults(func=run_ruff)

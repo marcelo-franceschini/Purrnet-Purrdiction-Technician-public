@@ -38,11 +38,24 @@ import os
 import re
 import traceback
 import uuid
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
-from .common import (TOOLS_ROOT, VerificationError, assert_fields, assert_peers, build_root, file_sha256, number,
-                     project_release, project_root, read_json, resolve_target, source_digest)
+from .common import (
+    TOOLS_ROOT,
+    VerificationError,
+    assert_fields,
+    assert_peers,
+    build_root,
+    file_sha256,
+    number,
+    project_release,
+    project_root,
+    read_json,
+    resolve_target,
+    source_digest,
+)
 
 DEFAULT_PROFILE = TOOLS_ROOT / "CI" / "qualification-profile.json"
 MIB = 1 << 20  # PowerShell's 1MB literal

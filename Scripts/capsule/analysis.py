@@ -27,11 +27,12 @@ import math
 import os
 import re
 import stat
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import ROUND_HALF_EVEN, Context, Decimal
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any
 
 from .common import (
     UINT32_MAX,
@@ -302,7 +303,7 @@ def _read_csv(path: str | os.PathLike[str], fields: Sequence[str]) -> list[_Reco
             if not raw:
                 continue  # Import-Csv skips blank lines
             values = raw + [None] * (len(columns) - len(raw))  # Import-Csv leaves missing trailing fields null
-            row = _Record(zip(columns, values))  # surplus values are ignored
+            row = _Record(zip(columns, values, strict=False))  # surplus values are ignored
             assert_fields(row, fields, str(path))
             for field_name in fields:
                 if not row[field_name].strip():
@@ -378,7 +379,7 @@ def _write_csv(path: Path, fields: Sequence[str], rows: Sequence[dict[str, Any]]
 
 def _utc_stamp() -> str:
     """DateTime.UtcNow.ToString('O'): ISO 8601 with seven fractional digits and a Z suffix."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return now.strftime("%Y-%m-%dT%H:%M:%S") + f".{now.microsecond:06d}0Z"
 
 
@@ -899,9 +900,9 @@ def _print_trials(rows: Sequence[dict[str, Any]]) -> None:
     columns = ("trial", "requestedStallMs", "sanitizerReceipts", "accepted", "captureToAcceptanceMs")
     table = [[_csv_text(row[name]) for name in columns] for row in rows]
     widths = [max([len(name)] + [len(line[index]) for line in table]) for index, name in enumerate(columns)]
-    print("  ".join(name.ljust(width) for name, width in zip(columns, widths)).rstrip())
+    print("  ".join(name.ljust(width) for name, width in zip(columns, widths, strict=True)).rstrip())
     for line in table:
-        print("  ".join(text.ljust(width) for text, width in zip(line, widths)).rstrip())
+        print("  ".join(text.ljust(width) for text, width in zip(line, widths, strict=True)).rstrip())
 
 
 def _profile_argument(text: str) -> str:

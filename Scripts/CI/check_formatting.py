@@ -99,7 +99,8 @@ def check_file(root: str, rel: str, touched_lines: set[int] | None) -> list[str]
     ext = os.path.splitext(rel)[1].lower()
     if ext not in TEXT_EXTS and os.path.basename(rel) not in {".editorconfig", ".gitignore", ".gitattributes"}:
         return []
-    raw = open(full, "rb").read()
+    with open(full, "rb") as handle:
+        raw = handle.read()
     issues: list[str] = []
     if b"\r\n" in raw and ext != ".bat":
         issues.append(f"{rel}: CRLF line endings found (expected LF)")

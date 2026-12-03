@@ -8,13 +8,12 @@ from __future__ import annotations
 import json
 import platform
 import subprocess
-import sys
 import time
 import traceback
 import uuid
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable
 
 from . import common
 from .common import VerificationError
@@ -28,7 +27,7 @@ def _run_step(results: list[dict], name: str, action: Callable[[], object]) -> b
         results.append({"step": name, "status": "PASS", "seconds": round(time.time() - started, 1), "detail": detail})
         print(f"PASS {name}")
         return True
-    except Exception as exc:  # noqa: BLE001 - every failure must be recorded, never hide the rest
+    except Exception as exc:
         results.append({"step": name, "status": "FAIL", "seconds": round(time.time() - started, 1),
                         "error": f"{type(exc).__name__}: {exc}", "trace": traceback.format_exc(limit=6)})
         print(f"FAIL {name}: {exc}")
@@ -45,7 +44,7 @@ def validate(project: Path | None = None, dist: str = "", editor_path: str = "",
     root = common.project_root(project)
     if require_windows and not common.is_windows():
         raise VerificationError("windows-validation must run on a Windows host (use --allow-non-windows only to rehearse the steps).")
-    from . import environment, package_smoke, packaging, release_assemblies, repo_checks, verification
+    from . import environment, package_smoke, packaging, repo_checks, verification
     results: list[dict] = []
     run_id = uuid.uuid4().hex
     out = root / "TestResults" / "WindowsValidation"
@@ -78,7 +77,7 @@ def validate(project: Path | None = None, dist: str = "", editor_path: str = "",
         _skip(results, "release package smoke", f"no CapsuleLab-win64-*.zip in {dist_dir}")
 
     failed = [r for r in results if r["status"] == "FAIL"]
-    data = {"runId": run_id, "utc": datetime.now(timezone.utc).isoformat(), "host": platform.platform(), "python": platform.python_version(),
+    data = {"runId": run_id, "utc": datetime.now(UTC).isoformat(), "host": platform.platform(), "python": platform.python_version(),
             "sourceCommit": commit, "passed": not failed, "steps": results,
             "note": "Send this file back. Windows<->Linux over two networks and the visual UI check are still manual."}
     receipt.write_text(json.dumps(data, indent=2), encoding="utf-8")

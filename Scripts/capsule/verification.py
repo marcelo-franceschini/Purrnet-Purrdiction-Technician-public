@@ -7,7 +7,7 @@ import subprocess
 import sys
 import unittest
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from . import common
@@ -50,7 +50,7 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
     env = environment.check(root, editor_path, resolved)
     (root / "TestResults").mkdir(exist_ok=True)
 
-    started = datetime.now(timezone.utc).timestamp()
+    started = datetime.now(UTC).timestamp()
     run_id = uuid.uuid4().hex
     receipt_dir = root / "TestResults" / "Verification"
     receipt_dir.mkdir(parents=True, exist_ok=True)
@@ -107,7 +107,7 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
         if common.source_digest(root) != digest:
             raise VerificationError("Source changed during verification.")
         phase, passed = "completed", True
-    except Exception as exc:  # noqa: BLE001 - evidence must be written for any failure
+    except Exception as exc:
         failure = f"{type(exc).__name__}: {exc}"
         raise
     finally:
@@ -122,7 +122,7 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
                         suites.append({"suite": suite, "passed": False, "status": "FAIL", "error": str(err)})
                 else:
                     suites.append({"suite": suite, "passed": False, "status": "NOT RUN"})
-        data = {"runId": run_id, "target": resolved, "utc": datetime.now(timezone.utc).isoformat(), "passed": passed,
+        data = {"runId": run_id, "target": resolved, "utc": datetime.now(UTC).isoformat(), "passed": passed,
                 "sourceCommit": commit, "sourceDigest": digest, "phase": phase, "editorLog": str(editor_log),
                 "editorAllocationDiagnostics": editor_allocation_diagnostics, "nonLoopbackAddress": address,
                 "status": "PASS" if passed else "FAIL",

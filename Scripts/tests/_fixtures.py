@@ -12,8 +12,9 @@ import json
 import tempfile
 import unittest
 import uuid
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any
 
 from capsule import common
 

@@ -19,9 +19,10 @@ import re
 import shutil
 import sys
 import time
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Callable, Iterable, Sequence
+from typing import Any
 
 from . import common
 from .common import VerificationError
@@ -75,7 +76,7 @@ _STAMP = re.compile(r"^(.*?T\d{2}:\d{2}:\d{2})(\.\d+)?(.*)$")
 # --------------------------------------------------------------------------- small helpers
 
 def _utc_now() -> dt.datetime:
-    return dt.datetime.now(dt.timezone.utc)
+    return dt.datetime.now(dt.UTC)
 
 
 def _utc_text(moment: dt.datetime | None = None) -> str:
@@ -93,7 +94,7 @@ def parse_utc(text: Any) -> dt.datetime:
         raise VerificationError(f"Invalid UTC timestamp: {text}")
     fraction = (match.group(2) or "")[1:7].ljust(6, "0")
     parsed = dt.datetime.fromisoformat(f"{match.group(1)}.{fraction}{match.group(3)}")
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=dt.timezone.utc)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=dt.UTC)
 
 
 def _num(value: Any) -> float:
@@ -937,10 +938,7 @@ def _choice(name: str, value: str, choices: Sequence[str]) -> str:
 def _parse_stages(stages: Any) -> list[int]:
     if stages is None or (isinstance(stages, str) and not stages.strip()):
         return list(DEFAULT_STAGES)
-    if isinstance(stages, str):
-        values = [int(part) for part in stages.split(",") if part.strip()]
-    else:
-        values = [int(value) for value in stages]
+    values = [int(part) for part in stages.split(",") if part.strip()] if isinstance(stages, str) else [int(value) for value in stages]
     if any(value < 1 for value in values):
         raise VerificationError("Stage client counts must be positive integers.")
     return values

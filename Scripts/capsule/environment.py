@@ -122,7 +122,7 @@ def _editor_candidates(version: str, linux_host: bool) -> list[Path]:
             Path("/opt/Unity/Hub/Editor") / version / "Editor/Unity",
             Path("/opt/unity/Editor/Unity"),
         ]
-    bases = (os.environ.get("ProgramFiles", ""), os.environ.get("ProgramFiles(x86)", ""))
+    bases = (os.environ.get("PROGRAMFILES", ""), os.environ.get("PROGRAMFILES(X86)", ""))
     return [Path(base) / "Unity/Hub/Editor" / version / "Editor/Unity.exe" for base in bases if base]
 
 

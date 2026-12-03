@@ -5,8 +5,18 @@ from pathlib import Path
 
 from capsule import common
 
-from ._fixtures import (CONFIGURATION, DIGEST, EDITOR_VERSION, PROVENANCE_SCOPE, FixtureCase, artifact_digest_of,
-                        edit_json, make_repository, write_file, write_json)
+from ._fixtures import (
+    CONFIGURATION,
+    DIGEST,
+    EDITOR_VERSION,
+    PROVENANCE_SCOPE,
+    FixtureCase,
+    artifact_digest_of,
+    edit_json,
+    make_repository,
+    write_file,
+    write_json,
+)
 
 # PS Get-VerificationExecutableName output, written as literals so the fixture does not verify itself.
 EXECUTABLES = {"Windows": "CapsuleLab.exe", "Linux": "CapsuleLab.x86_64"}

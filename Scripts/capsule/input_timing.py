@@ -10,9 +10,10 @@ import argparse
 import json
 import time
 import uuid
-from datetime import datetime, timezone
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any
 
 from . import common
 from .common import VerificationError
@@ -34,7 +35,7 @@ SCOPE = "Controlled intentional stalls in client1 only; validation of applicatio
 # --------------------------------------------------------------------------- evidence helpers
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+    return datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
 
 
 def _get(value: Any, *keys: str) -> Any:
@@ -208,7 +209,7 @@ def input_timing_probe(project: str | None = None, target: str = "", release: st
         time.sleep(3)
         for role in ("server", "client1", "client2"):
             _write_json(root / f"{role}-final.json", _sample(root, role))
-    except Exception as exc:  # noqa: BLE001 - PowerShell catch-all: recorded in result.json, then re-raised below
+    except Exception as exc:
         failure = f"{type(exc).__name__}: {exc}"
     finally:
         for role in ("client2", "client1", "server"):
@@ -225,7 +226,7 @@ def input_timing_probe(project: str | None = None, target: str = "", release: st
                 meta = common.read_json(root / "client1.input-probe.json")
                 if _get(meta, "faults") != 0 or _get(meta, "trialCount") != len(stalls):
                     raise VerificationError("Production timing fixture fault/count mismatch")
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 failure = f"{type(exc).__name__}: {exc}"
         _write_json(root / "result.json", {
             "completed": failure is None, "target": resolved, "sourceDigest": client.get("sourceDigest"),
@@ -318,7 +319,7 @@ def input_timing_matrix(project: str | None = None, target: str = "", release: s
         if common.source_digest(project_path) != source_digest:
             raise VerificationError("Source changed during timing matrix.")
         result = save_receipt("PASS", "")
-    except Exception as exc:  # noqa: BLE001 - recorded as FAIL, then re-raised like the PowerShell `throw`
+    except Exception as exc:
         save_receipt("FAIL", str(exc))
         raise
     return result

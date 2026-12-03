@@ -6,7 +6,6 @@ import os
 import re
 import subprocess
 from pathlib import Path
-from typing import Callable
 
 from .common import VerificationError, project_root
 

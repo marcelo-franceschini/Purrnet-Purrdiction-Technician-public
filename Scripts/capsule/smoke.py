@@ -13,10 +13,11 @@ import os
 import re
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from . import common
 from .common import VerificationError
@@ -198,8 +199,8 @@ def _age_seconds(sample: dict[str, Any]) -> float:
     except ValueError:
         return float("inf")
     if stamp.tzinfo is None:
-        stamp = stamp.replace(tzinfo=timezone.utc)
-    return (datetime.now(timezone.utc) - stamp).total_seconds()
+        stamp = stamp.replace(tzinfo=UTC)
+    return (datetime.now(UTC) - stamp).total_seconds()
 
 
 def _write_json(path: Path, value: Any) -> None:
