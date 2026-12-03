@@ -37,7 +37,7 @@ namespace CapsuleGame.Combat
         public static bool Complete=>_stage>=PairCount+3;
         public static int Stage=>_stage;
         public static string Failure=>_failure;
-        public static void Reset(){_stage=_prepDamage=_prepCasts=0;_sequence=0;ShieldObserved=false;_seeded=_sent=_released=_reset=_seen=_secondarySeen=_secondarySent=_prepSent=false;_target=null;_failure=null;Cases.Clear();}
+        public static void Reset(){_stage=_prepDamage=_prepCasts=0;_sequence=_before=_secondaryBefore=_received=_pulses=_prepBefore=_prepReceived=0;_began=_prepAt=0;ShieldObserved=false;_seeded=_sent=_released=_reset=_seen=_secondarySeen=_secondarySent=_prepSent=_unexpected=false;_readyAt=0;_target=null;_failure=null;Cases.Clear();}
         static CombatCommand Command(AbilityId id,uint life,ulong tick,TriggerKind trigger,ModifierId modifier=ModifierId.None)
             =>new CombatCommand{sequence=unchecked(++_sequence),life=life,tick=tick,ability=id,trigger=trigger,modifier=modifier,validAim=true,point=_target.transform.position};
         static void Select(ref CapsuleMotor.MoveInput input,CombatState state,ulong tick,AbilityId ability,ModifierId modifier)

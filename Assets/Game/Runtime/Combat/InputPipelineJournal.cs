@@ -46,6 +46,18 @@ namespace CapsuleGame.Combat
         static bool _hasContext;
         static bool _saved;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            _entries = null;
+            _count = _dropped = _faults = 0;
+            _runId = _role = _directory = null;
+            _processId = 0;
+            _contextActor = 0;
+            _contextCommand = default;
+            _hasContext = _saved = false;
+        }
+
         public static bool Enabled => _entries != null;
 
         public static void Begin(string role, string directory)

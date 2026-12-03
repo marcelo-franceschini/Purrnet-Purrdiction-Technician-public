@@ -46,6 +46,9 @@ namespace CapsuleGame
             if (!_camera && GameCamera.Main) _camera = GameCamera.Main.GetComponent<IsometricCamera>();
             if (_camera && graphics) _camera.Render(graphics, changed || recovered);
         }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetLocal() => Local = null;
+
         public void Release()
         {
             if (Local == _motor) Local = null;

@@ -68,6 +68,11 @@ namespace CapsuleGame
             ApplyBootRole();
         }
 
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         void OnEnable()
         {
             Application.logMessageReceived += OnLogMessage;

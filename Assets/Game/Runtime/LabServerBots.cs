@@ -27,6 +27,8 @@ namespace CapsuleGame
         static void Initialize()
         {
             Requested = Created = 0;
+            _tracked = uint.MaxValue;
+            _traceRows = 0;
 #if UNITY_SERVER
             int.TryParse(CapsuleSmokeAgent.Argument("-labServerBots"), out var n);
             Requested = Mathf.Clamp(n, 0, 200);

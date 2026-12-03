@@ -52,7 +52,7 @@ namespace CapsuleGame.Combat
         static bool _stressApproved;
         public static bool Enabled=>CapsuleSmokeAgent.Argument("-capsuleCombat")=="1";
         public static bool Complete=>ModifierSmokeScenario.Enabled?ModifierSmokeScenario.Complete:_stage>=Sequence.Length;
-        public static void Reset(){_stage=0;_began=_lastStress=_requestedTick=0;_readyAt=0;_sequence=0;_seeded=_sent=_released=_shieldObserved=_stressApproved=false;_target=null;_failure=null;ModifierSmokeScenario.Reset();}
+        public static void Reset(){_stage=0;_began=_lastStress=_requestedTick=0;_readyAt=0;_sequence=0;_acceptedBefore=0;_seeded=_sent=_released=_shieldObserved=_stressApproved=false;_target=null;_failure=null;ModifierSmokeScenario.Reset();}
         public static bool Read(string role,CapsuleMotor.MoveState state,ref CapsuleMotor.MoveInput input)
         {
             if(!Enabled)return false;
