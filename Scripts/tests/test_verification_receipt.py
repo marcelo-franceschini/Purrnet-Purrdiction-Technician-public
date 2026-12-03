@@ -14,12 +14,23 @@ from capsule.common import VerificationError
 COMMIT = "a" * 40
 
 
+def write_unity_project(root: Path) -> None:
+    """The few project files verify() reads for the receipt's build inputs."""
+    (root / "ProjectSettings").mkdir(parents=True)
+    (root / "Packages").mkdir()
+    (root / "ProjectSettings" / "ProjectVersion.txt").write_text("m_EditorVersion: 6000.6.8f1\n", encoding="utf-8")
+    (root / "ProjectSettings" / "ProjectSettings.asset").write_text("  scriptingBackend:\n    Standalone: 0\n", encoding="utf-8")
+    (root / "Packages" / "manifest.json").write_text("{\"dependencies\": {}}", encoding="utf-8")
+    (root / "Packages" / "packages-lock.json").write_text("{}", encoding="utf-8")
+
+
 class FailedRunReceiptTests(unittest.TestCase):
     """verify() on a throwaway project whose first real phase fails: the receipt it leaves behind."""
 
     def failing_verify(self, scratch: str, address: str) -> dict:
         root = Path(scratch) / "project"
         root.mkdir()
+        write_unity_project(root)
         git = subprocess.CompletedProcess(["git"], 0, stdout=COMMIT + "\n", stderr="")
         with (
             mock.patch.dict(os.environ, {"XDG_CACHE_HOME": scratch}),
@@ -49,6 +60,7 @@ class FailedRunReceiptTests(unittest.TestCase):
         self.assertEqual(set(receipt["phaseSeconds"]), {"setup", "tool-tests"})
         self.assertGreaterEqual(receipt["totalSeconds"], 0.0)
         self.assertEqual(receipt["nonLoopbackAddress"], "")
+        self.assertEqual(receipt["reproducibility"]["editor"], "6000.6.8f1")
 
     def test_non_loopback_address_is_written_only_as_a_digest(self):
         with tempfile.TemporaryDirectory() as scratch:

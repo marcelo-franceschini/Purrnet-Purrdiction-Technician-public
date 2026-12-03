@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -15,6 +16,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from . import common, lint
 from .common import VerificationError
@@ -103,6 +105,7 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
     root = common.project_root(project)
     resolved = common.resolve_target(target)
     release = common.project_release(root)
+    repro = reproducibility(root, resolved)
     common.assert_runner(root)
     print(json.dumps(repo_checks.check(root)))
     env = environment.check(root, editor_path, resolved)
@@ -119,7 +122,7 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
     if len(commit) != 40:
         raise VerificationError("Cannot determine verification source revision.")
     receipt.write_text(json.dumps({"runId": run_id, "target": resolved, "status": "INCOMPLETE", "passed": False,
-                                   "sourceDigest": digest, "sourceCommit": commit}), encoding="utf-8")
+                                   "sourceDigest": digest, "sourceCommit": commit, "reproducibility": repro}), encoding="utf-8")
     failure, passed, suites = None, False, []
     address = non_loopback_address
     try:
@@ -184,7 +187,7 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
                     suites.append({"suite": suite, "passed": False, "status": "NOT RUN"})
         data = {"runId": run_id, "target": resolved, "utc": datetime.now(UTC).isoformat(), "passed": passed,
                 "sourceCommit": commit, "sourceDigest": digest, "phase": phases.current, "editorLog": str(editor_log),
-                "phaseSeconds": phases.seconds, "totalSeconds": phases.total(),
+                "phaseSeconds": phases.seconds, "totalSeconds": phases.total(), "reproducibility": repro,
                 "editorAllocationDiagnostics": editor_allocation_diagnostics,
                 "nonLoopbackAddress": address_digest(address, receipt_key() if address else b""),
                 "status": "PASS" if passed else "FAIL",
@@ -193,6 +196,55 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
                 "suites": suites, "failure": failure}
         receipt.write_text(json.dumps(data, indent=2), encoding="utf-8")
     return data
+
+
+BACKENDS = {"0": "Mono", "1": "IL2CPP"}  # ScriptingImplementation values in ProjectSettings.asset
+
+
+def _platform_pairs(settings: str, key: str) -> dict[str, str]:
+    """The `Platform: value` lines under one two-space `key:` entry of ProjectSettings.asset."""
+    match = re.search(rf"^  {re.escape(key)}:\n((?:    \S[^\n]*\n?)*)", settings, re.MULTILINE)
+    pairs: dict[str, str] = {}
+    for line in (match.group(1).splitlines() if match else []):
+        name, _, value = line.strip().partition(":")
+        pairs[name.strip()] = value.strip()
+    return pairs
+
+
+def reproducibility(project: Path, target: str) -> dict[str, Any]:
+    """The build inputs besides the source: editor version, scripting backend, define symbols and package pins."""
+    settings = (project / "ProjectSettings" / "ProjectSettings.asset").read_text(encoding="utf-8")
+    manifest = json.loads((project / "Packages" / "manifest.json").read_text(encoding="utf-8-sig"))
+    lock = (project / "Packages" / "packages-lock.json").read_bytes()
+    return {
+        "target": target,
+        "editor": common.editor_version(project),
+        "scriptingBackend": {name: BACKENDS.get(value, value) for name, value in _platform_pairs(settings, "scriptingBackend").items()},
+        "scriptingDefines": {name: sorted(part for part in value.split(";") if part)
+                             for name, value in _platform_pairs(settings, "scriptingDefineSymbols").items()},
+        "purrnetPin": manifest.get("dependencies", {}).get("dev.purrnet.purrnet", ""),
+        "packagesLockSha256": hashlib.sha256(lock).hexdigest()[:16],
+    }
+
+
+def compare_receipts(first: dict[str, Any], second: dict[str, Any]) -> list[str]:
+    """Differences that decide whether two verifications used the same source and build inputs."""
+    differences = [f"{key}: {first.get(key)} != {second.get(key)}"
+                   for key in ("sourceCommit", "sourceDigest") if first.get(key) != second.get(key)]
+    left, right = first.get("reproducibility") or {}, second.get("reproducibility") or {}
+    differences += [f"reproducibility.{key}: {left.get(key)} != {right.get(key)}"
+                    for key in sorted(set(left) | set(right)) if left.get(key) != right.get(key)]
+    return differences
+
+
+def run_compare(args) -> int:
+    first, second = (json.loads(Path(path).read_text(encoding="utf-8")) for path in (args.first, args.second))
+    differences = compare_receipts(first, second)
+    print(f"{first.get('runId')} vs {second.get('runId')}")
+    for line in differences:
+        print(f"DIFF {line}")
+    print("Same source and build inputs." if not differences else f"{len(differences)} difference(s).")
+    return 0 if not differences else 1
 
 
 def register(subparsers) -> None:
@@ -205,6 +257,10 @@ def register(subparsers) -> None:
     parser.add_argument("--editor-allocation-diagnostics", action="store_true")
     parser.add_argument("--non-loopback-address", default="")
     parser.set_defaults(func=run)
+    compare = subparsers.add_parser("compare-receipts", help="Compare two verification receipts: source and build inputs")
+    compare.add_argument("first", help="Receipt JSON from TestResults/Verification")
+    compare.add_argument("second", help="Receipt JSON from TestResults/Verification")
+    compare.set_defaults(func=run_compare)
 
 
 def run(args) -> int:
