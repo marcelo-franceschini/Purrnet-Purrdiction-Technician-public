@@ -208,7 +208,7 @@ def run_pyright(args) -> int:
 
 # Ratchet: the percentage of statements in the tooling that the unit tests execute today. The number may only go up.
 # Modules that need Unity, child processes or hardware (verification, launch, peers, golden, ...) stay at 0 offline.
-COVERAGE_FLOOR = 22
+COVERAGE_FLOOR = 25
 COVERED_SOURCES = "Scripts/capsule,Scripts/CI"
 
 
