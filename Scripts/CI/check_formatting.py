@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate .editorconfig formatting rules on changed/added lines and files."""
+"""Validate .editorconfig formatting rules and C# layout rules on changed/added lines and files."""
 from __future__ import annotations
 
 import argparse
@@ -7,6 +7,8 @@ import os
 import re
 import subprocess
 import sys
+
+import csharp_layout
 
 TEXT_EXTS = {
     ".cs", ".py", ".md", ".json", ".yml", ".yaml",
@@ -121,6 +123,11 @@ def check_file(root: str, rel: str, touched_lines: set[int] | None) -> list[str]
                 break
     if ext in TWO_SPACE_EXTS and "\t" in text and ext != ".md":
         issues.append(f"{rel}: tab character found in space-indented file")
+    if ext == ".cs":
+        for number, message in csharp_layout.layout_issues(text):
+            if touched_lines is not None and number not in touched_lines:
+                continue
+            issues.append(f"{rel}:{number}: {message}")
     return issues
 
 

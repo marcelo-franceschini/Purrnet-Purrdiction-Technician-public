@@ -106,5 +106,51 @@ class ExemptionRuleTests(unittest.TestCase):
             self.assertIn("PASS formatting checks on 0 file(s).", result.stdout)
 
 
+class CSharpLayoutGateTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import check_formatting
+
+        cls.gate = check_formatting
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.root = Path(self._dir.name)
+
+    def tearDown(self):
+        self._dir.cleanup()
+
+    def write(self, rel: str, text: str) -> str:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+        return rel
+
+    def test_one_line_block_fails_the_gate_with_its_line_number(self):
+        rel = self.write("Assets/Game/Runtime/Probe.cs", "class A\n{\n    void F() { a(); }\n}\n")
+        result = run_gate(self.root, rel)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f"FORMAT ERROR: {rel}:3: brace block with statements on one line", result.stderr)
+
+    def test_laid_out_file_passes_the_gate(self):
+        rel = self.write("Assets/Game/Runtime/Probe.cs", "class A\n{\n    void F()\n    {\n        a();\n    }\n}\n")
+        result = run_gate(self.root, rel)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_layout_rules_apply_to_csharp_files_only(self):
+        rel = self.write("Assets/Game/Runtime/notes.txt", "void F() { a(); }\n")
+        result = run_gate(self.root, rel)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_only_added_lines_are_checked_when_the_diff_is_known(self):
+        rel = self.write("Assets/Game/Runtime/Probe.cs", "void F() { a(); }\nvoid G()\n{\n}\n")
+        self.assertEqual(self.gate.check_file(str(self.root), rel, {2, 3, 4}), [])
+        issues = self.gate.check_file(str(self.root), rel, {1})
+        self.assertEqual(len(issues), 2, issues)
+        self.assertTrue(all(item.startswith(f"{rel}:1: ") for item in issues), issues)
+        self.assertEqual(self.gate.check_file(str(self.root), rel, set()), [])
+
+
 if __name__ == "__main__":
     unittest.main()
