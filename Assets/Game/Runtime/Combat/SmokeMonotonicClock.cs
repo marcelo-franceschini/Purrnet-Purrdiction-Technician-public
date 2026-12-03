@@ -12,7 +12,10 @@ namespace CapsuleGame.Combat
     {
         [DllImport("kernel32.dll")] static extern bool QueryPerformanceCounter(out long value);
         [DllImport("kernel32.dll")] static extern bool QueryPerformanceFrequency(out long value);
-        [StructLayout(LayoutKind.Sequential)] struct TimeSpec { public long seconds, nanoseconds; }
+        [StructLayout(LayoutKind.Sequential)] struct TimeSpec
+        {
+            public long seconds, nanoseconds;
+        }
         [DllImport("libc", EntryPoint = "clock_gettime")] static extern int ClockGetTime(int clock, out TimeSpec value);
         const int ClockMonotonic = 1;
         static readonly bool Linux = RuntimeInformation.IsOSPlatform(OSPlatform.Linux);

@@ -9,7 +9,11 @@ namespace CapsuleGame.Combat
         public CombatActor Actor { get; private set; }
         public CapsuleCollider Collider { get; private set; }
         void Awake()=>Bind();
-        public void Bind(){Actor=GetComponentInParent<CombatActor>();Collider=GetComponent<CapsuleCollider>();}
+        public void Bind()
+        {
+            Actor=GetComponentInParent<CombatActor>();
+            Collider=GetComponent<CapsuleCollider>();
+        }
         public CombatShape Shape
         {
             get
@@ -26,7 +30,8 @@ namespace CapsuleGame.Combat
         }
         public bool Historical(PredictionManager manager,double predictionTick,out CombatShape shape,out double colliderTick)
         {
-            shape=default;colliderTick=0;
+            shape=default;
+            colliderTick=0;
             if(!Actor||!Collider||predictionTick<Actor.State.lifeStart||predictionTick>manager.localTickInContext)return false;
             if(!manager.lagCompensation.TryResolve(predictionTick,out var module,out colliderTick)||
                 !module.TryGetColliderState(colliderTick,Collider,out var sample)||!sample.enabled)return false;

@@ -217,13 +217,22 @@ namespace CapsuleGame
         {
             if (input.hasSample)
             {
-                s.missingTime = 0; s.fallbackMove = input.move; s.fallbackRun = input.run;
+                s.missingTime = 0;
+                s.fallbackMove = input.move;
+                s.fallbackRun = input.run;
                 return;
             }
             s.missingTime = Mathf.Min(ControllerContract.MissingGrace + dt, s.missingTime + dt);
             if (s.missingTime <= ControllerContract.MissingGrace)
-            { input.move = s.fallbackMove; input.run = s.fallbackRun; }
-            else { s.fallbackMove = Vector2.zero; s.fallbackRun = false; }
+            {
+                input.move = s.fallbackMove;
+                input.run = s.fallbackRun;
+            }
+            else
+            {
+                s.fallbackMove = Vector2.zero;
+                s.fallbackRun = false;
+            }
         }
     }
 }

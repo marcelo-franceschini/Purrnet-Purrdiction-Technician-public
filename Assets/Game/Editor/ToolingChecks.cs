@@ -11,12 +11,15 @@ public static class ToolingChecks
     {
         var cases = new List<(string name, bool pass)>
         {
-            ("combat probe keeps ConeBreath observation at several metres", NetworkCombatProbe.ProbeApproachDistance(AbilityDefinitions.Get(AbilityDefinitionId.ConeBreath))==4f),
-            ("combat probe keeps melee observation inside safe range", NetworkCombatProbe.ProbeApproachDistance(AbilityDefinitions.Get(AbilityDefinitionId.Slash))<=1.25f),
+            ("combat probe keeps ConeBreath observation at several metres", NetworkCombatProbe.ProbeApproachDistance(AbilityDefinitions.Get(AbilityDefinitionId
+                .ConeBreath))==4f),
+            ("combat probe keeps melee observation inside safe range", NetworkCombatProbe.ProbeApproachDistance(AbilityDefinitions.Get(AbilityDefinitionId
+                .Slash))<=1.25f),
             ("combat probe expects zero damage below charge minimum", NetworkCombatProbe.ExpectedChargedDamage(40,11)==0),
             ("combat probe expects ten damage at charge minimum", NetworkCombatProbe.ExpectedChargedDamage(40,12)==10),
             ("combat probe expects partial rather than full damage", NetworkCombatProbe.ExpectedChargedDamage(40,36)==25),
-            ("combat probe caps charge damage at maximum", NetworkCombatProbe.ExpectedChargedDamage(40,60)==40&&NetworkCombatProbe.ExpectedChargedDamage(40,72)==40)
+            ("combat probe caps charge damage at maximum", NetworkCombatProbe.ExpectedChargedDamage(40,60)==40&&NetworkCombatProbe.ExpectedChargedDamage(40,
+                72)==40)
         };
         var delayed=new NetworkCombatProbe.InputPulse(.12);
         cases.Add(("delayed callback starts one pulse after the old time window",!delayed.Sample(.4,false)&&delayed.Sample(.9,false)));

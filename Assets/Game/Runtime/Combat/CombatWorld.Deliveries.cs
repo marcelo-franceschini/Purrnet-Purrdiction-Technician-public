@@ -31,16 +31,27 @@ namespace CapsuleGame.Combat
                 if (!hit.actor || victims.Contains(hit.actor.Key)) continue;
                 if (!victims.Add(hit.actor.Key))
                 {
-                    _hitCount = start; victims = before; failure = CombatFailure.QueryLimit;
+                    _hitCount = start;
+                    victims = before;
+                    failure = CombatFailure.QueryLimit;
                     Trace(source,activation,definition.spec.id,shape,hit,failure,history,sourceKey,definition.key,pulse,emission,pass);
                     return 0;
                 }
                 AddHit(source,sourceKey,activation,definition.spec.id,hit.actor,damage,0,0,knock,modifier,pulse,definition.key,emission,pass);
                 if (_hitOverflow)
-                { _hitCount = start; victims = before; failure = CombatFailure.QueryLimit; return 0; }
+                {
+                    _hitCount = start;
+                    victims = before;
+                    failure = CombatFailure.QueryLimit;
+                    return 0;
+                }
                 accepted++;
                 Trace(source,activation,definition.spec.id,shape,hit,CombatFailure.None,history,sourceKey,definition.key,pulse,emission,pass);
-                if (definition.contacts == ContactPolicy.First) { blocker = hit; break; }
+                if (definition.contacts == ContactPolicy.First)
+                {
+                    blocker = hit;
+                    break;
+                }
             }
             if (count == 0) Trace(source,activation,definition.spec.id,shape,default,CombatFailure.None,history,sourceKey,definition.key,pulse,emission,pass);
             return accepted;
@@ -60,8 +71,13 @@ namespace CapsuleGame.Combat
                 if (distance > 12 || angle > 15 || angle > bestAngle + .0001f ||
                     Mathf.Abs(angle-bestAngle) <= .0001f && distance >= bestDistance) continue;
                 if (!CombatQueries.Visible(origin,actor,out failure))
-                { if (failure != CombatFailure.None) return default; continue; }
-                bestAngle = angle; bestDistance = distance; selected = actor.Key;
+                {
+                    if (failure != CombatFailure.None) return default;
+                    continue;
+                }
+                bestAngle = angle;
+                bestDistance = distance;
+                selected = actor.Key;
             }
             return selected;
         }
@@ -94,7 +110,11 @@ namespace CapsuleGame.Combat
                     (d.thrust ? Mathf.PI*d.spec.range : d.sweepDegrees*Mathf.Deg2Rad*d.spec.range);
                 int subdivisions = Mathf.Max(1,Mathf.CeilToInt(travel/d.spec.radius));
                 if (subdivisions > 16)
-                { AbilitySimulation.Reject(ref s,CombatFailure.QueryLimit); AbilitySimulation.Cancel(ref s,tick); return; }
+                {
+                    AbilitySimulation.Reject(ref s,CombatFailure.QueryLimit);
+                    AbilitySimulation.Cancel(ref s,tick);
+                    return;
+                }
                 for (int i = 0; i <= subdivisions; i++)
                 {
                     float t = i/(float)subdivisions;
@@ -102,15 +122,21 @@ namespace CapsuleGame.Combat
                     var weaponShape = AbilityDefinitions.WeaponShape(d,from,s.direction,Mathf.Lerp(progress,next,t));
                     OverlapAttack(actor,actor.Key,s.activations,s.ability,weaponShape,s.pendingDamage,0,true,s.castModifier,definition:s.definition);
                 }
-                s.lastAnchor = origin; s.hasAnchor = true;
+                s.lastAnchor = origin;
+                s.hasAnchor = true;
                 return;
             }
             Vector3 center = origin+s.direction*d.forwardOffset;
             var shape = d.radial ? CombatShape.Cylinder(center,d.spec.radius,d.areaHeight) :
                 CombatShape.Box(s.hasAnchor?s.lastAnchor:center,d.spec.halfExtents,Quaternion.LookRotation(s.direction,Vector3.up));
-            if (!d.radial) { shape.end = center; shape.swept = s.hasAnchor; }
+            if (!d.radial)
+            {
+                shape.end = center;
+                shape.swept = s.hasAnchor;
+            }
             OverlapAttack(actor,actor.Key,s.activations,s.ability,shape,s.pendingDamage,0,true,s.castModifier,definition:s.definition);
-            s.lastAnchor = center; s.hasAnchor = true;
+            s.lastAnchor = center;
+            s.hasAnchor = true;
         }
 
     }

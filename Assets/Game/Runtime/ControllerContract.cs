@@ -41,8 +41,10 @@ namespace CapsuleGame
             float[] values = { Walk, Run, Dash, DashDuration, DashCooldown, Gravity, JumpHeight, MaxFallSpeed,
                 JumpBuffer, Coyote, Detach, MissingGrace, ContactTolerance, MaxSnap, ProbeLift, ProbeRange,
                 SlideSpeed, KillPlane, Height, Radius, Skin, SlopeLimit, SharedSpawn.x,SharedSpawn.y,SharedSpawn.z };
-            var text = new StringBuilder(FormattableString.Invariant($"protocol={Protocol};tick={TickRate};players={MaxPlayers};mask={WorldMask};advance={MaxActionAdvance};") +
-                "center=0,1,0;step=0;minMove=0;unitUpright=1;airRun=1;jumpWins=1;moveSchema=2;stateSchema=2;capture=lastLiveSlot-frameLatch-reconcileRecovery;clientClock=boundedSkippedTicks-v1;");
+            var text = new StringBuilder(FormattableString
+                .Invariant($"protocol={Protocol};tick={TickRate};players={MaxPlayers};mask={WorldMask};advance={MaxActionAdvance};") +
+                "center=0,1,0;step=0;minMove=0;unitUpright=1;airRun=1;jumpWins=1;moveSchema=2;stateSchema=2;" +
+                    "capture=lastLiveSlot-frameLatch-reconcileRecovery;clientClock=boundedSkippedTicks-v1;");
             foreach (float value in values) text.Append(value.ToString("R", CultureInfo.InvariantCulture)).Append(';');
             text.Append(CapsuleGame.Combat.CombatContract.Identity);
             using var sha = SHA256.Create();

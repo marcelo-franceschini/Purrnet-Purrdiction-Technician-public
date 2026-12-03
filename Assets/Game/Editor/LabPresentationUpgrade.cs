@@ -10,7 +10,8 @@ public static class LabPresentationUpgrade
     public static void Apply()
     {
         if (EditorApplication.isPlaying) throw new System.InvalidOperationException("Stop Play Mode before authoring surfaces.");
-        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != ControllerSceneBuilder.ScenePath || EditorSceneManager.sceneCount != 1 || UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty)
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != ControllerSceneBuilder.ScenePath || EditorSceneManager.sceneCount != 1 ||
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty)
             throw new System.InvalidOperationException("This migration only supports the single ControllerLab scene.");
         var entries = new[] {
             ("25 degree ramp", -7f, 3f, 25f), ("40 degree ramp", 0f, 5f, 40f),
@@ -77,7 +78,10 @@ public static class LabPresentationUpgrade
             int next = (i + 1) % 5;
             triangles.AddRange(new[] { i, next + 5, next, i, i + 5, next + 5 });
         }
-        mesh.vertices = vertices; mesh.triangles = triangles.ToArray(); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        mesh.vertices = vertices;
+        mesh.triangles = triangles.ToArray();
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
         if (!exists) AssetDatabase.CreateAsset(mesh, path);
         else EditorUtility.SetDirty(mesh);
         go.transform.SetPositionAndRotation(new Vector3(x, 0, z), Quaternion.identity);
@@ -86,7 +90,8 @@ public static class LabPresentationUpgrade
         if (box) Object.DestroyImmediate(box);
         var collider = go.GetComponent<MeshCollider>();
         if (!collider) collider = go.AddComponent<MeshCollider>();
-        collider.sharedMesh = null; collider.sharedMesh = mesh;
+        collider.sharedMesh = null;
+        collider.sharedMesh = mesh;
         go.GetComponent<MeshFilter>().sharedMesh = mesh;
         go.GetComponent<Renderer>().sharedMaterial = material;
     }

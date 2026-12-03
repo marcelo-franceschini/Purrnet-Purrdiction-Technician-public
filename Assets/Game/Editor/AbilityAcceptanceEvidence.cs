@@ -95,7 +95,11 @@ public static class AbilityAcceptanceEvidence
     public static void Capture(string label = "sample")
     {
         if (_writer == null) throw new InvalidOperationException("Begin a recording first.");
-        if (_samples >= 2400) { End("observation-limit"); return; }
+        if (_samples >= 2400)
+        {
+            End("observation-limit");
+            return;
+        }
         _writer.WriteLine(JsonUtility.ToJson(new Sample { utc = DateTime.UtcNow.ToString("O"), label = label,
             index = _samples++, focused = Application.isFocused,
             actors = CombatActor.Actors.Where(a => a && a.Manager && a.State.initialized).Select(a => new Actor {
@@ -116,12 +120,19 @@ public static class AbilityAcceptanceEvidence
         try
         {
             double now = EditorApplication.timeSinceStartup;
-            if (now >= _deadline || _samples >= 2400) { End("observation-limit"); return; }
+            if (now >= _deadline || _samples >= 2400)
+            {
+                End("observation-limit");
+                return;
+            }
             if (now < _next) return;
             _next = now + .05;
             Capture();
         }
-        catch (Exception error) { End("observation-error: " + error); }
+        catch (Exception error)
+        {
+            End("observation-error: " + error);
+        }
     }
     public static string End(string reason = "manual-end")
     {
@@ -132,8 +143,14 @@ public static class AbilityAcceptanceEvidence
         var writer = _writer;
         _writer = null;
         Status = "Stopped (no acceptance verdict): " + reason;
-        try { writer.WriteLine(JsonUtility.ToJson(new Footer { utc = DateTime.UtcNow.ToString("O"), reason = reason, samples = _samples })); }
-        finally { writer.Dispose(); }
+        try
+        {
+            writer.WriteLine(JsonUtility.ToJson(new Footer { utc = DateTime.UtcNow.ToString("O"), reason = reason, samples = _samples }));
+        }
+        finally
+        {
+            writer.Dispose();
+        }
         return Path;
     }
     static void PlayChanged(PlayModeStateChange state)

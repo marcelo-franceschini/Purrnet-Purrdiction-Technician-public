@@ -30,11 +30,16 @@ namespace CapsuleGame.Combat
         }
         public void RefreshReferences()
         {
-            _motor=GetComponent<CapsuleMotor>(); _dummy=GetComponent<CombatDummy>();
+            _motor=GetComponent<CapsuleMotor>();
+            _dummy=GetComponent<CombatDummy>();
             hurtbox=GetComponentInChildren<Hurtbox>(true);
         }
         void Awake()=>RefreshReferences();
-        void OnEnable(){RefreshReferences();if(!Actors.Contains(this))Actors.Add(this);}
+        void OnEnable()
+        {
+            RefreshReferences();
+            if(!Actors.Contains(this))Actors.Add(this);
+        }
         void OnDisable()=>Actors.Remove(this);
         public bool Participates(PredictionManager world)=>Identity && Manager==world && State.initialized;
         public bool Stepped(PredictionManager world)=>Participates(world)&&(world.isServer||world.isVerified||Owned);

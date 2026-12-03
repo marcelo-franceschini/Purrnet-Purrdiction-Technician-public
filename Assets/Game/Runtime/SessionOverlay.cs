@@ -66,7 +66,11 @@ namespace CapsuleGame
         void OnEnable()
         {
             if (!Application.isPlaying || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
-            if (!layout || !stylesheet || !panelSettings) { Debug.LogError("Training HUD assets are missing.", this); return; }
+            if (!layout || !stylesheet || !panelSettings)
+            {
+                Debug.LogError("Training HUD assets are missing.", this);
+                return;
+            }
             _panel = Instantiate(panelSettings); // View sizing must never mutate the authored asset.
             _ui = new GameObject("Local Training HUD");
             _ui.AddComponent<AbilityPresentation>();
@@ -203,7 +207,8 @@ namespace CapsuleGame
             if (_hostNameField != null) _hostNameField.value = cfg.SessionName;
             if (_hostPortField != null) _hostPortField.value = cfg.Port.ToString(CultureInfo.InvariantCulture);
             if (_hostMaxPlayersField != null) _hostMaxPlayersField.value = cfg.MaxPlayers.ToString(CultureInfo.InvariantCulture);
-            if (_hostAllowInternetToggle != null) _hostAllowInternetToggle.value = cfg.AccessMode == SessionAccessMode.PrivateInternet || cfg.Role == SessionBootRole.InteractiveMenu;
+            if (_hostAllowInternetToggle != null) _hostAllowInternetToggle.value = cfg.AccessMode == SessionAccessMode.PrivateInternet || cfg
+                .Role == SessionBootRole.InteractiveMenu;
             if (_joinAddressField != null) _joinAddressField.value = string.IsNullOrEmpty(cfg.RemoteAddress) ? "127.0.0.1" : cfg.RemoteAddress;
             if (_joinPortField != null) _joinPortField.value = cfg.Port.ToString(CultureInfo.InvariantCulture);
         }
@@ -216,7 +221,8 @@ namespace CapsuleGame
                 ShowSessionError(portErr);
                 return;
             }
-            if (!SessionFormParser.TryParseMaxPlayers(_hostMaxPlayersField != null ? _hostMaxPlayersField.value : "30", out int maxPlayers, out string maxPlayersError))
+            if (!SessionFormParser.TryParseMaxPlayers(_hostMaxPlayersField != null ? _hostMaxPlayersField.value : "30", out int maxPlayers,
+                out string maxPlayersError))
             {
                 ShowSessionError(maxPlayersError);
                 return;
@@ -306,9 +312,20 @@ namespace CapsuleGame
         bool IsTextInputFocused() => _root != null && _root.focusController?.focusedElement is TextField;
 
         Label L(string name) => _root.Q<Label>(name);
-        Button Bind(string name, Action action) { var button = _root.Q<Button>(name); if (button != null) button.clicked += action; return button; }
-        static void Text(Label label, string value) { if (label != null && label.text != value) label.text = value; }
-        static void Bar(ProgressBar bar, float value) { if (bar != null && Mathf.Abs(bar.value - value) > .02f) bar.value = value; }
+        Button Bind(string name, Action action)
+        {
+            var button = _root.Q<Button>(name);
+            if (button != null) button.clicked += action;
+            return button;
+        }
+        static void Text(Label label, string value)
+        {
+            if (label != null && label.text != value) label.text = value;
+        }
+        static void Bar(ProgressBar bar, float value)
+        {
+            if (bar != null && Mathf.Abs(bar.value - value) > .02f) bar.value = value;
+        }
         public static string Name(AbilityId id) => id == AbilityId.GroundBox ? "Ground Box" : id.ToString();
         bool DropdownOpen => _root?.panel?.visualTree.Q(className: "unity-base-dropdown") != null;
 
@@ -325,8 +342,17 @@ namespace CapsuleGame
                 _toolbar.worldBound.Contains(point) || (_drawerOpen && _drawer.worldBound.Contains(point));
         }
 
-        public void ShowInspector(bool show) { _drawerOpen = show; if (_drawer != null) _drawer.style.display = show ? DisplayStyle.Flex : DisplayStyle.None; _refresh = 0; }
-        public void ShowHelp(bool show) { _helpOpen = show; if (_help != null) _help.style.display = show ? DisplayStyle.Flex : DisplayStyle.None; }
+        public void ShowInspector(bool show)
+        {
+            _drawerOpen = show;
+            if (_drawer != null) _drawer.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            _refresh = 0;
+        }
+        public void ShowHelp(bool show)
+        {
+            _helpOpen = show;
+            if (_help != null) _help.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+        }
         public void ShowSessionModal(bool show)
         {
             _sessionModalOpen = show;
@@ -384,9 +410,21 @@ namespace CapsuleGame
                 var state = motionState.combat;
                 UpdateActionLatencySample(motionState, state);
                 UpdateCast(state);
-                if (state.equipped != _shownWeapon) { _shownWeapon = state.equipped; _refresh = 0; }
-                if (state.equippedDefinition != _shownDefinition) { _shownDefinition = state.equippedDefinition; _refresh = 0; }
-                if (state.selectedModifier != _shownModifier) { _shownModifier = state.selectedModifier; _refresh = 0; }
+                if (state.equipped != _shownWeapon)
+                {
+                    _shownWeapon = state.equipped;
+                    _refresh = 0;
+                }
+                if (state.equippedDefinition != _shownDefinition)
+                {
+                    _shownDefinition = state.equippedDefinition;
+                    _refresh = 0;
+                }
+                if (state.selectedModifier != _shownModifier)
+                {
+                    _shownModifier = state.selectedModifier;
+                    _refresh = 0;
+                }
             }
             if (Time.unscaledTime < _refresh) return;
             _refresh = Time.unscaledTime + .1f;
@@ -419,9 +457,11 @@ namespace CapsuleGame
             string connectionSummary = SessionStatusText.ConnectionSummary(network, _bootstrap, _auth, bootstrapError);
             Text(_connection, connectionSummary);
             if (_sessionStatus != null) Text(_sessionStatus, SessionStatusText.Detailed(network, _bootstrap));
-            ShowSessionError(!string.IsNullOrEmpty(bootstrapError) ? bootstrapError : (_auth && _auth.LastDenialKind.HasValue ? SessionMessages.DescribeDenial(_auth.LastDenial, _auth.LastDenialKind.Value) : ""));
+            ShowSessionError(!string.IsNullOrEmpty(bootstrapError) ? bootstrapError : (_auth && _auth.LastDenialKind.HasValue ? SessionMessages
+                .DescribeDenial(_auth.LastDenial, _auth.LastDenialKind.Value) : ""));
             if (_reconnectButton != null) _reconnectButton.SetEnabled(_bootstrap && _bootstrap.CanReconnect);
-            if (_disconnectButton != null) _disconnectButton.SetEnabled(network && (network.isServer || network.isClient || network.clientState == ConnectionState.Connecting));
+            if (_disconnectButton != null) _disconnectButton.SetEnabled(network && (network.isServer || network.isClient || network
+                .clientState == ConnectionState.Connecting));
             if (_sessionButton != null) _sessionButton.text = connected ? "Sessão · Online" : "Sessão";
 
             if (!_local)
@@ -448,7 +488,8 @@ namespace CapsuleGame
             float remaining = deadline > tick ? (deadline - tick) / 60f : 0;
             string status = tick < s.stunUntil ? " | Stunned" : CombatContract.Spell(s.equipped) && tick < s.silenceUntil ? " | Silenced" :
                 remaining > 0 ? $" | cooldown {remaining:0.0}s" : s.mana < spec.cost ? " | Low mana" : "";
-            Text(_hint, (s.equipped == AbilityId.Channel ? "Hold LMB | channel" : definition.charged ? "Hold / release LMB | charge" : $"LMB | press | {spec.cost} mana") + status);
+            Text(_hint, (s.equipped == AbilityId.Channel ? "Hold LMB | channel" : definition.charged ? "Hold / release LMB | charge" :
+                $"LMB | press | {spec.cost} mana") + status);
             Text(_healthText, $"Health {s.health} / 100");
             Text(_manaText, $"Mana {s.mana} / 100");
             Bar(_health, s.health);
@@ -459,13 +500,24 @@ namespace CapsuleGame
             RefreshModifiers(definition, s.selectedModifier);
             Text(_shieldText, $"Shield {s.shield} / {CombatContract.Shield}");
             Bar(_shield, s.shield);
-            if (_life != s.life) { _life = s.life; _rejections = s.rejections; _feedbackUntil = 0; }
-            if (s.rejections > _rejections) { _notice = CombatFailureText.Describe(s.lastFailure); _feedbackUntil = Time.unscaledTime + 1.5f; }
+            if (_life != s.life)
+            {
+                _life = s.life;
+                _rejections = s.rejections;
+                _feedbackUntil = 0;
+            }
+            if (s.rejections > _rejections)
+            {
+                _notice = CombatFailureText.Describe(s.lastFailure);
+                _feedbackUntil = Time.unscaledTime + 1.5f;
+            }
             _rejections = s.rejections;
-            Text(_feedback, !s.Alive ? "Defeated | respawning..." : Time.unscaledTime < _feedbackUntil ? _notice : s.phase != CastPhase.Ready ? $"{AbilityDefinitions.Get(s.ability, s.definition).name} | {s.phase}" : "Choose Abilities and Modifiers above | aim at the floor, then LMB");
+            Text(_feedback, !s.Alive ? "Defeated | respawning..." : Time.unscaledTime < _feedbackUntil ? _notice : s.phase != CastPhase.Ready ?
+                $"{AbilityDefinitions.Get(s.ability, s.definition).name} | {s.phase}" : "Choose Abilities and Modifiers above | aim at the floor, then LMB");
             RefreshTarget();
             if (!_drawerOpen) return;
-            Text(_playerDetail, $"Owner {_local.owner} | life {s.life}\nEquipped {Name(s.equipped)} | {s.ability}/{s.phase}\nHP {s.health} | mana {s.mana} | shield {s.shield}\nSpeed {_local.HorizontalSpeed:0.0} | {(motion.grounded ? "Grounded" : motion.sliding ? "Sliding" : "Airborne")}\nCasts {s.activations} | hits {s.hits}\nTraining: player attacks pass through players.");
+            Text(_playerDetail,
+                $"Owner {_local.owner} | life {s.life}\nEquipped {Name(s.equipped)} | {s.ability}/{s.phase}\nHP {s.health} | mana {s.mana} | shield {s.shield}\nSpeed {_local.HorizontalSpeed:0.0} | {(motion.grounded ? "Grounded" : motion.sliding ? "Sliding" : "Airborne")}\nCasts {s.activations} | hits {s.hits}\nTraining: player attacks pass through players.");
             var pm = _local.predictionManager;
             double rtt = network && network.TryGetModule<TickManager>(out var ticks, false) ? ticks.rtt * 1000 : 0;
             ulong verifiedTick = pm ? pm.verifiedServerTick : 0;
@@ -545,11 +597,17 @@ namespace CapsuleGame
             {
                 if (!definition.Allows((ModifierId)i)) continue;
                 choices.Add((ModifierId)i);
-                names.Add(i == 0 ? "None" : i == 1 ? "Slow 50% / 3s" : i == 2 ? "Stun / 1s" : i == 3 ? "Silence / 2s" : i == 4 ? "Damage over time / 3s" : "Bind / Snare / 2s");
+                names.Add(i == 0 ? "None" : i == 1 ? "Slow 50% / 3s" : i == 2 ? "Stun / 1s" : i == 3 ? "Silence / 2s" : i == 4 ? "Damage over time / 3s" :
+                    "Bind / Snare / 2s");
             }
             bool changed = choices.Count != _modifierChoices.Count;
             for (int i = 0; !changed && i < choices.Count; i++) changed = choices[i] != _modifierChoices[i];
-            if (changed) { _modifierChoices.Clear(); _modifierChoices.AddRange(choices); _modifierDropdown.choices = names; }
+            if (changed)
+            {
+                _modifierChoices.Clear();
+                _modifierChoices.AddRange(choices);
+                _modifierDropdown.choices = names;
+            }
             int index = _modifierChoices.IndexOf(selected);
             _modifierDropdown.SetValueWithoutNotify(index >= 0 ? names[index] : "None");
         }
@@ -568,7 +626,8 @@ namespace CapsuleGame
             else if (s.phase != CastPhase.Ready && CombatContract.Known(s.ability))
             {
                 var spec = AbilityDefinitions.Get(s.ability, s.definition).spec;
-                int duration = s.phase == CastPhase.Windup ? spec.windup : s.phase == CastPhase.Active ? spec.active : s.ability == AbilityId.Channel ? 6 : spec.recovery;
+                int duration = s.phase == CastPhase.Windup ? spec.windup : s.phase == CastPhase.Active ? spec.active : s.ability == AbilityId.Channel ? 6 : spec
+                    .recovery;
                 value = 1 - Mathf.Clamp01((s.phaseUntil > tick ? s.phaseUntil - tick : 0) / (float)Mathf.Max(1, duration));
             }
             Bar(_cast, value * 100);
@@ -579,7 +638,11 @@ namespace CapsuleGame
             var actor = AimedTarget();
             var verified = actor ? actor.VerifiedTargetState : null;
             bool show = verified.HasValue && verified.Value.initialized;
-            if (_targetShown != show) { _targetShown = show; _target.style.display = show ? DisplayStyle.Flex : DisplayStyle.None; }
+            if (_targetShown != show)
+            {
+                _targetShown = show;
+                _target.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            }
             if (!show) return;
             int health = verified.Value.health;
             Text(_targetName, actor.name.Replace("(Clone)", ""));
@@ -587,7 +650,8 @@ namespace CapsuleGame
             Text(_targetValue, $"{health} / 100 | verified health");
             var state = verified.Value;
             ulong tick = actor.Manager.verifiedServerTick;
-            Text(_targetEffects, Status("Slow", state.slowUntil, tick) + Status("Stun", state.stunUntil, tick) + Status("Silence", state.silenceUntil, tick) + Status("DoT", state.dotUntil, tick) + Status("Bind", state.bindUntil, tick));
+            Text(_targetEffects, Status("Slow", state.slowUntil, tick) + Status("Stun", state.stunUntil, tick) + Status("Silence", state.silenceUntil,
+                tick) + Status("DoT", state.dotUntil, tick) + Status("Bind", state.bindUntil, tick));
         }
 
         static string Status(string name, ulong until, ulong tick) => until > tick ? $"{name} {(until - tick) / 60f:0.0}s  " : "";
@@ -598,7 +662,8 @@ namespace CapsuleGame
             if (mouse == null || BlocksPointer(mouse.position.ReadValue())) return null;
             if (!_camera) _camera = GameCamera.Main;
             if (!_camera) return null;
-            int count = Physics.RaycastNonAlloc(_camera.ScreenPointToRay(mouse.position.ReadValue()), _targetHits, 200, CombatContract.HitMask, QueryTriggerInteraction.Collide);
+            int count = Physics.RaycastNonAlloc(_camera.ScreenPointToRay(mouse.position.ReadValue()), _targetHits, 200, CombatContract.HitMask,
+                QueryTriggerInteraction.Collide);
             if (count == 0 || count == _targetHits.Length) return null;
             float distance = float.MaxValue;
             Hurtbox closest = null;
@@ -607,7 +672,11 @@ namespace CapsuleGame
                 var hit = _targetHits[i];
                 var box = hit.collider.GetComponent<Hurtbox>();
                 if (box && (!box.Actor || box.Actor.IsPlayer)) continue;
-                if (hit.distance < distance) { distance = hit.distance; closest = box; }
+                if (hit.distance < distance)
+                {
+                    distance = hit.distance;
+                    closest = box;
+                }
             }
             return closest ? closest.Actor : null;
         }
@@ -616,7 +685,11 @@ namespace CapsuleGame
         {
 #if UNITY_EDITOR || CAPSULE_COMBAT_DIAGNOSTICS
             if (!_debug) _debug = FindAnyObjectByType<CombatDebugView>();
-            if (_debug) { _debug.Visible = !_debug.Visible; _volumes.text = _debug.Visible ? "Volumes ON" : "Volumes OFF"; }
+            if (_debug)
+            {
+                _debug.Visible = !_debug.Visible;
+                _volumes.text = _debug.Visible ? "Volumes ON" : "Volumes OFF";
+            }
 #endif
         }
 

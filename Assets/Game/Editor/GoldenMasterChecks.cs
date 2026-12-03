@@ -131,7 +131,8 @@ public static class GoldenMasterChecks
     static void CollectSchemas(IDictionary<string, string> into)
     {
         foreach (Type type in typeof(ControllerContract).Assembly.GetTypes()
-                     .Where(t => t.IsValueType && !t.IsEnum && t.GetInterfaces().Any(i => i.Name.StartsWith("IPackedAuto") || i.Name.StartsWith("IPredictedData")))
+                     .Where(t => t.IsValueType && !t.IsEnum && t.GetInterfaces().Any(i => i.Name.StartsWith("IPackedAuto") || i.Name
+                         .StartsWith("IPredictedData")))
                      .OrderBy(t => t.FullName, StringComparer.Ordinal))
         {
             var fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).OrderBy(f => f.MetadataToken);
@@ -199,16 +200,31 @@ public static class GoldenMasterChecks
             var command = new CombatCommand
             {
                 life = state.life,
-                tick = (ulong)Math.Max(0, (long)tick - (rng.Chance(6) ? rng.Next((int)CombatContract.BufferTicks - 1, (int)CombatContract.BufferTicks + 3) : rng.Next(0, 3))),
+                tick = (ulong)Math.Max(0, (long)tick - (rng.Chance(6) ? rng.Next((int)CombatContract.BufferTicks - 1, (int)CombatContract.BufferTicks + 3) : rng
+                    .Next(0, 3))),
                 ability = state.equipped == AbilityId.None ? AbilityId.Bolt : state.equipped,
                 trigger = TriggerKind.Press,
                 point = origin + new Vector3(rng.Range(-6f, 6f), 0, rng.Range(-6f, 6f)),
                 validAim = true
             };
             if (roll < 55) command.sequence = sequence++;
-            else if (roll < 68) { command.sequence = sequence++; command.trigger = TriggerKind.Equip; command.ability = (AbilityId)rng.Next(1, 7); }
-            else if (roll < 76) { command.sequence = sequence++; command.trigger = TriggerKind.SetModifier; command.modifier = (ModifierId)rng.Next(0, 5); }
-            else if (roll < 84) { command.sequence = sequence++; command.trigger = TriggerKind.Release; }
+            else if (roll < 68)
+            {
+                command.sequence = sequence++;
+                command.trigger = TriggerKind.Equip;
+                command.ability = (AbilityId)rng.Next(1, 7);
+            }
+            else if (roll < 76)
+            {
+                command.sequence = sequence++;
+                command.trigger = TriggerKind.SetModifier;
+                command.modifier = (ModifierId)rng.Next(0, 5);
+            }
+            else if (roll < 84)
+            {
+                command.sequence = sequence++;
+                command.trigger = TriggerKind.Release;
+            }
             else
             {
                 // Hostile: nothing here advances the legal sequence counter.
@@ -250,7 +266,8 @@ public static class GoldenMasterChecks
         for (int i = 0; i < 5; i++)
         {
             at++;
-            AbilitySimulation.Begin(ref state, new CombatInput { channelHeld = true, validAim = true, point = aim }, true, at, position, false, false, false, at - 3);
+            AbilitySimulation.Begin(ref state, new CombatInput { channelHeld = true, validAim = true, point = aim }, true, at, position, false, false, false,
+                at - 3);
             chain.Add(state);
         }
         bool channelingBefore = state.phase == CastPhase.Channel;
@@ -268,7 +285,14 @@ public static class GoldenMasterChecks
     {
         if (!state.initialized) return;
         if (rng.Next(0, 1000) < 3) state.health -= rng.Next(1, 61);
-        if (rng.Next(0, 1000) < 20) { uint n = (uint)rng.Next(1, 30); state.hits++; state.pulses++; state.damageDealt += n; state.damageReceived += n / 2; }
+        if (rng.Next(0, 1000) < 20)
+        {
+            uint n = (uint)rng.Next(1, 30);
+            state.hits++;
+            state.pulses++;
+            state.damageDealt += n;
+            state.damageReceived += n / 2;
+        }
         if (state.health <= 0 && state.respawnAt == 0)
         {
             state.respawnAt = tick + (ulong)rng.Next(3, 30);
@@ -356,9 +380,13 @@ public static class GoldenMasterChecks
             go.layer = LayerMask.NameToLayer("Player");
             var controller = go.AddComponent<CharacterController>();
             var template = prefab.GetComponent<CharacterController>();
-            controller.height = template.height; controller.radius = template.radius; controller.center = template.center;
-            controller.skinWidth = template.skinWidth; controller.stepOffset = template.stepOffset;
-            controller.slopeLimit = template.slopeLimit; controller.minMoveDistance = template.minMoveDistance;
+            controller.height = template.height;
+            controller.radius = template.radius;
+            controller.center = template.center;
+            controller.skinWidth = template.skinWidth;
+            controller.stepOffset = template.stepOffset;
+            controller.slopeLimit = template.slopeLimit;
+            controller.minMoveDistance = template.minMoveDistance;
             foreach (ulong seed in MotorSeeds) into["motor.walk." + seed] = RunMotor(controller, go, seed, new Vector3(-15, .04f, -12), MotorTicks);
             // Far outside the arena nothing supports the capsule: it falls past the kill plane and recovers at its spawn.
             foreach (ulong seed in VoidSeeds) into["motor.void." + seed] = RunMotor(controller, go, seed, new Vector3(500, 5, 500), 900);
@@ -389,7 +417,8 @@ public static class GoldenMasterChecks
             if (rng.Chance(4)) run = !run;
             if (rng.Chance(3)) jumpSequence++;
             if (rng.Chance(3)) dashSequence++;
-            var input = new CapsuleMotor.MoveInput { move = move, run = run, jumpSequence = jumpSequence, dashSequence = dashSequence, hasSample = !rng.Chance(5) };
+            var input = new CapsuleMotor.MoveInput { move = move, run = run, jumpSequence = jumpSequence, dashSequence = dashSequence, hasSample = !rng
+                .Chance(5) };
             if (rng.Chance(1)) input.move = new Vector2(float.NaN, 2);
             // Sequence window edges: advance exactly MaxActionAdvance is legal, one more is not.
             if (rng.Chance(2)) input.jumpSequence = unchecked(state.jumpConsumed + (uint)ControllerContract.MaxActionAdvance + (uint)rng.Next(0, 2));
@@ -446,9 +475,14 @@ public static class GoldenMasterChecks
                 case string s: w.Write(Encoding.UTF8.GetBytes(s)); return;
             }
             Type type = v.GetType();
-            if (type.IsEnum) { Write(w, Convert.ChangeType(v, Enum.GetUnderlyingType(type))); return; }
+            if (type.IsEnum)
+            {
+                Write(w, Convert.ChangeType(v, Enum.GetUnderlyingType(type)));
+                return;
+            }
             if (!type.IsValueType) throw new NotSupportedException("reference type in golden state: " + type.FullName);
-            foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).OrderBy(f => f.Name, StringComparer.Ordinal))
+            foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).OrderBy(f => f.Name, StringComparer
+                .Ordinal))
             {
                 w.Write(field.Name);
                 Write(w, field.GetValue(v));
@@ -461,7 +495,10 @@ public static class GoldenMasterChecks
     {
         ulong _state;
 
-        public Rng(ulong seed) { _state = seed * 0x9E3779B97F4A7C15UL + 0xD1B54A32D192ED03UL; }
+        public Rng(ulong seed)
+        {
+            _state = seed * 0x9E3779B97F4A7C15UL + 0xD1B54A32D192ED03UL;
+        }
 
         ulong NextRaw()
         {
@@ -481,7 +518,11 @@ public static class GoldenMasterChecks
     static void WriteGolden(string path, IDictionary<string, string> values)
     {
         var file = new GoldenFile();
-        foreach (var pair in values) { file.keys.Add(pair.Key); file.values.Add(pair.Value); }
+        foreach (var pair in values)
+        {
+            file.keys.Add(pair.Key);
+            file.values.Add(pair.Value);
+        }
         File.WriteAllText(path, JsonUtility.ToJson(file, true) + "\n", new UTF8Encoding(false));
     }
 

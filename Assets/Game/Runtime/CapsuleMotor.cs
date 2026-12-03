@@ -98,26 +98,41 @@ namespace CapsuleGame
                 !bound&&state.dashLeft>0,lagCompensationTick,_actor?_actor.ObjectId:0);
             if(AbilitySimulation.Respawn(ref state.combat,tick))
             {
-                _capsule.enabled=false;transform.position=state.spawn;_capsule.enabled=true;
+                _capsule.enabled=false;
+                transform.position=state.spawn;
+                _capsule.enabled=true;
                 state.vertical=state.dashLeft=state.coyote=state.jumpBuffer=state.detach=0;
-                state.fallbackMove=default;state.fallbackRun=false;state.grounded=false;state.recoverySequence++;
+                state.fallbackMove=default;
+                state.fallbackRun=false;
+                state.grounded=false;
+                state.recoverySequence++;
             }
             uint recovery=state.recoverySequence;
             CapsuleSimulation.Step(_capsule,input,ref state,dt,worldLayers,AbilitySimulation.Movement(state.combat,tick));
             state.combat.external=Vector3.MoveTowards(state.combat.external,Vector3.zero,CombatContract.KnockDecay*dt);
-            if(state.recoverySequence!=recovery){AbilitySimulation.Cancel(ref state.combat,tick,false);state.combat.external=Vector3.zero;}
+            if(state.recoverySequence!=recovery)
+            {
+                AbilitySimulation.Cancel(ref state.combat,tick,false);
+                state.combat.external=Vector3.zero;
+            }
             // Creation stays in this identity's native spawn-creator scope. Queries/effects
             // still wait for the world's late pass, after every actor has moved.
             if(_actor&&CombatWorld.Current)CombatWorld.Current.SpawnPending(_actor);
         }
         protected override void LateUpdateView(MoveState view, MoveState? verified)
-        { if (_view) _view.Render(isOwner, view, verified); }
-        protected override void Destroyed() { if (_view) _view.Release(); }
+        {
+            if (_view) _view.Render(isOwner, view, verified);
+        }
+        protected override void Destroyed()
+        {
+            if (_view) _view.Release();
+        }
 
         public static Vector2 CameraRelativeInput(Vector2 keys, Quaternion cameraRotation)
         {
             keys = Vector2.ClampMagnitude(keys, 1);
-            var forward = cameraRotation * Vector3.forward; forward.y = 0;
+            var forward = cameraRotation * Vector3.forward;
+            forward.y = 0;
             forward = forward.sqrMagnitude > .0001f ? forward.normalized : Vector3.forward;
             var world = new Vector3(forward.z, 0, -forward.x) * keys.x + forward * keys.y;
             return new Vector2(world.x, world.z);

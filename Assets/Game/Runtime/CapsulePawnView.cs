@@ -18,7 +18,8 @@ namespace CapsuleGame
         public static CapsuleMotor Local { get; private set; }
         void Awake()
         {
-            _motor = GetComponent<CapsuleMotor>(); _input = GetComponent<CapsuleInputReader>();
+            _motor = GetComponent<CapsuleMotor>();
+            _input = GetComponent<CapsuleInputReader>();
             _pose = GetComponent<PredictedTransform>();
             if (!graphics) graphics = transform.Find("Graphics");
             _renderer = graphics ? graphics.GetComponentInChildren<Renderer>() : null;
@@ -37,10 +38,15 @@ namespace CapsuleGame
                 }
                 if (!owned && Local == _motor) Local = null;
                 if (_initialized && !owned && _input) _input.ResetBinding();
-                _initialized = true; _owned = owned;
+                _initialized = true;
+                _owned = owned;
             }
             bool recovered = verified.HasValue && _lastRecovery != verified.Value.recoverySequence;
-            if (recovered) { _lastRecovery = verified.Value.recoverySequence; _pose.ResetInterpolation(); }
+            if (recovered)
+            {
+                _lastRecovery = verified.Value.recoverySequence;
+                _pose.ResetInterpolation();
+            }
             if (!owned) return;
             Local = _motor;
             if (!_camera && GameCamera.Main) _camera = GameCamera.Main.GetComponent<IsometricCamera>();

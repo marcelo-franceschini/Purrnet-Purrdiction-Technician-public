@@ -31,7 +31,9 @@ namespace CapsuleGame
             if (!_material) return;
             if (!_camera) _camera = GameCamera.Main;
             if (!_camera || !_camera.isActiveAndEnabled) return;
-            _vertices.Clear(); _colors.Clear(); _indices.Clear();
+            _vertices.Clear();
+            _colors.Clear();
+            _indices.Clear();
             foreach (var actor in CombatActor.Actors)
             {
                 if (!actor || !actor.Manager || !actor.State.Alive || !CombatContract.Primary(actor.State.ability)) continue;
@@ -88,7 +90,8 @@ namespace CapsuleGame
             foreach (var shot in CombatProjectile.Instances)
             {
                 if (!shot || !shot.Snapshot.initialized) continue;
-                var s = shot.Snapshot; var d = AbilityDefinitions.Get(s.ability, s.definition);
+                var s = shot.Snapshot;
+                var d = AbilityDefinitions.Get(s.ability, s.definition);
                 _color = d.key == AbilityDefinitionId.HeavyOrb ? new Color(1, .55f, .25f, 1) : new Color(.35f, .8f, 1, 1);
                 if (s.fullCharge) _color = new Color(1, .85f, .35f, 1);
                 Orb(shot.transform.position, d.spec.radius);
@@ -97,7 +100,8 @@ namespace CapsuleGame
             foreach (var area in CombatArea.Instances)
             {
                 if (!area || !area.Snapshot.initialized || !area.predictionManager) continue;
-                var s = area.Snapshot; var d = AbilityDefinitions.AreaDefinition(s.definition);
+                var s = area.Snapshot;
+                var d = AbilityDefinitions.AreaDefinition(s.definition);
                 bool active = (d.Area==AreaMode.Periodic||d.Area==AreaMode.Sustained||d.Area==AreaMode.Ring) && area.predictionManager.localTick >= s.activated;
                 _color = active ? new Color(.45f, .8f, 1, .85f) : new Color(1, .65f, .2f, .9f);
                 if (d.radial)
@@ -118,12 +122,17 @@ namespace CapsuleGame
                     if (active&&d.spec.pulse>0)
                     {
                         Ring(ground + Vector3.up * 1.4f, Vector3.right, Vector3.forward, d.spec.radius * .7f, .025f);
-                        float progress = Mathf.Clamp01((s.nextPulse > area.predictionManager.localTick ? s.nextPulse - area.predictionManager.localTick : 0) / (float)d.spec.pulse);
+                        float progress = Mathf.Clamp01((s.nextPulse > area.predictionManager.localTick ? s.nextPulse - area.predictionManager.localTick :
+                            0) / (float)d.spec.pulse);
                         Ring(ground, Vector3.right, Vector3.forward, d.spec.radius * (1 - progress), .025f);
                     }
                 }
             }
-            _mesh.Clear(); _mesh.SetVertices(_vertices); _mesh.SetColors(_colors); _mesh.SetTriangles(_indices, 0); _mesh.RecalculateBounds();
+            _mesh.Clear();
+            _mesh.SetVertices(_vertices);
+            _mesh.SetColors(_colors);
+            _mesh.SetTriangles(_indices, 0);
+            _mesh.RecalculateBounds();
             Graphics.DrawMesh(_mesh, Matrix4x4.identity, _material, 0, _camera, 0, null, ShadowCastingMode.Off, false);
         }
         Vector3 BeamEnd(CombatActor source, Vector3 origin, Vector3 direction, float range, float radius, bool piercing=false)
@@ -137,7 +146,8 @@ namespace CapsuleGame
             for (int i = 0; i < count; i++)
             {
                 var hurt = _contacts[i].collider.GetComponent<Hurtbox>();
-                if (hurt && (piercing || !hurt.Actor || hurt.Actor == source || !hurt.Actor.State.Alive || !CombatContract.CanTarget(source, hurt.Actor))) continue;
+                if (hurt && (piercing || !hurt.Actor || hurt.Actor == source || !hurt.Actor.State.Alive || !CombatContract.CanTarget(source, hurt.Actor))
+                    ) continue;
                 nearest = Mathf.Min(nearest, _contacts[i].distance);
             }
             return origin + direction * nearest;
@@ -161,10 +171,17 @@ namespace CapsuleGame
         {
             Vector3 side = Vector3.Cross(b - a, _camera.transform.forward).normalized * width;
             int at = _vertices.Count;
-            _vertices.Add(a - side); _vertices.Add(a + side); _vertices.Add(b + side); _vertices.Add(b - side);
+            _vertices.Add(a - side);
+            _vertices.Add(a + side);
+            _vertices.Add(b + side);
+            _vertices.Add(b - side);
             for (int i = 0; i < 4; i++) _colors.Add(_color);
-            _indices.Add(at); _indices.Add(at + 1); _indices.Add(at + 2);
-            _indices.Add(at); _indices.Add(at + 2); _indices.Add(at + 3);
+            _indices.Add(at);
+            _indices.Add(at + 1);
+            _indices.Add(at + 2);
+            _indices.Add(at);
+            _indices.Add(at + 2);
+            _indices.Add(at + 3);
         }
         void OnDestroy()
         {

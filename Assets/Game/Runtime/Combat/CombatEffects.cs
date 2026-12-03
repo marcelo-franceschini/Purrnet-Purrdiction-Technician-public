@@ -20,17 +20,22 @@ namespace CapsuleGame.Combat
         public static int Apply(ref CombatState target,int damage,int slow,int stun,Vector3 knock,ulong tick)
         {
             if(!target.Alive||damage<0)return 0;
-            int absorbed=Mathf.Min(target.shield,damage);target.shield-=absorbed;
-            int lost=Mathf.Min(target.health,damage-absorbed);target.health-=lost;
+            int absorbed=Mathf.Min(target.shield,damage);
+            target.shield-=absorbed;
+            int lost=Mathf.Min(target.health,damage-absorbed);
+            target.health-=lost;
             target.damageReceived+=(uint)(absorbed+lost);
             if(target.hasShield&&absorbed+lost>0)
                 target.shieldRechargeAt=tick+(ulong)(CombatContract.ShieldDelayTicks+CombatContract.ShieldPointTicks);
             if(target.health==0)
             {
-                target.deaths++;target.respawnAt=tick+CombatContract.RespawnTicks;
+                target.deaths++;
+                target.respawnAt=tick+CombatContract.RespawnTicks;
                 target.shieldRechargeAt=0;
-                target.slowUntil=target.stunUntil=target.silenceUntil=target.bindUntil=0;ModifierEffects.ClearDot(ref target);
-                AbilitySimulation.Cancel(ref target,tick,false);target.external=Vector3.zero;
+                target.slowUntil=target.stunUntil=target.silenceUntil=target.bindUntil=0;
+                ModifierEffects.ClearDot(ref target);
+                AbilitySimulation.Cancel(ref target,tick,false);
+                target.external=Vector3.zero;
             }
             else
             {

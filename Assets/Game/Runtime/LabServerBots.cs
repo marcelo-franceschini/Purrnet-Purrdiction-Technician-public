@@ -50,7 +50,12 @@ namespace CapsuleGame
         public static void Observe(CapsuleMotor motor, ulong tick, uint actorId)
         {
             if (CapsuleSmokeAgent.Argument("-labSyncProbe") != "1" || _traceRows > 200000) return;
-            if (actorId < _tracked) { _tracked = actorId; Trace.Clear(); _traceRows = 0; }
+            if (actorId < _tracked)
+            {
+                _tracked = actorId;
+                Trace.Clear();
+                _traceRows = 0;
+            }
             if (actorId != _tracked) return;
             var p = motor.transform.position;
             Trace.Append(Combat.SmokeMonotonicClock.Timestamp()).Append(',').Append(tick).Append(',').Append(actorId).Append(',')

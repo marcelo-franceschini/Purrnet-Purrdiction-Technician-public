@@ -20,7 +20,10 @@ public static class ControllerHardeningUpgrade
             prefab.GetComponent<CapsuleMotor>().extrapolateInput = false;
             PrefabUtility.SaveAsPrefabAsset(prefab, path);
         }
-        finally { PrefabUtility.UnloadPrefabContents(prefab); }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(prefab);
+        }
         NetworkManager network = null;
         foreach (var root in scene.GetRootGameObjects())
             if (root.TryGetComponent<NetworkManager>(out var found)) network = found;

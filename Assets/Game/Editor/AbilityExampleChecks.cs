@@ -21,23 +21,27 @@ public static class AbilityExampleChecks
         var originalScene = SceneManager.GetActiveScene();
         var originalCatalogue = UnityEngine.Object.FindAnyObjectByType<CombatWorld>().catalogue;
         var profile = ScriptableObject.CreateInstance<AbilityCatalogue>();
-        profile.definitions = CombatContract.Defaults(); profile.includeExamples = true;
+        profile.definitions = CombatContract.Defaults();
+        profile.includeExamples = true;
         Scene fixture = default;
         try
         {
             CombatContract.Install(profile);
             Check("twenty-six selectable stable definitions", AbilityDefinitions.Count == 26 &&
                 Enumerable.Range(0, 26).Select(i => AbilityDefinitions.At(i)).Distinct().Count() == 26);
-            var selected=AbilityDefinitions.At(0);var cycled=new HashSet<AbilityDefinitionId>();
+            var selected=AbilityDefinitions.At(0);
+            var cycled=new HashSet<AbilityDefinitionId>();
             for(int i=0;i<AbilityDefinitions.Count;i++)
             {
-                cycled.Add(selected);var family=AbilityDefinitions.Get(selected).spec.id;
+                cycled.Add(selected);
+                var family=AbilityDefinitions.Get(selected).spec.id;
                 var next=AbilityDefinitions.Cycle(family,selected,1);
                 Check("reverse wheel returns from "+next,AbilityDefinitions.Cycle(AbilityDefinitions.Get(next).spec.id,next,-1)==selected);
                 selected=next;
             }
             Check("wheel reaches every definition and wraps",cycled.Count==26&&selected==AbilityDefinitions.At(0));
-            Check("retired abilities rejected",!AbilityDefinitions.Known(AbilityId.Channel,(AbilityDefinitionId)40)&&!AbilityDefinitions.Known(AbilityId.Strike,(AbilityDefinitionId)41));
+            Check("retired abilities rejected",!AbilityDefinitions.Known(AbilityId.Channel,(AbilityDefinitionId)40)&&!AbilityDefinitions.Known(AbilityId.Strike,
+                (AbilityDefinitionId)41));
             for (int i = 0; i < AbilityDefinitions.Count; i++)
             {
                 var d = AbilityDefinitions.Get(AbilityDefinitions.At(i));
@@ -47,13 +51,17 @@ public static class AbilityExampleChecks
             Check("unknown definition rejected", !AbilityDefinitions.Known(AbilityId.Bolt, (AbilityDefinitionId)255));
             Check("physical charge is not a spell", !CombatContract.Spell(AbilityDefinitions.Get(AbilityDefinitionId.ChargedSlash).spec.id));
             string examplesIdentity = CombatContract.Identity;
-            profile.includeExamples = false; CombatContract.Install(profile);
-            Check("reference catalogue excludes examples", AbilityDefinitions.Count == 6 && !AbilityDefinitions.Known(AbilityId.Strike, AbilityDefinitionId.Slash));
+            profile.includeExamples = false;
+            CombatContract.Install(profile);
+            Check("reference catalogue excludes examples", AbilityDefinitions.Count == 6 && !AbilityDefinitions.Known(AbilityId.Strike, AbilityDefinitionId
+                .Slash));
             Check("reference and examples have different identities", examplesIdentity != CombatContract.Identity);
-            profile.includeExamples = true; CombatContract.Install(profile);
+            profile.includeExamples = true;
+            CombatContract.Install(profile);
             var frozen = AbilityDefinitions.Get(AbilityDefinitionId.HeavyOrb);
             profile.definitions[1].speed = 99;
-            Check("authored mutation does not change installed flight", frozen.spec.speed == 10 && AbilityDefinitions.Get(AbilityDefinitionId.HeavyOrb).spec.speed == 10);
+            Check("authored mutation does not change installed flight", frozen.spec.speed == 10 && AbilityDefinitions.Get(AbilityDefinitionId.HeavyOrb).spec
+                .speed == 10);
             Vector3 position = new Vector3(-15, .04f, -12);
             CombatCommand Command(AbilityDefinitionId key, uint sequence, ulong tick, TriggerKind trigger = TriggerKind.Press) =>
                 new CombatCommand { ability = AbilityDefinitions.Get(key).spec.id, definition = key, sequence = sequence,
@@ -64,12 +72,15 @@ public static class AbilityExampleChecks
                 for (int i = 0; i < commands.Length; i++) input.Set(i, commands[i]);
                 return input;
             }
-            void Step(ref CombatState state, ulong tick, CombatInput input = default, bool sample = true, bool jump = false, bool dash = false, Vector3? at = null) =>
+            void Step(ref CombatState state, ulong tick, CombatInput input = default, bool sample = true, bool jump = false, bool dash = false, Vector3?
+                at = null) =>
                 AbilitySimulation.Begin(ref state, input, sample, tick, at ?? position, jump, dash, false, double.NaN);
             CombatState Equipped(AbilityDefinitionId key)
             {
-                var state = CombatState.Initial(); state.equipped = AbilityDefinitions.Get(key).spec.id;
-                state.equippedDefinition = key; return state;
+                var state = CombatState.Initial();
+                state.equipped = AbilityDefinitions.Get(key).spec.id;
+                state.equippedDefinition = key;
+                return state;
             }
             for (int i = 0; i < AbilityDefinitions.Count; i++)
             {
@@ -88,15 +99,19 @@ public static class AbilityExampleChecks
             var s = Equipped(AbilityDefinitionId.Slash);
             Step(ref s, 100, Input(false, Command(AbilityDefinitionId.Thrust, 1, 100)));
             Check("same-family unequipped variant cannot fire", s.activations == 0 && s.lastFailure == CombatFailure.NotEquipped);
-            var forged = Command(AbilityDefinitionId.Slash, 2, 101); forged.ability = AbilityId.Ray;
+            var forged = Command(AbilityDefinitionId.Slash, 2, 101);
+            forged.ability = AbilityId.Ray;
             Step(ref s, 101, Input(false, forged));
             Check("forged family and content pair rejected", s.activations == 0 && s.lastFailure == CombatFailure.Malformed);
             s = Equipped(AbilityDefinitionId.Slash);
             Step(ref s, 100, Input(false, Command(AbilityDefinitionId.Slash, 1, 100)));
             Step(ref s, 101, Input(false, Command(AbilityDefinitionId.Thrust, 2, 101, TriggerKind.Equip)));
-            Check("switch keeps committed definition and windup", s.definition == AbilityDefinitionId.Slash && s.equippedDefinition == AbilityDefinitionId.Thrust && s.phaseUntil == 106);
-            Step(ref s, 106); Check("committed slash uses its original damage", s.pendingDamage == 20 && s.phase == CastPhase.Active);
-            Step(ref s, 112); Step(ref s, 124);
+            Check("switch keeps committed definition and windup", s.definition == AbilityDefinitionId.Slash && s.equippedDefinition == AbilityDefinitionId
+                .Thrust && s.phaseUntil == 106);
+            Step(ref s, 106);
+            Check("committed slash uses its original damage", s.pendingDamage == 20 && s.phase == CastPhase.Active);
+            Step(ref s, 112);
+            Step(ref s, 124);
             Step(ref s, 125, Input(false, Command(AbilityDefinitionId.Thrust, 3, 125)));
             Step(ref s, 129);
             Check("variant switch cannot bypass family cooldown", s.activations == 1 && s.cooldowns.strike == 130);
@@ -111,54 +126,73 @@ public static class AbilityExampleChecks
             var initial = s;
             Step(ref s, 100, Input(true, Command(AbilityDefinitionId.ChargedSlash, 1, 100)));
             Step(ref s, 160, Input(false, Command(AbilityDefinitionId.ChargedSlash, 2, 160, TriggerKind.Release)));
-            Check("full melee charge prepares instead of spawning projectile", s.phase == CastPhase.Windup && !s.pending && s.pendingDamage == 40 && s.phaseUntil == 166 && s.cooldowns.strike == 220 && s.cooldowns.charge == 0);
+            Check("full melee charge prepares instead of spawning projectile", s.phase == CastPhase.Windup && !s.pending && s.pendingDamage == 40 && s
+                .phaseUntil == 166 && s.cooldowns.strike == 220 && s.cooldowns.charge == 0);
             Step(ref s, 166);
             var full = s;
             Check("full melee damage survives windup", s.phase == CastPhase.Active && s.pendingDamage == 40 && s.activations == 1);
             Step(ref s, 167, Input(false, Command(AbilityDefinitionId.ChargedSlash, 2, 160, TriggerKind.Release)));
             Check("repeated melee release is inert", s.activations == 1 && s.phase == CastPhase.Active && s.cooldowns.strike == 220);
-            s = initial; Step(ref s, 100, Input(true, Command(AbilityDefinitionId.ChargedSlash, 1, 100)));
-            Step(ref s, 160, Input(false, Command(AbilityDefinitionId.ChargedSlash, 2, 160, TriggerKind.Release))); Step(ref s, 166);
-            Check("charged melee replay reproduces state", s.pendingDamage == full.pendingDamage && s.phaseUntil == full.phaseUntil && s.cooldowns.strike == full.cooldowns.strike);
-            s = Equipped(AbilityDefinitionId.ChargedSlash); Step(ref s, 100, Input(true, Command(AbilityDefinitionId.ChargedSlash, 1, 100)));
-            s.silenceUntil = 200; Step(ref s, 112, Input(false, Command(AbilityDefinitionId.ChargedSlash, 2, 112, TriggerKind.Release)));
+            s = initial;
+            Step(ref s, 100, Input(true, Command(AbilityDefinitionId.ChargedSlash, 1, 100)));
+            Step(ref s, 160, Input(false, Command(AbilityDefinitionId.ChargedSlash, 2, 160, TriggerKind.Release)));
+            Step(ref s, 166);
+            Check("charged melee replay reproduces state", s.pendingDamage == full.pendingDamage && s.phaseUntil == full.phaseUntil && s.cooldowns
+                .strike == full.cooldowns.strike);
+            s = Equipped(AbilityDefinitionId.ChargedSlash);
+            Step(ref s, 100, Input(true, Command(AbilityDefinitionId.ChargedSlash, 1, 100)));
+            s.silenceUntil = 200;
+            Step(ref s, 112, Input(false, Command(AbilityDefinitionId.ChargedSlash, 2, 112, TriggerKind.Release)));
             Check("silence does not cancel physical charged slash", s.phase == CastPhase.Windup && s.pendingDamage == 10);
-            s = Equipped(AbilityDefinitionId.ChargedSlash); Step(ref s, 100, Input(true, Command(AbilityDefinitionId.ChargedSlash, 1, 100)));
+            s = Equipped(AbilityDefinitionId.ChargedSlash);
+            Step(ref s, 100, Input(true, Command(AbilityDefinitionId.ChargedSlash, 1, 100)));
             Step(ref s, 160, Input(true), jump: true);
             Check("jump cancels melee hold without attacking", s.phase == CastPhase.Ready && !s.pending && s.cooldowns.strike == 0);
-            s = Equipped(AbilityDefinitionId.ChargedSlash); Step(ref s, 100, Input(true, Command(AbilityDefinitionId.ChargedSlash, 1, 100)));
-            Step(ref s, 220, Input(true)); Check("maximum hold cancels melee charge", s.phase == CastPhase.Ready && !s.pending);
-            s = Equipped(AbilityDefinitionId.ChargedSlash); Step(ref s, 100, Input(true, Command(AbilityDefinitionId.ChargedSlash, 1, 100)));
+            s = Equipped(AbilityDefinitionId.ChargedSlash);
+            Step(ref s, 100, Input(true, Command(AbilityDefinitionId.ChargedSlash, 1, 100)));
+            Step(ref s, 220, Input(true));
+            Check("maximum hold cancels melee charge", s.phase == CastPhase.Ready && !s.pending);
+            s = Equipped(AbilityDefinitionId.ChargedSlash);
+            Step(ref s, 100, Input(true, Command(AbilityDefinitionId.ChargedSlash, 1, 100)));
             for (ulong tick = 101; tick <= 107; tick++) Step(ref s, tick, sample: false);
             Check("missing hold expires after grace", s.phase == CastPhase.Ready && !s.pending);
             s = Equipped(AbilityDefinitionId.ChargedSlash);
-            Step(ref s, 100, Input(false, Command(AbilityDefinitionId.ChargedSlash, 1, 100), Command(AbilityDefinitionId.ChargedSlash, 2, 100, TriggerKind.Release)));
+            Step(ref s, 100, Input(false, Command(AbilityDefinitionId.ChargedSlash, 1, 100), Command(AbilityDefinitionId.ChargedSlash, 2, 100, TriggerKind
+                .Release)));
             Check("same-tick press-release cannot charge", s.activations == 0 && s.lastFailure == CombatFailure.Cancelled);
 
             s = Equipped(AbilityDefinitionId.TelegraphedRay);
             Step(ref s, 100, Input(false, Command(AbilityDefinitionId.TelegraphedRay, 1, 100)));
-            var origin = s.castOrigin; var direction = s.direction;
+            var origin = s.castOrigin;
+            var direction = s.direction;
             Check("announced ray waits and uses no old history", !s.pending && s.phase == CastPhase.Windup && s.mana == 85 && s.phaseUntil == 124);
             Check("announced ray blocks motor movement", AbilitySimulation.Movement(s, 101).speedScale == 0);
-            Step(ref s, 123); Check("announced ray cannot fire early", !s.pending);
+            Step(ref s, 123);
+            Check("announced ray cannot fire early", !s.pending);
             Step(ref s, 124, at: position + Vector3.right * 3);
-            Check("announced ray releases at fixed origin and direction", s.pending && s.castOrigin == origin && s.direction == direction && s.phase == CastPhase.Recovery && s.pendingDamage == 35);
+            Check("announced ray releases at fixed origin and direction", s.pending && s.castOrigin == origin && s.direction == direction && s
+                .phase == CastPhase.Recovery && s.pendingDamage == 35);
 
             s = Equipped(AbilityDefinitionId.ArcaneBolt);
             var setSlow = new CombatCommand { life = 1, sequence = 1, tick = 100, trigger = TriggerKind.SetModifier, modifier = ModifierId.Slow };
             Step(ref s, 100, Input(false, setSlow, Command(AbilityDefinitionId.ArcaneBolt, 2, 100)));
             Check("ordered modifier is committed at press", s.castModifier == ModifierId.Slow);
-            var setNone = setSlow; setNone.sequence = 3; setNone.tick = 101; setNone.modifier = ModifierId.None;
+            var setNone = setSlow;
+            setNone.sequence = 3;
+            setNone.tick = 101;
+            setNone.modifier = ModifierId.None;
             Step(ref s, 101, Input(false, setNone));
             Check("later selection cannot rewrite committed modifier", s.castModifier == ModifierId.Slow && s.selectedModifier == ModifierId.None);
             s = Equipped(AbilityDefinitionId.SustainedBeam);
-            var illegal = setSlow; illegal.modifier = (ModifierId)255;
+            var illegal = setSlow;
+            illegal.modifier = (ModifierId)255;
             Step(ref s, 100, Input(false, illegal));
             Check("server still rejects unknown modifier", s.lastFailure == CombatFailure.Malformed && s.selectedModifier == ModifierId.None);
             var switched = Equipped(AbilityDefinitionId.SustainedBeam);
             switched.selectedModifier = ModifierId.Stun;
             Step(ref switched, 100, Input(false, Command(AbilityDefinitionId.Slash, 1, 100, TriggerKind.Equip)));
-            Check("switching ability preserves selected stun", switched.equippedDefinition == AbilityDefinitionId.Slash && switched.selectedModifier == ModifierId.Stun);
+            Check("switching ability preserves selected stun", switched.equippedDefinition == AbilityDefinitionId.Slash && switched
+                .selectedModifier == ModifierId.Stun);
             Step(ref s, 101, Input(true, Command(AbilityDefinitionId.SustainedBeam, 2, 101)));
             for (ulong tick = 102; tick <= 221; tick++) Step(ref s, tick, Input(true));
             Check("sustained beam retains nineteen pulses", s.pulses == 19 && s.phase == CastPhase.Recovery);
@@ -168,7 +202,9 @@ public static class AbilityExampleChecks
             Check("source death ends autonomous field", !area.CanContinue(new ActorKey { id = 1, life = 1 }, false));
             Check("respawn cannot inherit old field", !area.CanContinue(new ActorKey { id = 1, life = 2 }, true));
             Check("another source cannot inherit field", !area.CanContinue(new ActorKey { id = 2, life = 1 }, true));
-            var emitted = new List<ulong>(); CombatArea.Data areaSnapshot = default; bool sameTickInert = true;
+            var emitted = new List<ulong>();
+            CombatArea.Data areaSnapshot = default;
+            bool sameTickInert = true;
             for (ulong tick = 100; tick <= 320; tick++)
             {
                 if (area.Advance(tick)) emitted.Add(tick);
@@ -178,7 +214,8 @@ public static class AbilityExampleChecks
             Check("same tick never pulses twice across full lifecycle", sameTickInert);
             Check("blizzard has warning and six exact pulses", emitted.SequenceEqual(new ulong[] { 160, 190, 220, 250, 280, 310 }));
             Check("last pulse expires area at inclusive end", area.pulse == 6 && !area.initialized);
-            var replay = areaSnapshot; int replayPulses = 0;
+            var replay = areaSnapshot;
+            int replayPulses = 0;
             for (ulong tick = 161; tick <= 320; tick++) if (replay.Advance(tick)) replayPulses++;
             Check("area snapshot owns pulse cadence on replay", replayPulses == 5 && replay.pulse == 6 && !replay.initialized);
             var late = CombatArea.Data.Create(default, 1, ModifierId.None, AbilityDefinitionId.Blizzard, 100);
@@ -189,11 +226,15 @@ public static class AbilityExampleChecks
             fixture = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             SceneManager.SetActiveScene(fixture);
             var targetObject = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(CombatLabAuthoring.DummyPath));
-            var target = targetObject.GetComponent<CombatActor>(); target.RefreshReferences(); target.State = CombatState.Initial(); target.hurtbox.Bind();
+            var target = targetObject.GetComponent<CombatActor>();
+            target.RefreshReferences();
+            target.State = CombatState.Initial();
+            target.hurtbox.Bind();
             var cylinder = CombatShape.Cylinder(position + Vector3.up, 2, 2);
             bool ContainsTarget()
             {
-                Physics.SyncTransforms(); CombatQueries.BeginPass();
+                Physics.SyncTransforms();
+                CombatQueries.BeginPass();
                 int count = CombatQueries.Query(cylinder, null, null, -1, out var failure);
                 return failure == CombatFailure.None && Enumerable.Range(0, count).Any(i => CombatQueries.Contact(i).actor == target);
             }
@@ -208,9 +249,13 @@ public static class AbilityExampleChecks
             targetObject.transform.position = position + new Vector3(2.35f, 1.9f, 0);
             Check("radial height edge respects rounded capsule cap", !ContainsTarget());
             targetObject.transform.position = position + Vector3.right * 1.8f;
-            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube); wall.transform.position = position + new Vector3(.9f, 1, 0);
-            wall.transform.localScale = new Vector3(.1f, 3, 3); Physics.SyncTransforms(); CombatQueries.BeginPass();
-            Check("radial victim behind wall fails visibility", !CombatQueries.Visible(cylinder.origin, target, out var coverFailure) && coverFailure == CombatFailure.None);
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position = position + new Vector3(.9f, 1, 0);
+            wall.transform.localScale = new Vector3(.1f, 3, 3);
+            Physics.SyncTransforms();
+            CombatQueries.BeginPass();
+            Check("radial victim behind wall fails visibility", !CombatQueries.Visible(cylinder.origin, target, out var coverFailure) &&
+                coverFailure == CombatFailure.None);
             var areaObject = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(CombatLabAuthoring.AreaPath));
             var field = areaObject.GetComponent<CombatArea>();
             field.Initialize(CombatArea.Data.Create(new ActorKey { id = 0, life = 1 }, 4, ModifierId.None, AbilityDefinitionId.Blizzard, 100));
@@ -222,13 +267,17 @@ public static class AbilityExampleChecks
             Check("waiting blizzard reserves the per-source slot", !world.Capacity(0, AbilityId.GroundBox, AbilityDefinitionId.Blizzard));
             Check("another caster retains its own field slot", world.Capacity(1, AbilityId.GroundBox, AbilityDefinitionId.Blizzard));
             CombatArea.Instances.Remove(field);
-            var hitSet = new CombatHitSet(); hitSet.Begin();
-            var hit = new CombatHit { sourceKey = new ActorKey { id = 1, life = 1 }, targetKey = new ActorKey { id = 2, life = 1 }, activation = 3, ability = AbilityId.GroundBox, pulse = 1 };
+            var hitSet = new CombatHitSet();
+            hitSet.Begin();
+            var hit = new CombatHit { sourceKey = new ActorKey { id = 1, life = 1 }, targetKey = new ActorKey { id = 2, life = 1 }, activation = 3,
+                ability = AbilityId.GroundBox, pulse = 1 };
             Check("first field pulse admitted", hitSet.Add(hit) == CombatHitSet.Result.Added);
             Check("duplicate field pulse suppressed", hitSet.Add(hit) == CombatHitSet.Result.Duplicate);
-            hit.pulse = 2; Check("next field pulse remains eligible", hitSet.Add(hit) == CombatHitSet.Result.Added);
+            hit.pulse = 2;
+            Check("next field pulse remains eligible", hitSet.Add(hit) == CombatHitSet.Result.Added);
             var layout = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(TrainingHudAuthoring.Folder + "/TrainingHud.uxml").CloneTree();
-            Check("separate ability and modifier dropdowns", layout.Q<DropdownField>("abilities") != null && layout.Q<DropdownField>("modifiers") != null && layout.Query<DropdownField>().ToList().Count == 2);
+            Check("separate ability and modifier dropdowns", layout.Q<DropdownField>("abilities") != null && layout.Q<DropdownField>("modifiers") != null &&
+                layout.Query<DropdownField>().ToList().Count == 2);
             Check("old slot controls removed", layout.Q("weapon-1") == null && layout.Q("modifier-0") == null);
         }
         finally
@@ -244,9 +293,17 @@ public static class AbilityExampleChecks
         int failures = results.Count(r => !r.passed);
         using(var xml=XmlWriter.Create("TestResults/ability-example-checks.xml",new XmlWriterSettings{Indent=true}))
         {
-            xml.WriteStartElement("testsuite");xml.WriteAttributeString("name","AbilityExamples");
-            xml.WriteAttributeString("tests",results.Count.ToString());xml.WriteAttributeString("failures",failures.ToString());
-            foreach(var r in results){xml.WriteStartElement("testcase");xml.WriteAttributeString("name",r.name);if(!r.passed)xml.WriteElementString("failure",r.name);xml.WriteEndElement();}
+            xml.WriteStartElement("testsuite");
+            xml.WriteAttributeString("name","AbilityExamples");
+            xml.WriteAttributeString("tests",results.Count.ToString());
+            xml.WriteAttributeString("failures",failures.ToString());
+            foreach(var r in results)
+            {
+                xml.WriteStartElement("testcase");
+                xml.WriteAttributeString("name",r.name);
+                if(!r.passed)xml.WriteElementString("failure",r.name);
+                xml.WriteEndElement();
+            }
             xml.WriteEndElement();
         }
         if (failures > 0) throw new InvalidOperationException(string.Join("\n", results.Where(r => !r.passed).Select(r => r.name)));

@@ -140,7 +140,10 @@ namespace CapsuleGame.Combat
                 Commands(stage, (uint)component.objectId, input, tick, decision, owner,
                     firstTick, tickCount, manager.localTickInContext);
             }
-            catch { _faults++; }
+            catch
+            {
+                _faults++;
+            }
         }
 
         public static void Commands(byte stage, uint actor, in CapsuleMotor.MoveInput input,
@@ -232,11 +235,14 @@ namespace CapsuleGame.Combat
             InputPipelineDiagnostics.observed -= Observe;
             Directory.CreateDirectory(directory);
             using var writer = new StreamWriter(Path.Combine(directory, role + ".input-pipeline.csv"));
-            writer.WriteLine("event,stage,decision,command,owner,actor,life,sequence,originalTick,outerTick,simulationTick,firstTick,tickCount,counter,ability,modifier,trigger,validAim,aimX,aimY,aimZ");
+            writer
+                .WriteLine("event,stage,decision,command,owner,actor,life,sequence,originalTick,outerTick,simulationTick,firstTick,tickCount,counter,ability," +
+                "modifier,trigger,validAim,aimX,aimY,aimZ");
             for (int i = 0; i < _count; i++)
             {
                 var e = _entries[i];
-                writer.WriteLine(FormattableString.Invariant($"{i + 1},{e.stage},{e.decision},{e.command},{e.owner},{e.actor},{e.life},{e.sequence},{e.originalTick},{e.tick},{e.simulationTick},{e.firstTick},{e.tickCount},{e.counter},{e.ability},{e.modifier},{e.trigger},{e.validAim},{e.point.x:R},{e.point.y:R},{e.point.z:R}"));
+                writer.WriteLine(FormattableString
+                    .Invariant($"{i + 1},{e.stage},{e.decision},{e.command},{e.owner},{e.actor},{e.life},{e.sequence},{e.originalTick},{e.tick},{e.simulationTick},{e.firstTick},{e.tickCount},{e.counter},{e.ability},{e.modifier},{e.trigger},{e.validAim},{e.point.x:R},{e.point.y:R},{e.point.z:R}"));
             }
             File.WriteAllText(Path.Combine(directory, role + ".input-pipeline.json"),
                 Newtonsoft.Json.JsonConvert.SerializeObject(new
@@ -250,7 +256,8 @@ namespace CapsuleGame.Combat
                     utc = DateTime.UtcNow.ToString("O"),
                     report = Snapshot(),
                     frequency = SmokeMonotonicClock.Frequency,
-                    scope = "All owners observed in this process; window headers are not physical packet identities. Stages 0-9; decisions 1=observed/accepted,2=inserted/resend,3=duplicate,4=old/pruned,5=future,6=no-needed-ticks,7=invalid-window,32+failure=rejected."
+                    scope = "All owners observed in this process; window headers are not physical packet identities. Stages 0-9; decisions " +
+                        "1=observed/accepted,2=inserted/resend,3=duplicate,4=old/pruned,5=future,6=no-needed-ticks,7=invalid-window,32+failure=rejected."
                 }, Newtonsoft.Json.Formatting.Indented));
         }
     }

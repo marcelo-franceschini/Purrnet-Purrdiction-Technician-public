@@ -37,19 +37,32 @@ namespace CapsuleGame.Combat
                 return data;
             }
             public bool BeginReturn()
-            {if(pass!=0)return false;pass=1;victims=default;return true;}
+            {
+                if(pass!=0)return false;
+                pass=1;
+                victims=default;
+                return true;
+            }
             public bool BeginTick(ulong tick)
             {
                 if(!initialized||stepped&&tick<=lastStepTick)return false;
-                stepped=true;lastStepTick=tick;return true;
+                stepped=true;
+                lastStepTick=tick;
+                return true;
             }
             public void Dispose(){}
         }
         public static readonly List<CombatProjectile> Instances=new List<CombatProjectile>(CombatContract.MaxBolts);
         public Data Snapshot=>currentState;
-        public void Initialize(Data data){if(!shouldSkipReplaySpawnInitialization)currentState=data;}
+        public void Initialize(Data data)
+        {
+            if(!shouldSkipReplaySpawnInitialization)currentState=data;
+        }
         public bool Stepped(PredictionManager m)=>predictionManager==m&&(m.isServer||m.isVerified||isOwner);
-        void OnEnable(){if(!Instances.Contains(this))Instances.Add(this);}
+        void OnEnable()
+        {
+            if(!Instances.Contains(this))Instances.Add(this);
+        }
         void OnDisable()=>Instances.Remove(this);
         protected override void Simulate(ref Data state,float delta){} // Only the world late pass advances shots.
         public static Vector3 EmissionDirection(Vector3 direction,AbilityDefinition definition,int emission)
@@ -67,23 +80,45 @@ namespace CapsuleGame.Combat
             =>origin+velocity*seconds+Vector3.down*10*seconds*seconds;
         public void Step(CombatWorld world,float delta)
         {
-            ref var s=ref currentState;if(!s.BeginTick(predictionManager.localTickInContext))return;
+            ref var s=ref currentState;
+            if(!s.BeginTick(predictionManager.localTickInContext))return;
             var source=world.FindActor(s.source.id);
-            if(!source){s.initialized=false;world.Delete(this);return;}
-            var d=AbilityDefinitions.Get(s.ability,s.definition);var spec=d.spec;
+            if(!source)
+            {
+                s.initialized=false;
+                world.Delete(this);
+                return;
+            }
+            var d=AbilityDefinitions.Get(s.ability,s.definition);
+            var spec=d.spec;
             if(!float.IsFinite(delta)||delta<=0||delta>.1f||!CombatContract.Finite(transform.position)||
                 !CombatContract.Finite(s.direction)||!CombatContract.Finite(s.velocity)||!float.IsFinite(s.travelled)||s.travelled<0)
-            {Fail(world,source,CombatFailure.Malformed);return;}
-            if(s.left--<=0){Finish(world,source,d,d.projectileMotion==ProjectileMotion.Ballistic);return;}
+            {
+                Fail(world,source,CombatFailure.Malformed);
+                return;
+            }
+            if(s.left--<=0)
+            {
+                Finish(world,source,d,d.projectileMotion==ProjectileMotion.Ballistic);
+                return;
+            }
             if(d.projectileMotion==ProjectileMotion.Returning&&(!source.State.Alive||!source.Key.Same(s.source)))
-            {Finish(world,source,d,false);return;}
+            {
+                Finish(world,source,d,false);
+                return;
+            }
             if(d.projectileMotion==ProjectileMotion.Homing)
             {
                 if(!s.targetAssigned)
                 {
                     s.target=world.HomingTarget(source,transform.position,s.direction,out var failure);
-                    s.targetAssigned=true;s.hasTarget=s.target.life!=0;
-                    if(failure!=CombatFailure.None){Fail(world,source,failure);return;}
+                    s.targetAssigned=true;
+                    s.hasTarget=s.target.life!=0;
+                    if(failure!=CombatFailure.None)
+                    {
+                        Fail(world,source,failure);
+                        return;
+                    }
                 }
                 if(s.hasTarget)
                 {
@@ -92,7 +127,8 @@ namespace CapsuleGame.Combat
                     else
                     {
                         var desired=target.transform.position+Vector3.up-transform.position;
-                        if(desired.sqrMagnitude>.000001f)s.direction=Vector3.RotateTowards(s.direction,desired.normalized,d.turnDegrees*Mathf.Deg2Rad*delta,0).normalized;
+                        if(desired.sqrMagnitude>.000001f)s.direction=Vector3.RotateTowards(s.direction,desired.normalized,d.turnDegrees*Mathf.Deg2Rad*delta,0)
+                            .normalized;
                     }
                 }
             }
@@ -106,7 +142,11 @@ namespace CapsuleGame.Combat
                 s.direction=(ballisticEnd-transform.position).normalized;
             }
             remaining=Mathf.Min(remaining,d.TravelLimit-s.travelled);
-            if(remaining<=.000001f){Finish(world,source,d,d.projectileMotion==ProjectileMotion.Ballistic);return;}
+            if(remaining<=.000001f)
+            {
+                Finish(world,source,d,d.projectileMotion==ProjectileMotion.Ballistic);
+                return;
+            }
             for(int segment=0;segment<3&&remaining>.000001f;segment++)
             {
                 if(d.projectileMotion==ProjectileMotion.Returning)
@@ -115,7 +155,11 @@ namespace CapsuleGame.Combat
                     if(s.pass==1)
                     {
                         Vector3 home=source.transform.position+Vector3.up-transform.position;
-                        if(home.sqrMagnitude<=.25f){Finish(world,source,d,false);return;}
+                        if(home.sqrMagnitude<=.25f)
+                        {
+                            Finish(world,source,d,false);
+                            return;
+                        }
                         s.direction=home.normalized;
                         remaining=Mathf.Min(remaining,home.magnitude);
                     }
@@ -123,37 +167,63 @@ namespace CapsuleGame.Combat
                 float distance=remaining;
                 if(d.projectileMotion==ProjectileMotion.Returning&&s.pass==0)distance=Mathf.Min(distance,8-s.travelled);
                 var shape=CombatShape.Ray(transform.position,transform.position+s.direction*distance,spec.radius);
-                CombatContact blocker;CombatFailure failure;
+                CombatContact blocker;
+                CombatFailure failure;
                 if(d.projectileMotion==ProjectileMotion.Ballistic)
                 {
-                    int count=CombatQueries.Query(shape,source,predictionManager,-1,out failure);blocker=default;
-                    for(int i=0;i<count;i++)if(CombatQueries.Contact(i).world){blocker=CombatQueries.Contact(i);break;}
+                    int count=CombatQueries.Query(shape,source,predictionManager,-1,out failure);
+                    blocker=default;
+                    for(int i=0;i<count;i++)if(CombatQueries.Contact(i).world)
+                    {
+                        blocker=CombatQueries.Contact(i);
+                        break;
+                    }
                 }
                 else world.SegmentAttack(source,s.source,s.activation,d,shape,s.damage,s.modifier,ref s.victims,
-                    out blocker,out failure,pulse:s.pulse,emission:s.emission,pass:s.pass,knock:s.fullCharge?s.direction*CombatContract.KnockSpeed:Vector3.zero);
-                if(failure!=CombatFailure.None){Fail(world,source,failure);return;}
+                    out blocker,out failure,pulse:s.pulse,emission:s.emission,pass:s.pass,knock:s.fullCharge?s.direction*CombatContract.KnockSpeed:
+                        Vector3.zero);
+                if(failure!=CombatFailure.None)
+                {
+                    Fail(world,source,failure);
+                    return;
+                }
                 float moved=blocker.collider?Mathf.Clamp(blocker.distance,0,distance):distance;
-                transform.position=shape.origin+s.direction*moved;s.travelled+=moved;remaining-=moved;
+                transform.position=shape.origin+s.direction*moved;
+                s.travelled+=moved;
+                remaining-=moved;
                 if(blocker.collider)
                 {
-                    if(d.projectileMotion==ProjectileMotion.Ballistic){Finish(world,source,d,true);return;}
+                    if(d.projectileMotion==ProjectileMotion.Ballistic)
+                    {
+                        Finish(world,source,d,true);
+                        return;
+                    }
                     if(blocker.world&&d.projectileMotion==ProjectileMotion.Ricochet&&s.bounces<2&&blocker.normal.sqrMagnitude>.5f&&moved>.00001f)
                     {
-                        s.bounces++;s.direction=Vector3.Reflect(s.direction,blocker.normal).normalized;
+                        s.bounces++;
+                        s.direction=Vector3.Reflect(s.direction,blocker.normal).normalized;
                         float separation=Mathf.Min(.002f,remaining);
-                        transform.position+=blocker.normal*separation;s.travelled+=separation;remaining-=separation;
+                        transform.position+=blocker.normal*separation;
+                        s.travelled+=separation;
+                        remaining-=separation;
                         continue;
                     }
                     if(blocker.world&&d.projectileMotion==ProjectileMotion.Returning&&s.BeginReturn())
                     {
                         float separation=Mathf.Min(.002f,Mathf.Min(moved,remaining));
-                        transform.position-=s.direction*separation;s.travelled+=separation;remaining-=separation;
+                        transform.position-=s.direction*separation;
+                        s.travelled+=separation;
+                        remaining-=separation;
                         continue;
                     }
-                    Finish(world,source,d,false);return;
+                    Finish(world,source,d,false);
+                    return;
                 }
                 if(d.projectileMotion==ProjectileMotion.Returning&&s.pass==0&&s.travelled>=8-.00001f)
-                {s.BeginReturn();continue;}
+                {
+                    s.BeginReturn();
+                    continue;
+                }
                 break;
             }
             if(s.left==0||s.travelled>=d.TravelLimit-.000001f)
@@ -162,17 +232,26 @@ namespace CapsuleGame.Combat
         void Fail(CombatWorld world,CombatActor source,CombatFailure failure)
         {
             world.Trace(source,currentState.activation,currentState.ability,CombatShape.Ray(transform.position,transform.position),default,failure,
-                sourceKey:currentState.source,definition:currentState.definition,pulse:currentState.pulse,emission:currentState.emission,pass:currentState.pass);
-            currentState.initialized=false;world.Delete(this);
+                sourceKey:currentState.source,definition:currentState.definition,pulse:currentState.pulse,emission:currentState.emission,pass:currentState
+                    .pass);
+            currentState.initialized=false;
+            world.Delete(this);
         }
         public void Abort(CombatWorld world)
-        {if(currentState.initialized){currentState.initialized=false;world.Delete(this);}}
+        {
+            if(currentState.initialized)
+            {
+                currentState.initialized=false;
+                world.Delete(this);
+            }
+        }
         void Finish(CombatWorld world,CombatActor source,AbilityDefinition d,bool explode)
         {
             ref var s=ref currentState;
             if(!s.initialized)return;
             s.initialized=false;
-            if(explode)world.OverlapAttack(source,s.source,s.activation,s.ability,CombatShape.Cylinder(transform.position,2,2),s.damage,0,false,s.modifier,pulse:s.pulse,definition:s.definition);
+            if(explode)world.OverlapAttack(source,s.source,s.activation,s.ability,CombatShape.Cylinder(transform.position,2,2),s.damage,0,false,s.modifier,
+                pulse:s.pulse,definition:s.definition);
             world.Delete(this);
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]static void ResetRegistry()=>Instances.Clear();

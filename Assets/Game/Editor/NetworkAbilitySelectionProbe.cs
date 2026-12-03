@@ -55,7 +55,11 @@ public static class NetworkAbilitySelectionProbe
             AssemblyReloadEvents.beforeAssemblyReload += Reloading;
             return LedgerPath;
         }
-        catch { Finish("FAIL probe setup"); throw; }
+        catch
+        {
+            Finish("FAIL probe setup");
+            throw;
+        }
     }
     static int Target => _step < 26 ? (_step + 1) % 26 : 51 - _step;
     static VisualElement Popup => _hud.Root.panel.visualTree.Q(className: "unity-base-dropdown");
@@ -67,7 +71,8 @@ public static class NetworkAbilitySelectionProbe
     }
     static void Log(string action, NetworkProbeScope.ServerSample server)
     {
-        _ledger.WriteLine($"{DateTime.UtcNow:O}\t{Time.frameCount}\t{_step}\t{_phase}\t{action}\t{Target}\t{_dropdown.index}\t{server?.equippedDefinition}\t{server?.casts}\t{_point.x:R}\t{_point.y:R}\t{Popup != null}\t{LabUiInput.PointerBlocked(_point)}");
+        _ledger
+            .WriteLine($"{DateTime.UtcNow:O}\t{Time.frameCount}\t{_step}\t{_phase}\t{action}\t{Target}\t{_dropdown.index}\t{server?.equippedDefinition}\t{server?.casts}\t{_point.x:R}\t{_point.y:R}\t{Popup != null}\t{LabUiInput.PointerBlocked(_point)}");
     }
     static void Queue(bool down = false, float scroll = 0)
     {
@@ -86,16 +91,32 @@ public static class NetworkAbilitySelectionProbe
     {
         try
         {
-            if (!EditorApplication.isPlaying || !_scope.OwnsSamePawn) { Finish("FAIL session/ownership ended"); return; }
+            if (!EditorApplication.isPlaying || !_scope.OwnsSamePawn)
+            {
+                Finish("FAIL session/ownership ended");
+                return;
+            }
             double now = EditorApplication.timeSinceStartup;
-            if (now > _deadline) { Finish("FAIL timeout at " + _phase + ", step=" + _step); return; }
-            if (!Application.isFocused) { Finish("INCOMPLETE application focus lost at " + _phase); return; }
+            if (now > _deadline)
+            {
+                Finish("FAIL timeout at " + _phase + ", step=" + _step);
+                return;
+            }
+            if (!Application.isFocused)
+            {
+                Finish("INCOMPLETE application focus lost at " + _phase);
+                return;
+            }
             // Editor callbacks can run repeatedly without a player/input frame.
             if (Time.frameCount <= _frame + 1) return;
             var server = _scope.ReadServer();
             if (server == null) return;
             if (_phase != Phase.Baseline && server.casts != _casts)
-            { Log("FAIL unexpected cast", server); Finish("FAIL unexpected cast at " + _phase + ", step=" + _step + ", casts=" + server.casts + "/" + _casts); return; }
+            {
+                Log("FAIL unexpected cast", server);
+                Finish("FAIL unexpected cast at " + _phase + ", step=" + _step + ", casts=" + server.casts + "/" + _casts);
+                return;
+            }
             switch (_phase)
             {
                 case Phase.Baseline:
@@ -169,7 +190,10 @@ public static class NetworkAbilitySelectionProbe
                     return;
             }
         }
-        catch (Exception error) { Finish("FAIL " + error); }
+        catch (Exception error)
+        {
+            Finish("FAIL " + error);
+        }
     }
     static bool Agrees(int index, NetworkProbeScope.ServerSample server)
     {
@@ -178,7 +202,9 @@ public static class NetworkAbilitySelectionProbe
             CapsuleMotor.Local.Snapshot.combat.equippedDefinition == expected;
     }
     static void PlayChanged(PlayModeStateChange state)
-    { if (state == PlayModeStateChange.ExitingPlayMode) Finish("INCOMPLETE play ended"); }
+    {
+        if (state == PlayModeStateChange.ExitingPlayMode) Finish("INCOMPLETE play ended");
+    }
     static void Reloading() => Finish("INCOMPLETE assembly reload");
     public static void Abort() => Finish("INCOMPLETE cancelled");
     static void Finish(string result)
@@ -187,7 +213,11 @@ public static class NetworkAbilitySelectionProbe
         EditorApplication.playModeStateChanged -= PlayChanged;
         AssemblyReloadEvents.beforeAssemblyReload -= Reloading;
         Result = result;
-        try { _ledger?.WriteLine("END\t" + result); _ledger?.Dispose(); }
+        try
+        {
+            _ledger?.WriteLine("END\t" + result);
+            _ledger?.Dispose();
+        }
         finally
         {
             _ledger = null;

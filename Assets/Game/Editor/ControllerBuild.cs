@@ -20,7 +20,8 @@ public static class ControllerBuild
         // digest and after BuildPipeline so all artifact identities stay stable.
         var settings = Type.GetType("UnityEngine.Connect.UnityConnectSettings, UnityEngine.UnityConnectModule", false)
             ?? throw new InvalidOperationException("Unity Connect settings API unavailable.");
-        var enabled = settings.GetProperty("enabled", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+        var enabled = settings.GetProperty("enabled", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection
+            .BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("Unity Connect enabled property unavailable.");
         enabled.SetValue(null, false);
         PlayerSettings.bundleVersion = ControllerContract.Release;
@@ -89,7 +90,8 @@ public static class ControllerBuild
     {
         if (kind != "client" && kind != "server")
             throw new ArgumentException("Build kind must be client or server.");
-        if (EditorApplication.isPlaying || SceneManager.GetActiveScene().isDirty || UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage() != null)
+        if (EditorApplication.isPlaying || SceneManager.GetActiveScene().isDirty || UnityEditor.SceneManagement.PrefabStageUtility
+            .GetCurrentPrefabStage() != null)
             throw new InvalidOperationException("Stop play, close prefab editing, and save the lab before building.");
         ControllerContractValidator.ValidateLab();
         CombatContractValidator.ValidateLab();
@@ -101,8 +103,10 @@ public static class ControllerBuild
         if (kind == "server")
         {
             var variation = linux
-                ? (smoke ? "PlaybackEngines/LinuxStandaloneSupport/Variations/linux64_server_development_mono" : "PlaybackEngines/LinuxStandaloneSupport/Variations/linux64_server_nondevelopment_mono")
-                : (smoke ? "PlaybackEngines/WindowsStandaloneSupport/Variations/win64_server_development_mono" : "PlaybackEngines/WindowsStandaloneSupport/Variations/win64_server_nondevelopment_mono");
+                ? (smoke ? "PlaybackEngines/LinuxStandaloneSupport/Variations/linux64_server_development_mono" :
+                    "PlaybackEngines/LinuxStandaloneSupport/Variations/linux64_server_nondevelopment_mono")
+                : (smoke ? "PlaybackEngines/WindowsStandaloneSupport/Variations/win64_server_development_mono" :
+                    "PlaybackEngines/WindowsStandaloneSupport/Variations/win64_server_nondevelopment_mono");
             if (!Directory.Exists(Path.Combine(EditorApplication.applicationContentsPath, variation)))
                 throw new InvalidOperationException($"Install {(linux ? "Linux" : "Windows")} Dedicated Server Build Support ({variation}) for this Editor.");
         }
@@ -189,7 +193,8 @@ public static class ControllerBuild
                 subtarget = (int)(kind == "server" ? StandaloneBuildSubtarget.Server : StandaloneBuildSubtarget.Player),
                 locationPathName = Path.Combine(staging, executable),
                 options = smoke ? BuildOptions.Development : BuildOptions.None,
-                extraScriptingDefines = capacity ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS", "LAB_CAPACITY_100" } : smoke ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : owner ? new[] { "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>()
+                extraScriptingDefines = capacity ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS", "LAB_CAPACITY_100" } : smoke ?
+                    new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : owner ? new[] { "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>()
             });
         }
         catch (Exception e)
@@ -426,14 +431,46 @@ public static class ControllerBuild
         Build("server", false, true);
     }
 
-    public static void BuildWindowsClientSmokeBatch() { EnsureBatchScene(); Build("client", true, false); }
-    public static void BuildWindowsServerSmokeBatch() { EnsureBatchScene(); Build("server", true, false); }
-    public static void BuildWindowsClientReleaseBatch() { EnsureBatchScene(); Build("client", false, false); }
-    public static void BuildWindowsServerReleaseBatch() { EnsureBatchScene(); Build("server", false, false); }
-    public static void BuildLinuxClientSmokeBatch() { EnsureBatchScene(); Build("client", true, true); }
-    public static void BuildLinuxServerSmokeBatch() { EnsureBatchScene(); Build("server", true, true); }
-    public static void BuildLinuxClientReleaseBatch() { EnsureBatchScene(); Build("client", false, true); }
-    public static void BuildLinuxServerReleaseBatch() { EnsureBatchScene(); Build("server", false, true); }
+    public static void BuildWindowsClientSmokeBatch()
+    {
+        EnsureBatchScene();
+        Build("client", true, false);
+    }
+    public static void BuildWindowsServerSmokeBatch()
+    {
+        EnsureBatchScene();
+        Build("server", true, false);
+    }
+    public static void BuildWindowsClientReleaseBatch()
+    {
+        EnsureBatchScene();
+        Build("client", false, false);
+    }
+    public static void BuildWindowsServerReleaseBatch()
+    {
+        EnsureBatchScene();
+        Build("server", false, false);
+    }
+    public static void BuildLinuxClientSmokeBatch()
+    {
+        EnsureBatchScene();
+        Build("client", true, true);
+    }
+    public static void BuildLinuxServerSmokeBatch()
+    {
+        EnsureBatchScene();
+        Build("server", true, true);
+    }
+    public static void BuildLinuxClientReleaseBatch()
+    {
+        EnsureBatchScene();
+        Build("client", false, true);
+    }
+    public static void BuildLinuxServerReleaseBatch()
+    {
+        EnsureBatchScene();
+        Build("server", false, true);
+    }
 
     // Owner Linux launcher (December 1, 2026): Build/Linux/V<release>/owner, run by Scripts/Linux/launch.sh.
     // Linux64 target, combat diagnostics (volumes, collision sources, freeze) without the smoke-test hooks.

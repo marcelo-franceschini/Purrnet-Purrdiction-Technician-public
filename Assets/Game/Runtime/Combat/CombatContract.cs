@@ -12,7 +12,8 @@ namespace CapsuleGame.Combat
     public enum CastPhase : byte { Ready, Windup, Active, Recovery, Channel, Charging }
     public enum ModifierId : byte { None, Slow, Stun, Silence, DamageOverTime, Bind }
     public enum TriggerKind : byte { Press, Release, Equip, SetModifier }
-    public enum CombatFailure : byte { None, Malformed, Sequence, Lifetime, Expired, Busy, Dead, Stunned, Cooldown, Resource, Aim, Placement, Capacity, QueryLimit, HistoryUnavailable, Cancelled, NotEquipped, Silenced }
+    public enum CombatFailure : byte { None, Malformed, Sequence, Lifetime, Expired, Busy, Dead, Stunned, Cooldown, Resource, Aim, Placement, Capacity,
+        QueryLimit, HistoryUnavailable, Cancelled, NotEquipped, Silenced }
     public enum ShapeKind : byte { Ray, Sphere, Capsule, Box, Cylinder, Cone, Ring }
 
     [Serializable]
@@ -48,7 +49,10 @@ namespace CapsuleGame.Combat
         public const float HistorySeconds=.5f,MaxRewindSeconds=.15f;
         public const bool ForwardViewOffsets=true;
         public const int HurtboxLayer=9;
-        public const string Semantics="combat=6;equipment=ordered6-defaultBolt-preserveRespawn;switch=clearUnexecuted-cancelHeld-preserveRecovery;training=noPlayerContacts;spawn=shared1;input=frozen4-repeat6;tally=6;buffer=newest6-phaseOrNearCooldown;phases=instigatorSpawn-lateBatch1;ray=commandHistory-totalCap-currentEligibility;historyCandidate=1;shapeFixed=1;hurtLayer=9;projectile=liveSweep;trades=1;cost=noRefund;effects=nextMove;life=1;queryOverflow=stop;";
+        public const string Semantics="combat=6;equipment=ordered6-defaultBolt-preserveRespawn;switch=clearUnexecuted-cancelHeld-preserveRecovery;" +
+            "training=noPlayerContacts;spawn=shared1;input=frozen4-repeat6;tally=6;buffer=newest6-phaseOrNearCooldown;phases=instigatorSpawn-lateBatch1;" +
+            "ray=commandHistory-totalCap-currentEligibility;historyCandidate=1;shapeFixed=1;hurtLayer=9;projectile=liveSweep;trades=1;cost=noRefund;" +
+            "effects=nextMove;life=1;queryOverflow=stop;";
         static AbilitySpec[] _specs=Defaults();
         public static AbilitySpec Get(AbilityId id) => _specs[(int)id-1];
         public static bool Known(AbilityId id) => Primary(id);
@@ -76,24 +80,34 @@ namespace CapsuleGame.Combat
             _specs=(AbilitySpec[])catalogue.definitions.Clone();
             AbilityDefinitions.Install(_specs, catalogue.includeExamples, catalogue.lungeMotion);
         }
-        public static void ResetDefaults() { _specs=Defaults(); AbilityDefinitions.Install(_specs, false); }
+        public static void ResetDefaults()
+        {
+            _specs=Defaults();
+            AbilityDefinitions.Install(_specs, false);
+        }
         public static string Identity
         {
             get
             {
                 var s=new StringBuilder(Semantics);
-                s.Append(FormattableString.Invariant($"modifiers=ordered-one-frozenPress;slow={SlowTicks};stun={StunTicks};silenceSpells={SilenceTicks};dot=singleRefresh-preserveNext:{DotTicks}:{DotInterval}:{DotDamage};delivery=keyedBatch-rollbackTickGate-terminalTransients;stunBuffer=clear-reject;overlapWorldPoint=boundsUnsupported-visibilityExact;"));
-                s.Append(FormattableString.Invariant($"shield=passivePlayers30;delay={ShieldDelayTicks};point={ShieldPointTicks};damageResets=1;respawnFull=1;"));
-                s.Append(FormattableString.Invariant($"bind=movementOnly:{BindTicks};projectiles=pulseIdentity-finiteLifetimeAndDistance;melee=sharedWeaponSweep;"));
-                s.Append(FormattableString.Invariant($"{Health};{Mana};{Shield};{RegenTicks};{HoldGrace};{BufferTicks};{MaxActors};{MaxCommands};{MaxBoltsPerActor};{MaxAreasPerActor};{MaxBolts};{MaxAreas};{MaxVictims};{QueryCapacity};{QueryBudget};{HitBudget};{RespawnTicks};{MaxChargeTicks};{MinChargeTicks};{MaxHoldTicks};{HurtHeight:R};{HurtRadius:R};{KnockSpeed:R};{KnockDecay:R};{HistorySeconds:R};{MaxRewindSeconds:R};{ForwardViewOffsets};"));
+                s.Append(FormattableString
+                    .Invariant($"modifiers=ordered-one-frozenPress;slow={SlowTicks};stun={StunTicks};silenceSpells={SilenceTicks};dot=singleRefresh-preserveNext:{DotTicks}:{DotInterval}:{DotDamage};delivery=keyedBatch-rollbackTickGate-terminalTransients;stunBuffer=clear-reject;overlapWorldPoint=boundsUnsupported-visibilityExact;"));
+                s.Append(FormattableString
+                    .Invariant($"shield=passivePlayers30;delay={ShieldDelayTicks};point={ShieldPointTicks};damageResets=1;respawnFull=1;"));
+                s.Append(FormattableString
+                    .Invariant($"bind=movementOnly:{BindTicks};projectiles=pulseIdentity-finiteLifetimeAndDistance;melee=sharedWeaponSweep;"));
+                s.Append(FormattableString
+                    .Invariant($"{Health};{Mana};{Shield};{RegenTicks};{HoldGrace};{BufferTicks};{MaxActors};{MaxCommands};{MaxBoltsPerActor};{MaxAreasPerActor};{MaxBolts};{MaxAreas};{MaxVictims};{QueryCapacity};{QueryBudget};{HitBudget};{RespawnTicks};{MaxChargeTicks};{MinChargeTicks};{MaxHoldTicks};{HurtHeight:R};{HurtRadius:R};{KnockSpeed:R};{KnockDecay:R};{HistorySeconds:R};{MaxRewindSeconds:R};{ForwardViewOffsets};"));
                 foreach(var a in _specs)
-                    s.Append(FormattableString.Invariant($"{(int)a.id}:{a.damage}:{a.cost}:{a.cooldown}:{a.windup}:{a.active}:{a.recovery}:{a.duration}:{a.pulse}:{a.range:R}:{a.radius:R}:{a.speed:R}:{a.halfExtents.x:R},{a.halfExtents.y:R},{a.halfExtents.z:R};"));
+                    s.Append(FormattableString
+                        .Invariant($"{(int)a.id}:{a.damage}:{a.cost}:{a.cooldown}:{a.windup}:{a.active}:{a.recovery}:{a.duration}:{a.pulse}:{a.range:R}:{a.radius:R}:{a.speed:R}:{a.halfExtents.x:R},{a.halfExtents.y:R},{a.halfExtents.z:R};"));
                 AbilityDefinitions.AppendIdentity(s);
                 using var hash=SHA256.Create();
                 return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(s.ToString()))).Replace("-","").ToLowerInvariant();
             }
         }
-        public static bool Finite(Vector3 v) => float.IsFinite(v.x)&&float.IsFinite(v.y)&&float.IsFinite(v.z)&&Mathf.Abs(v.x)<=MaxCoordinate&&Mathf.Abs(v.y)<=MaxCoordinate&&Mathf.Abs(v.z)<=MaxCoordinate;
+        public static bool Finite(Vector3 v) => float.IsFinite(v.x)&&float.IsFinite(v.y)&&float.IsFinite(v.z)&&Mathf.Abs(v.x)<=MaxCoordinate&&Mathf.Abs(v
+            .y)<=MaxCoordinate&&Mathf.Abs(v.z)<=MaxCoordinate;
         public static int HurtLayer => LayerMask.NameToLayer("Hurtbox");
         public static int HitMask => ControllerContract.WorldMask | (HurtLayer<0?0:1<<HurtLayer);
     }

@@ -26,7 +26,11 @@ public static class InputTimingChecks
             boundary.SetValue(ticks,now-owed*interval-.001);
             bool deferred=InputCaptureClock.ExceedsCatchUpBudget(now,ticks.lastTickTime,interval,maximum);
             int normal=0,reliable=0,live=0;
-            ticks.onTick+=()=>{normal++;if(InputCaptureClock.IsLiveSlot(now,ticks.lastTickTime,interval))live++;};
+            ticks.onTick+=()=>
+            {
+                normal++;
+                if(InputCaptureClock.IsLiveSlot(now,ticks.lastTickTime,interval))live++;
+            };
             ticks.onReliableTick+=()=>reliable++;
             ticks.Update();
             Check($"native normal-tick budget owed{owed} max{maximum}",normal==Math.Min(owed,maximum)&&reliable==owed);
@@ -46,33 +50,48 @@ public static class InputTimingChecks
             Check("invalid interval fails closed "+invalid,!InputCaptureClock.IsLiveSlot(10,9,invalid)&&InputCaptureClock.ExceedsCatchUpBudget(10,9,invalid,5));
         foreach(int recoveredTick in new[]{107,112,125,200})
         {
-            var delivery=new CombatCommandDelivery();var old=new CombatCommand{sequence=1,life=1,tick=100,ability=AbilityId.Bolt,trigger=TriggerKind.Press,validAim=true,point=Vector3.back*5};
-            delivery.Push(old);CombatInput input=default;delivery.CopyInto(ref input,1,104);
+            var delivery=new CombatCommandDelivery();
+            var old=new CombatCommand{sequence=1,life=1,tick=100,ability=AbilityId.Bolt,trigger=TriggerKind.Press,validAim=true,point=Vector3.back*5};
+            delivery.Push(old);
+            CombatInput input=default;
+            delivery.CopyInto(ref input,1,104);
             Check("capture identity not renewed before recovery "+recoveredTick,input.count==1&&input.a.tick==100&&input.a.sequence==1);
             delivery.CopyInto(ref input,1,(ulong)recoveredTick);
             Check("old command expires through head recovery "+recoveredTick,input.count==0);
-            old.sequence=2;old.tick=(ulong)recoveredTick;delivery.Push(old);delivery.CopyInto(ref input,1,(ulong)recoveredTick);
-            var state=CombatState.Initial(true);AbilitySimulation.Begin(ref state,input,true,(ulong)recoveredTick,default,false,false,false,0);
-            uint accepted=state.activations;AbilitySimulation.Begin(ref state,input,true,(ulong)recoveredTick+1,default,false,false,false,0);
+            old.sequence=2;
+            old.tick=(ulong)recoveredTick;
+            delivery.Push(old);
+            delivery.CopyInto(ref input,1,(ulong)recoveredTick);
+            var state=CombatState.Initial(true);
+            AbilitySimulation.Begin(ref state,input,true,(ulong)recoveredTick,default,false,false,false,0);
+            uint accepted=state.activations;
+            AbilitySimulation.Begin(ref state,input,true,(ulong)recoveredTick+1,default,false,false,false,0);
             Check("fresh post-recovery Press executes once "+recoveredTick,accepted==1&&state.activations==1&&state.consumed==2);
         }
         {
             var delivery=new CombatCommandDelivery();
             var original=new CombatCommand {sequence=7,life=1,tick=100,ability=AbilityId.Bolt,
                 trigger=TriggerKind.Press,validAim=true,point=Vector3.forward*5};
-            delivery.Push(original);CombatInput input=default;
+            delivery.Push(original);
+            CombatInput input=default;
             delivery.CopyInto(ref input,1,97);
             Check("rollback never uploads a future captured command",input.count==0);
-            var newer=original;newer.sequence=8;newer.tick=98;delivery.Push(newer);
+            var newer=original;
+            newer.sequence=8;
+            newer.tick=98;
+            delivery.Push(newer);
             delivery.CopyInto(ref input,1,98);
             Check("newer command cannot overtake retained future sequence",input.count==0);
-            delivery.Prune(1,98);delivery.CopyInto(ref input,1,100);
-            Check("rollback retains original command and sequence order",input.count==2&&input.a.sequence==7&&input.b.sequence==8&&input.a.tick==100&&input.a.point==original.point);
+            delivery.Prune(1,98);
+            delivery.CopyInto(ref input,1,100);
+            Check("rollback retains original command and sequence order",input.count==2&&input.a.sequence==7&&input.b.sequence==8&&input.a.tick==100&&input.a
+                .point==original.point);
             delivery.CopyInto(ref input,1,106);
             Check("retained command keeps inclusive six-tick expiry",input.count==1&&input.a.tick==100);
             delivery.CopyInto(ref input,1,107);
             Check("rollback retention never renews command lifetime",input.count==0);
-            delivery.Push(original);delivery.CopyInto(ref input,2,98);
+            delivery.Push(original);
+            delivery.CopyInto(ref input,2,98);
             delivery.CopyInto(ref input,1,100);
             Check("life transition discards future commands too",input.count==0);
         }

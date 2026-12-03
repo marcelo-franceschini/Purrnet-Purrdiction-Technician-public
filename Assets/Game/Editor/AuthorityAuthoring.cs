@@ -18,8 +18,11 @@ public static class AuthorityAuthoring
         network.GetComponent<UDPTransport>().maxConnections=ControllerContract.MaxPlayers;
         EditorUtility.SetDirty(network.GetComponent<UDPTransport>());
         PlayerSettings.bundleVersion=ControllerContract.Release;
-        EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);AssetDatabase.SaveAssets();
-        ControllerContractValidator.ValidateLab();CombatContractValidator.ValidateLab();
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+        ControllerContractValidator.ValidateLab();
+        CombatContractValidator.ValidateLab();
         return "Authored30-player transport capacity; bounded combat64/256/128; "+ControllerContract.Fingerprint;
     }
 }
