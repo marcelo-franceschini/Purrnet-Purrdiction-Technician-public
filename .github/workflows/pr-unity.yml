@@ -2,8 +2,12 @@ name: PR Unity Verification
 
 on:
   pull_request:
+    types: [opened, reopened, synchronize, labeled]
   push:
     branches: [main]
+  schedule:
+    # Nightly full gate. Scheduled runs always use the default branch.
+    - cron: '23 3 * * *'
 
 permissions:
   contents: read
@@ -14,11 +18,15 @@ concurrency:
 
 jobs:
   unity-ci:
-    if: ${{ vars.UNITY_EXECUTION_MODE == 'self-hosted' || vars.UNITY_EXECUTION_MODE == 'game-ci' }}
+    # Fork pull requests never reach the Unity runners: their code would execute on our machines.
+    # The full suites run on main (push and nightly) and on pull requests labelled `full-smoke`.
+    if: >-
+      ${{ (vars.UNITY_EXECUTION_MODE == 'self-hosted' || vars.UNITY_EXECUTION_MODE == 'game-ci')
+        && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     uses: ./.github/workflows/unity-build-and-smoke.yml
     with:
       execution_mode: ${{ vars.UNITY_EXECUTION_MODE }}
       unity_builder_image: ${{ vars.UNITY_BUILDER_IMAGE }}
       upload_pr_artifacts: true
-      run_full_smoke: ${{ github.ref == 'refs/heads/main' }}
+      run_full_smoke: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-smoke')) }}
     secrets: inherit
