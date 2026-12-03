@@ -77,6 +77,16 @@ def _check_assembly_boundary(root: Path, problems: list[str]) -> None:
             problems.append("Runtime asmdef must not reference Editor assemblies.")
 
 
+def _check_parrelsync_removed(root: Path, problems: list[str]) -> None:
+    """ParrelSync was replaced by Multiplayer Play Mode: neither a vendored copy nor a package pin may come back."""
+    for rel in ("Assets/ParrelSync", "Assets/Plugins/ParrelSync"):
+        if (root / rel).exists():
+            problems.append(f"ParrelSync was removed; do not bring back {rel} (use Multiplayer Play Mode).")
+    manifest = root / "Packages/manifest.json"
+    if manifest.is_file() and "parrelsync" in manifest.read_text(encoding="utf-8-sig").lower():
+        problems.append("ParrelSync must not be listed in Packages/manifest.json (use Multiplayer Play Mode).")
+
+
 def _check_asset_metadata(root: Path, problems: list[str]) -> tuple[int, int]:
     guids: dict[str, str] = {}
     assets = 0
@@ -179,6 +189,7 @@ def check(project: str | os.PathLike[str] | None = None, skip_git_index: bool = 
     _check_essential_files(root, problems)
     _check_package_pins(root, problems)
     _check_assembly_boundary(root, problems)
+    _check_parrelsync_removed(root, problems)
     assets, guids = _check_asset_metadata(root, problems)
     _check_maintained_sources(root, problems)
     if not skip_git_index:
