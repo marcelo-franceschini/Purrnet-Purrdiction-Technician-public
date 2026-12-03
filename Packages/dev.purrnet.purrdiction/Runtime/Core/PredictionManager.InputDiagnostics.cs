@@ -33,7 +33,10 @@ namespace PurrNet.Prediction
             {
                 observed(manager, stage, decision, owner.id.value, tick, firstTick, tickCount, component, bits, origin, length);
             }
-            catch { callbackFailures++; }
+            catch
+            {
+                callbackFailures++;
+            }
         }
     }
 
