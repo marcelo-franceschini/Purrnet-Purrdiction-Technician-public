@@ -16,17 +16,7 @@ public static class AbilityExamplesAuthoring
         if (EditorApplication.isPlaying || scene.path != ControllerSceneBuilder.ScenePath ||
             SceneManager.sceneCount != 1 || scene.isDirty || !ProjectLocation.IsMainEditor)
             throw new InvalidOperationException("Prepare examples in the saved original ControllerLab, in Edit Mode.");
-        var reference = AssetDatabase.LoadAssetAtPath<AbilityCatalogue>("Assets/Game/Config/Combat/RawAbilities.asset");
-        reference.Validate();
-        var catalogue = AssetDatabase.LoadAssetAtPath<AbilityCatalogue>(CataloguePath);
-        if (!catalogue)
-        {
-            catalogue = ScriptableObject.CreateInstance<AbilityCatalogue>();
-            AssetDatabase.CreateAsset(catalogue, CataloguePath);
-        }
-        catalogue.definitions = (AbilitySpec[])reference.definitions.Clone();
-        catalogue.includeExamples = true;
-        EditorUtility.SetDirty(catalogue);
+        var catalogue = AbilityCatalogueAssets.Write(CataloguePath, true);
         var world = UnityEngine.Object.FindAnyObjectByType<CombatWorld>();
         if (!world) throw new InvalidOperationException("CombatWorld missing.");
         world.catalogue = catalogue;

@@ -26,6 +26,7 @@ public static class AbilityExampleChecks
         Scene fixture = default;
         try
         {
+            AbilityCatalogueAssets.Verify(Check);
             CombatContract.Install(profile);
             Check("twenty-six selectable stable definitions", AbilityDefinitions.Count == 26 &&
                 Enumerable.Range(0, 26).Select(i => AbilityDefinitions.At(i)).Distinct().Count() == 26);
