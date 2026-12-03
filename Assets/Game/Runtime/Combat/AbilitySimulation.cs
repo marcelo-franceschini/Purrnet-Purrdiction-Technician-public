@@ -1,3 +1,4 @@
+using Unity.Profiling;
 using UnityEngine;
 
 namespace CapsuleGame.Combat
@@ -28,11 +29,14 @@ namespace CapsuleGame.Combat
             s.phaseUntil = tick + (channel && recovery ? 6u : 0u);
             s.lastFailure = CombatFailure.Cancelled;
         }
+        static readonly ProfilerMarker BeginMarker = new ProfilerMarker("AbilitySimulation.Begin");
+
         // One tick of the ability state machine. The phases below run in this exact order; every one of them reads
         // the state the previous one left, so reordering changes behaviour (the golden master will notice).
         public static void Begin(ref CombatState s, CombatInput input, bool hasSample, ulong tick, Vector3 position,
             bool jump, bool dash, bool activeDash, double lagTick, uint actorId = 0)
         {
+            using var beginScope = BeginMarker.Auto();
 #if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
             InputPipelineJournal.ClearCommand();
 #endif

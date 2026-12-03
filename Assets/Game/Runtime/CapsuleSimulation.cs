@@ -1,3 +1,4 @@
+using Unity.Profiling;
 using UnityEngine;
 using CapsuleGame.Combat;
 
@@ -59,9 +60,11 @@ namespace CapsuleGame
             var tangent = Vector3.ProjectOnPlane(velocity, normal);
             return tangent.sqrMagnitude > TangentEpsilonSqr ? tangent.normalized * velocity.magnitude : Vector3.zero;
         }
+        static readonly ProfilerMarker StepMarker = new ProfilerMarker("CapsuleSimulation.Step");
         public static void Step(CharacterController capsule, CapsuleMotor.MoveInput input,
             ref CapsuleMotor.MoveState s, float dt, int worldMask, MovementConstraint constraint = default)
         {
+            using var stepScope = StepMarker.Auto();
             if (!float.IsFinite(dt) || dt <= 0 || dt > MaxStepSeconds) throw new System.ArgumentOutOfRangeException(nameof(dt));
             input = CapsuleMotor.Validate(input);
             ConsumeActions(input, ref s, constraint, out bool jump, out bool dash);

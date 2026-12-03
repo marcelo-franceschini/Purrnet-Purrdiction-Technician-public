@@ -1,6 +1,7 @@
 using System;
 using PurrNet;
 using PurrNet.Prediction;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace CapsuleGame.Combat
@@ -170,8 +171,11 @@ namespace CapsuleGame.Combat
                 _actors[at] = a;
             }
         }
+        static readonly ProfilerMarker StepMarker = new ProfilerMarker("CombatWorld.Step");
+
         public void Step(float delta)
         {
+            using var stepScope = StepMarker.Auto();
             ulong tick = predictionManager.localTickInContext;
             if (!currentState.BeginTick(tick))
                 return;
