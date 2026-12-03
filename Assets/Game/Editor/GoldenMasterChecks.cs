@@ -27,6 +27,7 @@ public static class GoldenMasterChecks
     const int CombatTicks = 8000;
     const int MotorTicks = 1200;
     const int AllocationCalls = 200000;
+    const int MotorAllocationCalls = 100000;
     const long AllocationNoiseBytes = 64 * 1024;
     const uint MinimumActivations = 25;
     static readonly ulong[] CombatSeeds = { 1, 2, 3, 4, 5, 6, 7, 8 };
@@ -65,6 +66,7 @@ public static class GoldenMasterChecks
         actual["combat.scripted.oversizedBatchWhileChanneling"] = RunOversizedBatchWhileChanneling();
         actual["motor.freshAction"] = CollectFreshAction();
         actual["alloc.combat.begin"] = MeasureCombatAllocation().ToString();
+        actual["alloc.combat.movement"] = MeasureMovementAllocation().ToString();
 
         WriteGolden(ActualPath, actual);
         // Regeneration needs an explicit argument that only `capsule.py golden --update` passes; verify never does.
@@ -337,6 +339,63 @@ public static class GoldenMasterChecks
         return observed < AllocationNoiseBytes ? 0 : observed;
     }
 
+    // The movement query is read for every actor on every tick. The returned sum keeps the calls observable.
+    static float _movementSink;
+
+    static long MeasureMovementAllocation()
+    {
+        var state = CombatState.Initial(true);
+        var command = new CombatCommand { sequence = 1, life = 1, tick = 1000, ability = AbilityId.Bolt, point = new Vector3(-15, .04f, -7), validAim = true };
+        var input = new CombatInput { count = 1, a = command, validAim = true };
+        AbilitySimulation.Begin(ref state, input, true, 1001UL, new Vector3(-15, .04f, -12), false, false, false, 998);
+        float sum = 0;
+        for (int warm = 0; warm < 2000; warm++)
+        {
+            sum += AbilitySimulation.Movement(in state, 1001UL + (ulong)warm).speedScale;
+        }
+        GC.Collect();
+        int collections = GC.CollectionCount(0);
+        long before = GC.GetTotalMemory(false);
+        for (int i = 0; i < AllocationCalls; i++)
+        {
+            sum += AbilitySimulation.Movement(in state, 1001UL + (ulong)(i & 3)).speedScale;
+        }
+        long grown = GC.GetTotalMemory(false) - before;
+        _movementSink = sum;
+        long observed = Math.Max(0, grown);
+        if (GC.CollectionCount(0) > collections) observed = Math.Max(observed, 1 << 20);
+        return observed < AllocationNoiseBytes ? 0 : observed;
+    }
+
+    // Once per fixed tick per player: CapsuleSimulation.Step on the real CharacterController, with the same SyncTransforms as RunMotor.
+    static long MeasureMotorAllocation(CharacterController controller, GameObject go)
+    {
+        var start = new Vector3(-15, .04f, -12);
+        controller.enabled = false;
+        go.transform.position = start;
+        controller.enabled = true;
+        Physics.SyncTransforms();
+        var state = new CapsuleMotor.MoveState { spawn = start, facing = Vector3.forward };
+        var input = new CapsuleMotor.MoveInput { move = new Vector2(.3f, 1), run = true, hasSample = true };
+        for (int warm = 0; warm < 500; warm++)
+        {
+            CapsuleSimulation.Step(controller, input, ref state, 1f / 60, 1, default);
+            Physics.SyncTransforms();
+        }
+        GC.Collect();
+        int collections = GC.CollectionCount(0);
+        long before = GC.GetTotalMemory(false);
+        for (int i = 0; i < MotorAllocationCalls; i++)
+        {
+            CapsuleSimulation.Step(controller, input, ref state, 1f / 60, 1, default);
+            Physics.SyncTransforms();
+        }
+        long grown = GC.GetTotalMemory(false) - before;
+        long observed = Math.Max(0, grown);
+        if (GC.CollectionCount(0) > collections) observed = Math.Max(observed, 1 << 20);
+        return observed < AllocationNoiseBytes ? 0 : observed;
+    }
+
     // Exhaustive boundary table of the action-sequence window, and a differential check against ConsumeAction.
     static string CollectFreshAction()
     {
@@ -390,6 +449,7 @@ public static class GoldenMasterChecks
             foreach (ulong seed in MotorSeeds) into["motor.walk." + seed] = RunMotor(controller, go, seed, new Vector3(-15, .04f, -12), MotorTicks);
             // Far outside the arena nothing supports the capsule: it falls past the kill plane and recovers at its spawn.
             foreach (ulong seed in VoidSeeds) into["motor.void." + seed] = RunMotor(controller, go, seed, new Vector3(500, 5, 500), 900);
+            into["alloc.motor.step"] = MeasureMotorAllocation(controller, go).ToString();
         }
         finally
         {

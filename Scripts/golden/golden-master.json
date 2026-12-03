@@ -1,6 +1,8 @@
 {
     "keys": [
         "alloc.combat.begin",
+        "alloc.combat.movement",
+        "alloc.motor.step",
         "combat.fuzz.1",
         "combat.fuzz.2",
         "combat.fuzz.3",
@@ -41,6 +43,8 @@
         "schema.CapsuleGame.LabAdmission"
     ],
     "values": [
+        "0",
+        "0",
         "0",
         "a767d7fb7d8f16a74f7890926171aa512e03df64a7f070915624d829909c838a respawns=4 pending=68 phases=6874/241/70/613/88/114 activations=225 rejections=6169 hits=152 life=5",
         "29d5a241da90c201c783afb6356c69945173fb546dbca89afc52ad86e4240197 respawns=5 pending=78 phases=6651/230/110/774/88/147 activations=282 rejections=5396 hits=138 life=6",
