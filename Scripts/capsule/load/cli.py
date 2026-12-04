@@ -30,6 +30,8 @@ def register(subparsers: Any) -> None:
     parser.add_argument("--skip-full-admission", action="store_true")
     parser.add_argument("--profile", type=str.capitalize, choices=PROFILES, default="Qualification")
     parser.add_argument("--variant", default="smoke")
+    parser.add_argument("--server-bots", type=int, default=0, help="Unowned server-driven pawns (capacity diagnostics only)")
+    parser.add_argument("--sync-probe", action="store_true", help="Collect same-host bot synchronization traces")
     parser.add_argument("--stages", default="2,8,16")
     parser.add_argument("--input-trace", action="store_true", help="Enable the O0-O9 input pipeline journal")
     parser.add_argument("--allow-unaccepted", action="store_true",
@@ -47,7 +49,7 @@ def run(args: argparse.Namespace) -> int:
             mode=args.mode, sample=args.sample, ramp=args.ramp, recovery=args.recovery,
             skip_full_admission=args.skip_full_admission, profile=args.profile, variant=args.variant,
             stages=args.stages, input_trace=args.input_trace, allow_unaccepted=args.allow_unaccepted,
-            report_root=args.report_root)
+            report_root=args.report_root, server_bots=args.server_bots, sync_probe=args.sync_probe)
     except VerificationError as exc:
         print(str(exc), file=sys.stderr)
         return 1

@@ -47,6 +47,8 @@ class _CombatLoad:
         self.skip_full_admission: bool = opts.skip_full_admission
         self.profile: str = opts.profile
         self.input_trace: bool = opts.input_trace
+        self.server_bots: int = getattr(opts, "server_bots", 0)
+        self.sync_probe: bool = getattr(opts, "sync_probe", False)
         self.stages: list[int] = opts.stages
         self.cleanup_ms = 60000 if self.input_trace else 8000
         self.cpu = common.CpuSampler()
@@ -96,7 +98,12 @@ class _CombatLoad:
 
     def start(self, role: str) -> None:
         began = time.perf_counter_ns()
-        process = self.peers.start(role, self._peer_args())
+        extra = self._peer_args()
+        if self.sync_probe:
+            extra += ["-labSyncProbe", "1"]
+        if role == "server" and self.server_bots:
+            extra += ["-labServerBots", str(self.server_bots)]
+        process = self.peers.start(role, extra)
         self.starts[role] = began
         self.previous.pop(role, None)
         self.event("process-start", {"role": role, "pid": process.pid})
@@ -140,7 +147,7 @@ class _CombatLoad:
     def wait_population(self) -> None:
         def settled() -> bool:
             server = self.peers.sample("server")
-            if not server or server.get("players") != self.expected or len(server.get("pawns") or []) != self.expected:
+            if not server or server.get("players") != self.expected or len(server.get("pawns") or []) != self.expected + self.server_bots:
                 return False
             owners = {p.get("owner") for p in server.get("pawns") or []}
             for role in self._running_clients():
@@ -162,8 +169,9 @@ class _CombatLoad:
         common.assert_fields(server, ("players", "pawns", "combat", "maxBolts", "maxAreas", "maxActors",
                                       "acceptanceAudit", "utc"), "server sample")
         pawns = server["pawns"] or []
-        if strict and (server["players"] != self.expected or len(pawns) != self.expected
-                       or len({p.get("owner") for p in pawns}) != self.expected):
+        owners = [p.get("owner") for p in pawns if p.get("owner")]
+        if strict and (server["players"] != self.expected or len(pawns) != self.expected + self.server_bots
+                       or len(set(owners)) != self.expected or len(pawns) - len(owners) != self.server_bots):
             raise VerificationError("Population/ownership invariant failed")
         combat = server["combat"] or {}
         if (_num(combat.get("duplicateHits")) > 0 or _num(combat.get("overflows")) > 0
@@ -328,7 +336,7 @@ class _CombatLoad:
 
     def _server_players_pawns(self, expected: int) -> bool:
         server = self.peers.sample("server")
-        return bool(server) and server.get("players") == expected and len(server.get("pawns") or []) == expected
+        return bool(server) and server.get("players") == expected and len(server.get("pawns") or []) == expected + self.server_bots
 
     def execute(self) -> None:
         """Body of the PowerShell try block: ramp, steady or recovery load, settle, then measurements."""
@@ -415,7 +423,7 @@ class _CombatLoad:
         if not self.recovery:
             dealt = sum(_num(a.get("dealt")) for a in actors if a.get("owner", "") != "")
             received = sum(_num(a.get("received")) for a in actors if a.get("owner", "") == "")
-            if dealt != received:
+            if not self.server_bots and dealt != received:
                 raise VerificationError("Global authoritative source damage and target received damage disagree")
         self._json("clients-summary.json", per_client)
 
@@ -464,6 +472,7 @@ class _CombatLoad:
             "minimumFreeMiB": minimum_free,
             "clients": per_client,
             "clientCount": self.clients,
+            "serverBots": self.server_bots,
             "perClient": per_client,
             "recovery": bool(self.recovery),
             "mode": self.mode,
@@ -562,7 +571,7 @@ class _CombatLoad:
                 failure = failure or _failure_text(exc)
                 self.event("pipeline-validation-failure", str(exc))
 
-        diagnostic = self.allow or self.profile == "Diagnostic"
+        diagnostic = self.allow or self.profile == "Diagnostic" or self.server_bots > 0
         status = _status(failure, self.budget_failures, blocking=not self.recovery, diagnostic=diagnostic)
         passed = failure is None and not (self.budget_failures and not self.recovery)
         metrics_copy = None if self.metrics is None else {
@@ -572,7 +581,8 @@ class _CombatLoad:
             "passed": passed, "status": status, "profile": self.profile, "qualification": status == "PASS",
             "sourceDigest": self.peers.manifest["client"]["sourceDigest"],
             "configuration": self.peers.manifest["client"]["configuration"],
-            "clients": self.clients, "seconds": self.seconds, "latency": self.latency, "jitter": self.jitter,
+            "clients": self.clients, "serverBots": self.server_bots, "syncProbe": self.sync_probe,
+            "seconds": self.seconds, "latency": self.latency, "jitter": self.jitter,
             "loss": self.loss, "mode": self.mode, "recovery": bool(self.recovery),
             "inputTrace": bool(self.input_trace), "clientFrameRate": self.fps,
             "sampleSeconds": self.sample_seconds, "failure": failure, "artifacts": str(self.reports),
@@ -585,6 +595,7 @@ class _CombatLoad:
                 "stages": ",".join(str(stage) for stage in self.stages), "recovery": bool(self.recovery),
                 "skip_full_admission": bool(self.skip_full_admission), "profile": self.profile,
                 "allow_unaccepted": bool(self.allow_unaccepted),
+                "server_bots": self.server_bots, "sync_probe": self.sync_probe,
             },
             "reliability": self.reliability,
             "metrics": metrics_copy,
@@ -621,7 +632,8 @@ def combat_load(project: str | os.PathLike[str] | None = None, target: str = "",
                 loss: int = 0, mode: str = "mixed", sample: float = 2, ramp: int = 30, recovery: bool = False,
                 skip_full_admission: bool = False, profile: str = "Qualification", variant: str = "smoke",
                 stages: Iterable[int] | str | None = None, input_trace: bool = False,
-                allow_unaccepted: bool = False, report_root: str | os.PathLike[str] | None = None) -> dict[str, Any]:
+                allow_unaccepted: bool = False, report_root: str | os.PathLike[str] | None = None,
+                server_bots: int = 0, sync_probe: bool = False) -> dict[str, Any]:
     """Run one server plus `clients` headless clients and return the result dict (result.json).
 
     Evidence is written to TestResults/<Target>/Load-<variant>/<runId>; the result carries it under
@@ -641,6 +653,11 @@ def combat_load(project: str | os.PathLike[str] | None = None, target: str = "",
     _check_range("loss", loss, 0, 100)
     _check_range("sample", sample, 1, 10)
     _check_range("ramp", ramp, 1, 60)
+    _check_range("server_bots", server_bots, 0, 98)
+    if server_bots and (variant != "capacity" or clients + server_bots > 100 or recovery or not skip_full_admission):
+        raise VerificationError("Server bots require capacity builds, at most 100 total pawns, no recovery, and --skip-full-admission.")
+    if sync_probe and not server_bots:
+        raise VerificationError("The sync probe requires at least one server bot.")
     if not re.fullmatch(r"[A-Za-z0-9._-]+", str(variant)):
         raise VerificationError(f"variant must be a plain name: {variant}")
     stage_values = sorted({value for value in _parse_stages(stages) if value <= clients} | {clients})
@@ -661,7 +678,8 @@ def combat_load(project: str | os.PathLike[str] | None = None, target: str = "",
     opts = SimpleNamespace(clients=clients, seconds=seconds, fps=fps_value, latency=latency, jitter=jitter,
                            loss=loss, mode=mode, sample=sample, ramp=ramp, recovery=recovery,
                            skip_full_admission=skip_full_admission, profile=profile,
-                           input_trace=input_trace, allow_unaccepted=allow_unaccepted, stages=stage_values)
+                           input_trace=input_trace, allow_unaccepted=allow_unaccepted, stages=stage_values,
+                           server_bots=server_bots, sync_probe=sync_probe)
     run = _CombatLoad(peers, opts, budget)
     run.begin()
     failure: str | None = None
