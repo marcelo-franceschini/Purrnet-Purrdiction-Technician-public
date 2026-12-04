@@ -38,10 +38,10 @@ Existiam na base comum `2f12951` e mudaram no `upstream/main`. A coluna de commi
 | `Scripts/CI/Test-LoadQualification.ps1` | `load-qualification` | mapeada |
 | `Scripts/CI/Verification.Common.ps1` (helper) | `Scripts/capsule/common.py` | mapeada |
 | `Scripts/Tests/Test-VerificationTools.ps1` | `Scripts/tests/test_controls.py` (unittest) | portada |
-| `Scripts/Tools/Invoke-EditorCombatProbe.ps1` | nenhum | **não portada** |
+| `Scripts/Tools/Invoke-EditorCombatProbe.ps1` | `editor-combat-probe` (`editor_probe.py`) | portada (seção 5) |
 | `Scripts/Linux/launch.sh` | `launch` (`Scripts/capsule/launch.py`) | mapeada |
-| `Scripts/Linux/bot.sh` | nenhum | **não portada** |
-| `Scripts/Linux/tests/ramp.sh` | nenhum | **não portada** |
+| `Scripts/Linux/bot.sh` | `bot` (`bot.py`) | portada (seção 5) |
+| `Scripts/Linux/tests/ramp.sh` | `capacity-ramp` (`capacity_ramp.py`) | portada (seção 5) |
 
 ## 3. Testes Linux do kenzorx (`Scripts/Linux/tests/`)
 
@@ -51,12 +51,23 @@ Existiam na base comum `2f12951` e mudaram no `upstream/main`. A coluna de commi
 | `load.py` | `Scripts/capsule/load.py` | mapeado |
 | `peers.py` | `Scripts/capsule/peers.py` | mapeado |
 | `standalone_smoke.py` | `standalone-smoke` | mapeado |
-| `sync_delay.py` | nenhum | **não portado** |
+| `sync_delay.py` | `sync-delay` (`sync_delay.py`) | portado (seção 5) |
 | `__pycache__/peers.cpython-314.pyc` | não se aplica | binário versionado por engano; descartável |
 
 ## 4. Resumo
 
-- Dos 23 `.ps1` e `.sh`: 20 têm equivalente Python por função. Não têm: `Invoke-EditorCombatProbe.ps1`, `bot.sh` e `ramp.sh`.
-- Dos 5 `.py` de teste: 4 têm equivalente. Não tem: `sync_delay.py`.
+- Dos 23 `.ps1` e `.sh`: 20 têm equivalente Python por função. As três exceções também estão portadas (seção 5).
+- Dos 5 `.py` de teste: 4 têm equivalente. `sync_delay.py` também está portado (seção 5).
 - As 12 ferramentas alteradas pelo kenzorx têm equivalente por função. As correções posteriores a `2f12951` precisam de conferência caso a caso (seção 1).
 - O item de backlog que pedia para portar `Invoke-CapacityQualification`, `Test-LoadQualification`, `Analyze-InputPipeline`, `Compare-InputObservation`, `New-VerificationCheckout` e `launch.sh` estava errado: todos já têm equivalente Python. Os não portados estão listados em `Documentation/Backlog.md`.
+
+## 5. Atualização de 4 de dezembro de 2026
+
+As seções 2 e 4 foram escritas antes de quatro portes. Os comandos existem hoje em `Scripts/capsule/` e têm testes em `Scripts/tests/`:
+
+- `Invoke-EditorCombatProbe.ps1` → `editor-combat-probe` (`editor_probe.py`, `test_editor_probe.py`).
+- `bot.sh` → `bot` (`bot.py`, `test_bot.py`).
+- `ramp.sh` → `capacity-ramp` (`capacity_ramp.py`, `test_capacity.py` e `test_capacity_bots.py`).
+- `sync_delay.py` → `sync-delay` (`sync_delay.py`, `test_sync_delay.py`).
+
+Isso não confirma as correções posteriores do kenzorx nesses portes. Essa conferência continua pendente, caso a caso (seção 1), e o critério está em `Documentation/Backlog.md`.
