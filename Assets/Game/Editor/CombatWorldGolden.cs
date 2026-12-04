@@ -165,6 +165,7 @@ public static class CombatWorldGolden
         // so its scenes are replaced here. An interactive editor keeps its open scenes, so this harness refuses to run there.
         if (!Application.isBatchMode)
             throw new InvalidOperationException("Run the CombatWorld golden in a batch workspace; it replaces the open scenes.");
+        string openBefore = SceneManager.GetActiveScene().path;
         var first = Pass();
         var second = Pass();
         // Same process, same code: two passes must agree before the values are trusted as a golden.
@@ -174,8 +175,12 @@ public static class CombatWorldGolden
             throw new InvalidOperationException("CombatWorld golden is not deterministic in one process: " + pair.Key + " gave " +
                 pair.Value + " then " + (again ?? "nothing") + ".");
         }
-        // Leave an empty scene behind, so nothing from the last fixture stays in the physics world.
-        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        // The fixtures replaced the open scene. Reopen the scene that was open before: the batch goes on to the lab build, whose
+        // preflight requires the saved ControllerLab to be the only open scene. An untitled scene is replaced by an empty one.
+        if (string.IsNullOrEmpty(openBefore))
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        else
+            EditorSceneManager.OpenScene(openBefore, OpenSceneMode.Single);
         return first;
     }
 
