@@ -37,6 +37,7 @@ namespace CapsuleGame
         CapsuleInputReader _input;
         CapsulePawnView _view;
         CombatActor _actor;
+        Entity _pawn;
         public MoveState Snapshot => currentState;
         public float HorizontalSpeed => new Vector2(currentState.velocity.x, currentState.velocity.z).magnitude;
         public static CapsuleMotor Local => CapsulePawnView.Local;
@@ -88,15 +89,23 @@ namespace CapsuleGame
             input=Validate(input);
         }
         protected override void ModifyExtrapolatedInput(ref MoveInput input) => input = default;
+        // PurrNet calls this once per identity and tick. The step itself runs in CapsulePawnStepSystem, on the
+        // pawn's ECS entity; the predicted state goes in and comes back out, so rollback sees the same values.
         protected override void Simulate(MoveInput input, ref MoveState state, float dt)
         {
-            ulong tick=predictionManager.localTickInContext;
+            if (!CapsulePawnWorld.Exists(_pawn)) _pawn = CapsulePawnWorld.Create(this);
+            CapsulePawnWorld.Step(_pawn, input, ref state, dt, predictionManager.localTickInContext, lagCompensationTick,
+                _actor ? _actor.ObjectId : 0);
+        }
+
+        internal void StepMovement(MoveInput input, ref MoveState state, float dt, ulong tick, double lagTick, uint actorId)
+        {
             bool Edge(uint value,uint consumed)=>input.hasSample&&CapsuleSimulation.IsFreshAction(value,consumed);
             // A bound capsule (CombatState.bindUntil) cannot start a jump or a dash until the bind expires.
             bool bound=tick<state.combat.bindUntil;
             AbilitySimulation.Begin(ref state.combat,input.combat,input.hasSample,tick,transform.position,
                 !bound&&Edge(input.jumpSequence,state.jumpConsumed),!bound&&Edge(input.dashSequence,state.dashConsumed),
-                !bound&&state.dashLeft>0,lagCompensationTick,_actor?_actor.ObjectId:0);
+                !bound&&state.dashLeft>0,lagTick,actorId);
             if(AbilitySimulation.Respawn(ref state.combat,tick))
             {
                 _capsule.enabled=false;
@@ -126,6 +135,7 @@ namespace CapsuleGame
         }
         protected override void Destroyed()
         {
+            CapsulePawnWorld.Destroy(ref _pawn);
             if (_view) _view.Release();
         }
 
