@@ -17,7 +17,8 @@ using UnityEngine;
 /// Golden master of the deterministic simulation core. Seeded scripted inputs drive CapsuleSimulation.Step and
 /// AbilitySimulation.Begin; the SHA-256 chain of the full state after every tick, the wire schema of every network
 /// struct, the contract fingerprints, the example ability definitions, a scripted lunge and the hot-path allocation are compared
-/// with Scripts/golden/golden-master.json.
+/// with Scripts/golden/golden-master.json. CombatWorldGolden has its own file (Scripts/golden/combat-world-golden.json),
+/// compared and regenerated in the same run.
 /// A refactor must keep every value identical; an intentional change regenerates the file with
 /// `python3 -B Scripts/capsule.py golden --update` and shows up as a reviewed diff.
 /// </summary>
@@ -25,6 +26,8 @@ public static partial class GoldenMasterChecks
 {
     const string GoldenPath = "Scripts/golden/golden-master.json";
     const string ActualPath = "TestResults/golden-actual.json";
+    const string CombatWorldGoldenPath = "Scripts/golden/combat-world-golden.json";
+    const string CombatWorldActualPath = "TestResults/combat-world-golden-actual.json";
     const string UpdateArgument = "-capsuleGoldenUpdate";
     const int CombatTicks = 8000;
     const int MotorTicks = 1200;
@@ -71,36 +74,25 @@ public static partial class GoldenMasterChecks
         actual["alloc.combat.movement"] = MeasureMovementAllocation().ToString();
         // Last: the example catalogue is installed here and the reference defaults are restored before returning.
         CollectExamples(actual);
+        // The CombatWorld fights have their own golden file, so the simulation-core golden above does not change with them.
+        var combatWorld = CombatWorldGolden.Collect();
 
         WriteGolden(ActualPath, actual);
+        WriteGolden(CombatWorldActualPath, combatWorld);
         // Regeneration needs an explicit argument that only `capsule.py golden --update` passes; verify never does.
         bool update = Array.IndexOf(Environment.GetCommandLineArgs(), UpdateArgument) >= 0;
         if (update)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(GoldenPath));
             WriteGolden(GoldenPath, actual);
-            WriteJunit(actual.Keys.Select(k => (k, (string)null)).ToList());
-            return "golden master regenerated: " + actual.Count + " entries";
+            WriteGolden(CombatWorldGoldenPath, combatWorld);
+            WriteJunit(actual.Keys.Concat(combatWorld.Keys).Select(k => (k, (string)null)).ToList());
+            return "golden master regenerated: " + actual.Count + " entries, CombatWorld " + combatWorld.Count + " entries";
         }
 
         var cases = new List<(string name, string failure)>();
-        if (!File.Exists(GoldenPath))
-        {
-            cases.Add(("golden file exists", GoldenPath + " is missing; run capsule.py golden --update from the unchanged code and commit it."));
-        }
-        else
-        {
-            var golden = ReadGolden(GoldenPath);
-            foreach (var pair in actual)
-            {
-                golden.TryGetValue(pair.Key, out string expected);
-                cases.Add((pair.Key, Compare(pair.Key, expected, pair.Value)));
-            }
-            foreach (string removed in golden.Keys.Where(k => !actual.ContainsKey(k)))
-            {
-                cases.Add((removed, "present in the golden master but no longer produced"));
-            }
-        }
+        AddCases(cases, GoldenPath, "golden file exists", actual);
+        AddCases(cases, CombatWorldGoldenPath, "CombatWorld golden file exists", combatWorld);
         WriteJunit(cases);
         var failures = cases.Where(c => c.failure != null).ToList();
         if (failures.Count > 0)
@@ -111,6 +103,26 @@ public static partial class GoldenMasterChecks
     }
 
     // ---- comparison -------------------------------------------------------------------------------------------
+
+    // One case per produced value, plus one per golden entry that is no longer produced.
+    static void AddCases(List<(string name, string failure)> cases, string goldenPath, string existsName, IDictionary<string, string> actual)
+    {
+        if (!File.Exists(goldenPath))
+        {
+            cases.Add((existsName, goldenPath + " is missing; run capsule.py golden --update from the unchanged code and commit it."));
+            return;
+        }
+        var golden = ReadGolden(goldenPath);
+        foreach (var pair in actual)
+        {
+            golden.TryGetValue(pair.Key, out string expected);
+            cases.Add((pair.Key, Compare(pair.Key, expected, pair.Value)));
+        }
+        foreach (string removed in golden.Keys.Where(k => !actual.ContainsKey(k)))
+        {
+            cases.Add((removed, "present in " + goldenPath + " but no longer produced"));
+        }
+    }
 
     static string Compare(string key, string expected, string actual)
     {

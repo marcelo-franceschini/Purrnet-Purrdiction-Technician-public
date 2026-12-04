@@ -14,6 +14,10 @@ from .common import VerificationError
 
 GOLDEN = Path("Scripts/golden/golden-master.json")
 ACTUAL = Path("TestResults/golden-actual.json")
+COMBAT_WORLD_GOLDEN = Path("Scripts/golden/combat-world-golden.json")
+COMBAT_WORLD_ACTUAL = Path("TestResults/combat-world-golden-actual.json")
+# Each golden file is written by the same Unity run, next to its actual values.
+FILES = ((GOLDEN, ACTUAL), (COMBAT_WORLD_GOLDEN, COMBAT_WORLD_ACTUAL))
 
 
 def _read(path: Path) -> dict[str, str]:
@@ -26,15 +30,19 @@ def run_golden(project: Path | None = None, update: bool = False, editor_path: s
     resolved = common.resolve_target(target)
     editor = environment.check(root, editor_path, resolved)["editorPath"]
     (root / "TestResults").mkdir(exist_ok=True)
-    before = _read(root / GOLDEN) if (root / GOLDEN).is_file() else {}
+    before = {golden: _read(root / golden) if (root / golden).is_file() else {} for golden, _ in FILES}
     log = root / "TestResults" / "golden.log"
     arguments = [editor, "-batchmode", "-quit", "-projectPath", str(root), "-executeMethod", "ControllerBuild.RunGoldenBatch", "-logFile", str(log)]
     if update:
         arguments.append("-capsuleGoldenUpdate")
     done = subprocess.run(arguments)
-    actual = _read(root / ACTUAL) if (root / ACTUAL).is_file() else {}
-    changed = sorted(k for k in set(before) | set(actual) if before.get(k) != actual.get(k))
-    result = {"update": update, "entries": len(actual), "changed": changed, "unityExit": done.returncode}
+    changed, entries = [], 0
+    for golden, actual in FILES:
+        now = _read(root / actual) if (root / actual).is_file() else {}
+        entries += len(now)
+        changed += [k for k in set(before[golden]) | set(now) if before[golden].get(k) != now.get(k)]
+    changed = sorted(changed)
+    result = {"update": update, "entries": entries, "changed": changed, "unityExit": done.returncode}
     if update:
         if done.returncode != 0:
             raise VerificationError(f"Unity failed while regenerating the golden master (exit {done.returncode}); see {log}")
@@ -50,7 +58,7 @@ def register(subparsers) -> None:
     parser.add_argument("--project-path", default=None)
     parser.add_argument("--editor-path", default="")
     parser.add_argument("--target", default="", choices=["", "Windows", "Linux"])
-    parser.add_argument("--update", action="store_true", help="regenerate Scripts/golden/golden-master.json (review the diff!)")
+    parser.add_argument("--update", action="store_true", help="regenerate Scripts/golden/golden-master.json and combat-world-golden.json (review the diff!)")
     parser.set_defaults(func=run)
 
 

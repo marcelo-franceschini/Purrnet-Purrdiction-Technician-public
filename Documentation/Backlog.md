@@ -18,7 +18,7 @@ Regras: o comportamento não muda (exceto bugs apontados e testados); testes de 
 | Fase | Escopo | Estado |
 | --- | --- | --- |
 | 1 | Camada de sessão: `SessionConfig`, `LabSessionBootstrap`, `LocalLabAuthenticator`, `SessionOverlay` | Concluída (a interface do `SessionOverlay` ainda tem 654 linhas) |
-| 2 | Revisão de `Runtime`, `Runtime/Combat` e `Editor` (a) e refatoração do núcleo com golden master (b) | Revisão concluída; `CapsuleSimulation.Step` e `AbilitySimulation.Begin` refatorados e provados. Movimento dos jogadores roda em ECS por um adaptador (`CapsulePawnWorld`), com física no `CharacterController`. Falta `CombatWorld`: o combate depende do PurrNet (projéteis e áreas são identidades preditas, com consultas de lag) e precisa de uma costura e de golden próprio |
+| 2 | Revisão de `Runtime`, `Runtime/Combat` e `Editor` (a) e refatoração do núcleo com golden master (b) | Revisão concluída; `CapsuleSimulation.Step` e `AbilitySimulation.Begin` refatorados e provados. Movimento dos jogadores roda em ECS por um adaptador (`CapsulePawnWorld`), com física no `CharacterController`. `CombatWorld`: a costura `ICombatNetwork` (5476b99) e o golden próprio (`Scripts/golden/combat-world-golden.json`, 27 cenas, rodado em batch) estão prontos. Falta a migração de projéteis e áreas para ECS (C1–C3), a ser comparada com esse golden |
 | 3 | `Editor`: `ControllerBuild` e os testes de regressão | Concluída: escritor de relatório compartilhado; `ControllerBuild.Build` em fases; `CombatChecks` por tema; `CapsuleMotorChecks` em seções. Mesmos checks, na mesma ordem e com os mesmos resultados |
 | 4 | Relatório de cobertura da revisão | [Refatoracao-Cobertura.md](Refatoracao-Cobertura.md) |
 

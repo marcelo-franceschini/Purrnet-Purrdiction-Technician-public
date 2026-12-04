@@ -52,8 +52,12 @@ Reports are written under `TestResults`; packaged bundles are written under `Dis
 
 `python3 -B Scripts/capsule.py golden` runs the deterministic simulation core (ability state machine and motor with real physics)
 with fixed seeds and compares the SHA-256 chain of every tick, the network schema of each struct, the contract fingerprints and
-the hot-path allocation with `Scripts/golden/golden-master.json`. It is also one of the ten suites of `verify`.
-A refactoring must leave it identical. An intended change is regenerated with `golden --update` and reviewed as a diff.
+the hot-path allocation with `Scripts/golden/golden-master.json`. It also compares the `CombatWorld` golden
+(`Scripts/golden/combat-world-golden.json`): scripted fights (melee, bolts, rays with lag, channels, charges, areas, modifiers,
+capacity overflow and six seeded fuzz runs) under a scripted network, with a SHA-256 chain of every tick. The fights run twice
+in one process before the values are trusted. It is also one of the ten suites of `verify`.
+A refactoring must leave both files identical. An intended change is regenerated with `golden --update` and reviewed as a diff.
+The `CombatWorld` golden runs only in a batch workspace, because it replaces the open scenes with an empty one.
 Method and coverage: [Refatoracao-Cobertura.md](Refatoracao-Cobertura.md).
 
 ## Windows validation receipt
