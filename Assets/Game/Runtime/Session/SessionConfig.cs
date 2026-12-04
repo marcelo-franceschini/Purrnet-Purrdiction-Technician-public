@@ -23,10 +23,20 @@ namespace CapsuleGame
 #else
             bool isEditor = false;
 #endif
-            return LoadFromArguments(CommandLineArguments.Current, null, isServerBuild, isEditor, Application.isBatchMode);
+            string endpoint = !isServerBuild && !isEditor && !Application.isBatchMode ? ReadBuiltClientEndpoint() : null;
+            return LoadFromArguments(CommandLineArguments.Current, null, isServerBuild, isEditor, Application.isBatchMode, endpoint);
         }
 
-        public static SessionRuntimeConfig LoadFromArguments(string[] args, string explicitSearchPath, bool isServerBuild, bool isEditor, bool isBatchMode)
+        static string ReadBuiltClientEndpoint()
+        {
+            var directory = Directory.GetParent(Application.dataPath);
+            if (directory == null) return null;
+            string path = Path.Combine(directory.FullName, "client-endpoint.txt");
+            return File.Exists(path) ? File.ReadAllText(path).Trim() : null;
+        }
+
+        public static SessionRuntimeConfig LoadFromArguments(string[] args, string explicitSearchPath, bool isServerBuild, bool isEditor,
+            bool isBatchMode, string builtClientEndpoint = null)
         {
             args = args ?? Array.Empty<string>();
             var config = new SessionRuntimeConfig();
@@ -41,8 +51,22 @@ namespace CapsuleGame
             if (!TryApplyConfigFile(args, explicitSearchPath, config, ref allowInternet)) return config;
             if (!TryApplyCommandLine(args, config, ref allowInternet)) return config;
 
+            bool useBuiltEndpoint = !isServerBuild && !isEditor && !isBatchMode && !IsClientRequested(args) &&
+                !CommandLineArguments.Has(args, "-server") && !CommandLineArguments.Has(args, "-host") && builtClientEndpoint != null;
+            if (useBuiltEndpoint)
+            {
+                if (!SessionEndpoint.TrySplit(builtClientEndpoint, config.Port, out string host, out ushort port, out string error))
+                {
+                    config.ConfigError = error;
+                    return config;
+                }
+                config.RemoteAddress = host;
+                if (!CommandLineArguments.Has(args, "-port")) config.Port = port;
+                if (!SessionEndpoint.IsLoopbackHost(host)) allowInternet = true;
+            }
+
             ApplyAccessMode(config, allowInternet);
-            config.Role = ResolveRole(args, isServerBuild, isEditor, isBatchMode);
+            config.Role = useBuiltEndpoint ? SessionBootRole.Client : ResolveRole(args, isServerBuild, isEditor, isBatchMode);
             return config;
         }
 
@@ -148,7 +172,8 @@ namespace CapsuleGame
         {
             if (!CommandLineArguments.Has(args, "-timeout")) return true;
             string raw = CommandLineArguments.TryGetValue(args, "-timeout");
-            if (!float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out float seconds) || seconds < 1f || seconds > 60f)
+            if (!float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out float seconds) ||
+                float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 1f || seconds > 60f)
             {
                 config.ConfigError = $"Timeout invalido em -timeout: '{raw ?? ""}'. Use 1..60s.";
                 return false;

@@ -97,6 +97,8 @@ namespace CapsuleGame
             var resolution = SessionEndpoint.Resolve(hostInput, port);
             if (!resolution.Success)
             {
+                Remember(SessionStartKind.Client, hostInput, port, rawToken, !SessionEndpoint.IsLoopbackHost(hostInput));
+                _remembered.TimeoutSeconds = timeoutSeconds;
                 error = resolution.ErrorMessage;
                 LastStatusError = error;
                 LastConnectionSummary = "Endereco / DNS invalido";

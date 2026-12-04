@@ -125,6 +125,13 @@ public static partial class ControllerBuild
     {
         if ((owner && (smoke || !linux)) || (capacity && (!smoke || !linux)))
             throw new ArgumentException("Owner builds are non-smoke Linux builds; capacity builds are Linux smoke builds.");
+        string clientEndpoint = Environment.GetEnvironmentVariable("CAPSULE_CLIENT_ENDPOINT");
+        if (kind == "client" && !smoke && !string.IsNullOrWhiteSpace(clientEndpoint))
+        {
+            clientEndpoint = clientEndpoint.Trim();
+            if (!SessionEndpoint.TrySplit(clientEndpoint, SessionDefaults.Port, out _, out _, out string endpointError))
+                throw new InvalidOperationException("Invalid CAPSULE_CLIENT_ENDPOINT: " + endpointError);
+        }
         Preflight(kind, smoke, linux);
         // Normalize both explicit backends before hashing: the first server build must not
         // change ProjectSettings after the client manifest has captured its provenance.
@@ -223,6 +230,10 @@ public static partial class ControllerBuild
         }
         try
         {
+            if (kind == "client" && !smoke && !string.IsNullOrWhiteSpace(clientEndpoint))
+            {
+                File.WriteAllText(Path.Combine(staging, "client-endpoint.txt"), clientEndpoint);
+            }
             state.files = Directory.GetFiles(staging, "*", SearchOption.AllDirectories)
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .Select(path =>
