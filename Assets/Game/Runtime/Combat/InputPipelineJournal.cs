@@ -197,15 +197,15 @@ namespace CapsuleGame.Combat
 
         public static void Rejected(CombatFailure failure, ulong tick)
         {
-            if (_hasContext && CombatWorld.Current && CombatWorld.Current.predictionManager &&
-                CombatWorld.Current.predictionManager.isServer)
+            if (_hasContext && CombatWorld.Current && CombatWorld.Current.Network != null &&
+                CombatWorld.Current.Network.IsServer)
                 Command(9, _contextActor, _contextCommand, tick, (byte)(32 + (byte)failure));
         }
 
         public static void Accepted(uint actor, in CombatCommand command, ulong tick)
         {
-            if (Enabled && CombatWorld.Current && CombatWorld.Current.predictionManager &&
-                CombatWorld.Current.predictionManager.isServer)
+            if (Enabled && CombatWorld.Current && CombatWorld.Current.Network != null &&
+                CombatWorld.Current.Network.IsServer)
                 Command(9, actor, command, tick, 1);
         }
 

@@ -10,7 +10,7 @@ namespace CapsuleGame.Combat
     {
         public void SpawnPending(CombatActor actor)
         {
-            if (!actor || !actor.Stepped(predictionManager) || !actor.State.Alive || !actor.State.pending)
+            if (!actor || !actor.Stepped(Network) || !actor.State.Alive || !actor.State.pending)
                 return;
             var ability = actor.State.ability;
             var definition = AbilityDefinitions.Get(ability,actor.State.definition);
@@ -25,7 +25,7 @@ namespace CapsuleGame.Combat
                     AbilitySimulation.Reject(ref actor.State, CombatFailure.Placement);
                     return;
                 }
-                SpawnArea(actor, predictionManager.localTickInContext);
+                SpawnArea(actor, Network.LocalTickInContext);
             }
             else
                 SpawnBolt(actor);
@@ -47,8 +47,8 @@ namespace CapsuleGame.Combat
                 {
                     var direction = CombatProjectile.EmissionDirection(s.direction,definition,i);
                     var position = a.transform.position+Vector3.up;
-                    var created = hierarchy.Create(projectilePrefab,position,Quaternion.LookRotation(direction,Vector3.up),a.Identity.owner);
-                    if (!created.HasValue || !created.Value.TryGetComponent(predictionManager,out CombatProjectile shot))
+                    var shot = Network.Spawn<CombatProjectile>(projectilePrefab,position,Quaternion.LookRotation(direction,Vector3.up),a.Identity.owner);
+                    if (shot == null)
                         throw new InvalidOperationException("Registered combat projectile creation failed.");
                     _spawned[count++] = shot;
                     shot.Initialize(CombatProjectile.Data.Create(a.Key,s.activations,s.ability,s.definition,s.castModifier,
@@ -73,8 +73,8 @@ namespace CapsuleGame.Combat
                 AbilitySimulation.Reject(ref s, CombatFailure.Capacity);
                 return;
             }
-            var created = hierarchy.Create(areaPrefab, s.aim, Quaternion.identity, a.Identity.owner);
-            if (!created.HasValue || !created.Value.TryGetComponent(predictionManager, out CombatArea area))
+            var area = Network.Spawn<CombatArea>(areaPrefab, s.aim, Quaternion.identity, a.Identity.owner);
+            if (area == null)
                 throw new InvalidOperationException("Registered combat area creation failed.");
             area.Initialize(CombatArea.Data.Create(a.Key, s.activations, s.castModifier, s.definition, tick));
         }
@@ -109,7 +109,7 @@ namespace CapsuleGame.Combat
         {
             int startHit = _hitCount;
             var oldVictims = victims;
-            int count = CombatQueries.Query(shape, source, predictionManager, -1, out var failure);
+            int count = CombatQueries.Query(shape, source, Network, -1, out var failure);
             if (failure != CombatFailure.None)
             {
                 Trace(source, activation, ability, shape, default, failure, sourceKey: sourceKey, definition: definition, pulse: pulse);

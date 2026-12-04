@@ -200,7 +200,7 @@ namespace CapsuleGame.Combat
                 record.targetLife=hit.actor.State.life;
                 if(hit.actor.hurtbox)
                 {
-                    if(history>=0)record.hasTargetShape=hit.actor.hurtbox.Historical(world.predictionManager,history,out record.targetShape,out record
+                    if(history>=0)record.hasTargetShape=hit.actor.hurtbox.Historical(world.Network,history,out record.targetShape,out record
                         .colliderTick);
                     else
                     {

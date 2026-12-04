@@ -104,7 +104,7 @@ namespace CapsuleGame.Combat
                 Reject(ref s, CombatFailure.Resource);
                 return false;
             }
-            if (CombatWorld.Current && CombatWorld.Current.predictionManager && !CombatWorld.Current.Capacity(actorId, c.ability, c.definition))
+            if (CombatWorld.Current && CombatWorld.Current.Network != null && !CombatWorld.Current.Capacity(actorId, c.ability, c.definition))
             {
                 Reject(ref s, CombatFailure.Capacity);
                 return false;
@@ -121,7 +121,7 @@ namespace CapsuleGame.Combat
             }
             if (c.ability == AbilityId.Ray && !definition.announced)
             {
-                lagTick = CombatWorld.Current && CombatWorld.Current.predictionManager ?
+                lagTick = CombatWorld.Current && CombatWorld.Current.Network != null ?
                     CombatWorld.Current.RayHistory(actorId, c.tick, tick) : ClampHistory(lagTick - (tick - c.tick), tick);
                 if (!double.IsFinite(lagTick))
                 {
@@ -143,7 +143,7 @@ namespace CapsuleGame.Combat
             s.lagTick = lagTick;
             s.lastFailure = CombatFailure.None;
 #if CAPSULE_SMOKE_TESTS
-            if(CombatWorld.Current&&CombatWorld.Current.predictionManager&&CombatWorld.Current.predictionManager.isServer)AuthorityAcceptanceAudit
+            if(CombatWorld.Current&&CombatWorld.Current.Network!=null&&CombatWorld.Current.Network.IsServer)AuthorityAcceptanceAudit
                 .Observe(actorId,s,c,tick);
 #endif
             if (definition.charged)
@@ -208,7 +208,7 @@ namespace CapsuleGame.Combat
                 Cancel(ref s, tick, false);
                 return;
             }
-            if (CombatWorld.Current && CombatWorld.Current.predictionManager && !CombatWorld.Current.Capacity(actorId, s.ability, s.definition))
+            if (CombatWorld.Current && CombatWorld.Current.Network != null && !CombatWorld.Current.Capacity(actorId, s.ability, s.definition))
             {
                 Cancel(ref s, tick, false);
                 Reject(ref s, CombatFailure.Capacity);

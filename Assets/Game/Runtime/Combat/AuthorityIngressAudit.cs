@@ -56,7 +56,7 @@ namespace CapsuleGame.Combat
         }
         public static void Rejected(CombatFailure reason)
         {
-            if(CombatWorld.Current&&CombatWorld.Current.predictionManager&&CombatWorld.Current.predictionManager.isServer&&(int)reason<_rejections
+            if(CombatWorld.Current&&CombatWorld.Current.Network!=null&&CombatWorld.Current.Network.IsServer&&(int)reason<_rejections
                 .Length)_rejections[(int)reason]++;
         }
         static void Command(uint actor,in CombatCommand command)

@@ -64,7 +64,7 @@ namespace CapsuleGame.Combat
             bool supported=collider is BoxCollider||collider is SphereCollider||collider is CapsuleCollider||collider is MeshCollider mesh&&mesh.convex;
             return supported?collider.ClosestPoint(origin):collider.bounds.ClosestPoint(origin);
         }
-        public static int Query(CombatShape shape,CombatActor source,PredictionManager manager,double historicalTick,out CombatFailure failure)
+        public static int Query(CombatShape shape,CombatActor source,ICombatNetwork network,double historicalTick,out CombatFailure failure)
         {
             failure=CombatFailure.None;
             int count=0;
@@ -81,7 +81,7 @@ namespace CapsuleGame.Combat
                     failure=CombatFailure.Malformed;
                     return 0;
                 }
-                if(!manager||!manager.lagCompensation.TryResolve(historicalTick,out _,out _))
+                if(network==null||!network.TryResolveHistory(historicalTick,out _))
                 {
                     failure=CombatFailure.HistoryUnavailable;
                     return 0;
@@ -135,7 +135,7 @@ namespace CapsuleGame.Combat
                     return 0;
                 }
                 var hits=SmallHits;
-                int n=Cast(shape,hits,manager,history?historicalTick:-1);
+                int n=Cast(shape,hits,network,history?historicalTick:-1);
                 if(n>=hits.Length)
                 {
                     if(!Budget())
@@ -144,7 +144,7 @@ namespace CapsuleGame.Combat
                         return 0;
                     }
                     hits=LargeHits;
-                    n=Cast(shape,hits,manager,history?historicalTick:-1);
+                    n=Cast(shape,hits,network,history?historicalTick:-1);
                 }
                 if(n>=hits.Length)
                 {
@@ -177,7 +177,7 @@ namespace CapsuleGame.Combat
             if(history&&count>0&&Contacts[0].actor)
             {
                 var target=Contacts[0].actor;
-                if(!target.hurtbox||!target.hurtbox.Historical(manager,historicalTick,out _,out _))
+                if(!target.hurtbox||!target.hurtbox.Historical(network,historicalTick,out _,out _))
                 {
                     failure=CombatFailure.HistoryUnavailable;
                     return 0;
@@ -224,12 +224,12 @@ namespace CapsuleGame.Combat
             float combined=volume.radius+body;
             return delta.sqrMagnitude<=combined*combined+.000001f;
         }
-        static int Cast(CombatShape s,RaycastHit[] results,PredictionManager manager,double history)
+        static int Cast(CombatShape s,RaycastHit[] results,ICombatNetwork network,double history)
         {
             Vector3 d=s.end-s.origin;
             float length=d.magnitude;
             d/=length;
-            if(history>=0)return manager.lagCompensation.Raycast(history,new Ray(s.origin,d),results,length,s.mask,QueryTriggerInteraction.Collide);
+            if(history>=0)return network.RaycastHistory(history,new Ray(s.origin,d),results,length,s.mask);
             if(s.kind==ShapeKind.Box)return Physics.BoxCastNonAlloc(s.origin,s.extents,d,results,s.rotation,length,s.mask,QueryTriggerInteraction.Collide);
             if(s.kind==ShapeKind.Ray)return Physics.RaycastNonAlloc(s.origin,d,results,length,s.mask,QueryTriggerInteraction.Collide);
             return Physics.SphereCastNonAlloc(s.origin,s.radius,d,results,length,s.mask,QueryTriggerInteraction.Collide);

@@ -14,8 +14,8 @@ namespace CapsuleGame.Combat
             AuthorityIngressAudit.Rejected(reason);
 #endif
 #if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
-            InputPipelineJournal.Rejected(reason, CombatWorld.Current && CombatWorld.Current.predictionManager ? CombatWorld.Current.predictionManager
-                .localTickInContext : 0);
+            InputPipelineJournal.Rejected(reason, CombatWorld.Current && CombatWorld.Current.Network != null ? CombatWorld.Current.Network
+                .LocalTickInContext : 0);
 #endif
         }
         public static void Cancel(ref CombatState s, ulong tick, bool recovery = true)

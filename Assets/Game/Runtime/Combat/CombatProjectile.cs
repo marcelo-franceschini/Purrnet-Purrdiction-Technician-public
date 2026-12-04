@@ -58,7 +58,8 @@ namespace CapsuleGame.Combat
         {
             if(!shouldSkipReplaySpawnInitialization)currentState=data;
         }
-        public bool Stepped(PredictionManager m)=>predictionManager==m&&(m.isServer||m.isVerified||isOwner);
+        public ICombatNetwork Network => CombatNetwork.For(this);
+        public bool Stepped(ICombatNetwork m)=>Network==m&&(m.IsServer||m.IsVerified||isOwner);
         void OnEnable()
         {
             if(!Instances.Contains(this))Instances.Add(this);
@@ -81,7 +82,7 @@ namespace CapsuleGame.Combat
         public void Step(CombatWorld world,float delta)
         {
             ref var s=ref currentState;
-            if(!s.BeginTick(predictionManager.localTickInContext))return;
+            if(!s.BeginTick(Network.LocalTickInContext))return;
             var source=world.FindActor(s.source.id);
             if(!source)
             {
@@ -171,7 +172,7 @@ namespace CapsuleGame.Combat
                 CombatFailure failure;
                 if(d.projectileMotion==ProjectileMotion.Ballistic)
                 {
-                    int count=CombatQueries.Query(shape,source,predictionManager,-1,out failure);
+                    int count=CombatQueries.Query(shape,source,Network,-1,out failure);
                     blocker=default;
                     for(int i=0;i<count;i++)if(CombatQueries.Contact(i).world)
                     {

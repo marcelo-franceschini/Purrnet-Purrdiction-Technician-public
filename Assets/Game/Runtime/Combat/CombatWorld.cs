@@ -55,8 +55,8 @@ namespace CapsuleGame.Combat
             private set;
         }
         // A catalogue must not change under connected players, so it is replaced only before the network runs.
-        bool NetworkMatchRunning => Application.isPlaying && predictionManager && predictionManager.networkManager &&
-            (predictionManager.networkManager.isServer || predictionManager.networkManager.isClient);
+        public ICombatNetwork Network => CombatNetwork.For(this);
+        bool NetworkMatchRunning => Application.isPlaying && Network != null && Network.IsRunning;
         void Awake()
         {
             Current = this;
@@ -97,8 +97,8 @@ namespace CapsuleGame.Combat
             for (int i = 0; i < CombatActor.Actors.Count; i++)
             {
                 var actor = CombatActor.Actors[i];
-                if (actor && actor.ObjectId == actorId && actor.Manager == predictionManager)
-                    return AbilitySimulation.ClampHistory(predictionManager.GetLagCompensationTick(actor.Identity.owner, capturedTick), currentTick);
+                if (actor && actor.ObjectId == actorId && actor.Network == Network)
+                    return AbilitySimulation.ClampHistory(Network.LagCompensationTick(actor.Identity.owner, capturedTick), currentTick);
             }
             return double.NaN;
         }
@@ -113,7 +113,7 @@ namespace CapsuleGame.Combat
             for (int i = 0; i < CombatActor.Actors.Count; i++)
             {
                 var a = CombatActor.Actors[i];
-                if (!a || a.ObjectId == actorId || !a.Participates(predictionManager))
+                if (!a || a.ObjectId == actorId || !a.Participates(Network))
                     continue;
                 ref var state = ref a.State;
                 if (!CombatContract.Primary(state.ability)) continue;
@@ -128,7 +128,7 @@ namespace CapsuleGame.Combat
                 for (int i = 0; i < CombatProjectile.Instances.Count; i++)
                 {
                     var p = CombatProjectile.Instances[i];
-                    if (!p || p.predictionManager != predictionManager)
+                    if (!p || p.Network != Network)
                         continue;
                     total++;
                     if (p.Snapshot.source.id == actorId)
@@ -142,7 +142,7 @@ namespace CapsuleGame.Combat
                 for (int i = 0; i < CombatArea.Instances.Count; i++)
                 {
                     var p = CombatArea.Instances[i];
-                    if (!p || p.predictionManager != predictionManager)
+                    if (!p || p.Network != Network)
                         continue;
                     total++;
                     if (p.Snapshot.source.id == actorId)
@@ -164,7 +164,7 @@ namespace CapsuleGame.Combat
             for (int i = 0; i < CombatActor.Actors.Count; i++)
             {
                 var a = CombatActor.Actors[i];
-                if (!a || !a.Participates(predictionManager))
+                if (!a || !a.Participates(Network))
                     continue;
                 if (_actorCount >= _actors.Length)
                     throw new InvalidOperationException("Combat actor limit exceeded.");
@@ -182,7 +182,8 @@ namespace CapsuleGame.Combat
         public void Step(float delta)
         {
             using var stepScope = StepMarker.Auto();
-            ulong tick = predictionManager.localTickInContext;
+            var network = Network;
+            ulong tick = network.LocalTickInContext;
             if (!currentState.BeginTick(tick))
                 return;
             _hitSet.Begin();
@@ -199,7 +200,7 @@ namespace CapsuleGame.Combat
             for (int i = 0; i < _actorCount; i++)
             {
                 var a = _actors[i];
-                if (!a.Stepped(predictionManager) || !a.State.Alive)
+                if (!a.Stepped(network) || !a.State.Alive)
                     continue;
                 ref var s = ref a.State;
                 if (s.phase == CastPhase.Active && s.ability == AbilityId.Strike)
@@ -219,7 +220,7 @@ namespace CapsuleGame.Combat
             for (int i = 0; i < CombatProjectile.Instances.Count; i++)
             {
                 var p = CombatProjectile.Instances[i];
-                if (p && p.Stepped(predictionManager))
+                if (p && p.Stepped(network))
                 {
                     if (shotCount >= _shots.Length)
                         throw new InvalidOperationException("Bolt world cap exceeded.");
@@ -234,7 +235,7 @@ namespace CapsuleGame.Combat
             for (int i = 0; i < CombatArea.Instances.Count; i++)
             {
                 var p = CombatArea.Instances[i];
-                if (p && p.Stepped(predictionManager))
+                if (p && p.Stepped(network))
                 {
                     if (areaCount >= _areas.Length)
                         throw new InvalidOperationException("Area world cap exceeded.");
@@ -311,7 +312,7 @@ namespace CapsuleGame.Combat
             for (int i = 0; i < _actorCount; i++)
             {
                 var target = _actors[i];
-                if (!target.Stepped(predictionManager))
+                if (!target.Stepped(network))
                     continue;
                 int applied = ModifierEffects.TickDot(ref target.State, tick, out var sourceKey);
                 if (applied <= 0)
@@ -340,7 +341,7 @@ namespace CapsuleGame.Combat
                 _shots[j + 1] = x;
             }
         }
-        public void Delete(PredictedIdentity identity) => hierarchy.Delete(identity);
+        public void Delete(PredictedIdentity identity) => Network.Delete(identity);
         public void Trace(CombatActor source, uint activation, AbilityId ability, CombatShape shape, CombatContact hit, CombatFailure failure,
             double history = -1, ActorKey? sourceKey = null, AbilityDefinitionId definition = AbilityDefinitionId.None, uint pulse = 0, byte emission = 0,
             byte pass = 0)

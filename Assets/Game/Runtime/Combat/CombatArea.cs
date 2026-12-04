@@ -84,7 +84,8 @@ namespace CapsuleGame.Combat
         {
             if(!shouldSkipReplaySpawnInitialization)currentState=data;
         }
-        public bool Stepped(PredictionManager m)=>predictionManager==m&&(m.isServer||m.isVerified||isOwner);
+        public ICombatNetwork Network => CombatNetwork.For(this);
+        public bool Stepped(ICombatNetwork m)=>Network==m&&(m.IsServer||m.IsVerified||isOwner);
         void OnEnable()
         {
             if(!Instances.Contains(this))Instances.Add(this);

@@ -13,7 +13,7 @@ namespace CapsuleGame.Combat
             blocker = default;
             int start = _hitCount, accepted = 0;
             var before = victims;
-            int count = CombatQueries.Query(shape, source, predictionManager, history, out failure);
+            int count = CombatQueries.Query(shape, source, Network, history, out failure);
             if (failure != CombatFailure.None)
             {
                 Trace(source,activation,definition.spec.id,shape,default,failure,history,sourceKey,definition.key,pulse,emission,pass);
@@ -84,7 +84,7 @@ namespace CapsuleGame.Combat
 
         public bool AreaTrigger(CombatActor source, Vector3 center, out CombatFailure failure)
         {
-            int count = CombatQueries.Query(CombatShape.Cylinder(center,1,2),source,predictionManager,-1,out failure);
+            int count = CombatQueries.Query(CombatShape.Cylinder(center,1,2),source,Network,-1,out failure);
             if (failure != CombatFailure.None) return false;
             for (int i = 0; i < count; i++)
             {

@@ -13,6 +13,7 @@ namespace CapsuleGame.Combat
         public Hurtbox hurtbox { get; private set; }
         public PredictedIdentity Identity => _motor ? _motor : _dummy;
         public PredictionManager Manager => Identity ? Identity.predictionManager : null;
+        public ICombatNetwork Network => CombatNetwork.For(Identity);
         public uint ObjectId => Identity ? Identity.id.objectId : 0;
         public ActorKey Key => new ActorKey {id=ObjectId,life=State.life};
         public bool IsPlayer => _motor;
@@ -41,8 +42,8 @@ namespace CapsuleGame.Combat
             if(!Actors.Contains(this))Actors.Add(this);
         }
         void OnDisable()=>Actors.Remove(this);
-        public bool Participates(PredictionManager world)=>Identity && Manager==world && State.initialized;
-        public bool Stepped(PredictionManager world)=>Participates(world)&&(world.isServer||world.isVerified||Owned);
+        public bool Participates(ICombatNetwork world)=>Identity && Network==world && State.initialized;
+        public bool Stepped(ICombatNetwork world)=>Participates(world)&&(world.IsServer||world.IsVerified||Owned);
         public bool HasVictim(ActorKey key)=>State.HasVictim(key);
         public bool AddVictim(ActorKey key)=>State.AddVictim(key);
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

@@ -29,7 +29,7 @@ namespace CapsuleGame.Combat
             facing=Vector3.right},home=transform.position,movingRight=true};
         protected override void Simulate(ref Data state,float delta)
         {
-            ulong tick=predictionManager.localTickInContext;
+            ulong tick=CombatNetwork.For(this).LocalTickInContext;
             ref var combat=ref state.motion.combat;
             AbilitySimulation.Begin(ref combat,default,true,tick,transform.position,false,false,false,0);
             if(AbilitySimulation.Respawn(ref combat,tick))
