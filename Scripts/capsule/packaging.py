@@ -1,7 +1,6 @@
 """Release packaging: Windows .zip and Linux .tar.gz/.AppImage (stdlib only, Python 3.10+).
 
-Replaces Scripts/CI/Package-Builds.ps1 and Scripts/Linux/package-appimage.sh. Archive names, launcher
-text, file modes and messages match the scripts they replace.
+Replaces Scripts/CI/Package-Builds.ps1 and Scripts/Linux/package-appimage.sh.
 """
 from __future__ import annotations
 
@@ -32,15 +31,33 @@ from capsule.common import (
 
 KINDS = ("client", "server")
 
-# Launchers shipped to players, copied byte-for-byte from the original scripts. The Windows .bat files
-# are ASCII with CRLF line endings; the Linux files use LF.
+# The Windows launchers use CRLF line endings; the Linux launchers use LF.
 START_CLIENT_BAT = b'@echo off\r\nsetlocal\r\n"%~dp0CapsuleLab.exe" -screen-fullscreen 0 %*\r\n'
 START_SERVER_BAT = b'@echo off\r\nsetlocal\r\n"%~dp0CapsuleLab.exe" -batchmode -nographics -server %*\r\n'
+
+_CLIENT_WINDOW_ARGS = b"""choose_window_backend() {
+    local socket=${WAYLAND_DISPLAY:-} arg
+    [[ ${XDG_SESSION_TYPE:-} == wayland && -n $socket ]] || return 0
+    if [[ $socket != /* ]]; then
+        [[ -n ${XDG_RUNTIME_DIR:-} ]] || return 0
+        socket="$XDG_RUNTIME_DIR/$socket"
+    fi
+    [[ -S $socket ]] || return 0
+    for arg in "$@"; do
+        case "$arg" in
+            -batchmode|-nographics|-force-wayland) return 0 ;;
+        esac
+    done
+    window_args=(-force-wayland)
+}
+window_args=()
+choose_window_backend "$@"
+"""
 
 START_CLIENT_SH = b"""#!/usr/bin/env bash
 set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-exec "$HERE/CapsuleLab.x86_64" -screen-fullscreen 0 "$@"
+""" + _CLIENT_WINDOW_ARGS + b"""exec "$HERE/CapsuleLab.x86_64" -screen-fullscreen 0 "${window_args[@]}" "$@"
 """
 
 START_SERVER_SH = b"""#!/usr/bin/env bash
@@ -53,7 +70,7 @@ exec "$HERE/CapsuleLab.x86_64" -batchmode -nographics -server "$@"
 APPRUN_CLIENT = b"""#!/usr/bin/env bash
 set -euo pipefail
 HERE="$(dirname "$(readlink -f "$0")")"
-exec "$HERE/usr/bin/CapsuleLab.x86_64" "$@"
+""" + _CLIENT_WINDOW_ARGS + b"""exec "$HERE/usr/bin/CapsuleLab.x86_64" "${window_args[@]}" "$@"
 """
 
 APPRUN_SERVER = b"""#!/usr/bin/env bash
