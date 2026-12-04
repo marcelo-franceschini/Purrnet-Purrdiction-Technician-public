@@ -18,11 +18,21 @@ python Scripts\capsule.py verify --target Windows
 
 An alternate installation can be selected using `--editor-path '<path to Unity or Unity.exe>'`. The command validates the repository/environment, runs verifier unit tests (`python3 -B -m unittest discover -s Scripts/tests -t Scripts`), runs the Editor checks (`ControllerBuild.RunChecksBatch`), builds four variants (`smoke` and `release`, `client` and `server`) with `ControllerBuild.RunLinuxBatch` on Linux or `ControllerBuild.RunBatch` on Windows, inspects ordinary release assemblies (`release-assemblies`), and runs movement/admission and combat smoke scenarios using separate server/client processes. Exceptions and nonzero Editor exits fail the gate. `--full` also runs the authority smoke (`authority-smoke`) and a combat run with 80 ms latency, 20 ms jitter and 2% packet loss, and discovers a local non-loopback address for the authority checks; `unity-windows.yml` runs the Windows gate with `--full`.
 
+Para distribuir um cliente que conecta automaticamente, defina `CAPSULE_CLIENT_ENDPOINT` como `host:porta` no ambiente do processo de build. Por exemplo, no Linux: `CAPSULE_CLIENT_ENDPOINT=lab.example.org:5000 python3 -B Scripts/capsule.py verify --target Linux`. O build release inclui `client-endpoint.txt` no inventário e os pacotes o carregam junto ao executável. Sem esse valor, o cliente abre o menu. Argumentos explícitos de sessão têm precedência; builds de smoke não incorporam o endereço. Inicie o servidor remoto com `-server -allowInternet` e configure sua rede para receber a porta UDP escolhida. Sem token, qualquer pessoa que alcança o servidor pode tentar entrar.
+
 For regression checks without player builds:
 
 ```bash
 python3 -B Scripts/capsule.py verify --target Linux --checks-only
 ```
+
+O gate também executa a assembly `CapsuleGame.EditModeTests` pelo Unity Test Framework. O relatório XML e o log ficam em `TestResults/Verification`; uma execução vazia ou com testes ignorados falha na validação.
+
+Para calcular o atraso de apresentação a partir de traces de sincronização capturados na mesma máquina, execute `python3 -B Scripts/capsule.py sync-delay <diretório> [cliente ...]`. O comando valida as amostras, grava `sync-delay.json` no diretório e exige clocks monotônicos comparáveis; não mede latência entre máquinas diferentes.
+
+Com os builds Linux `capacity` gerados por `ControllerBuild.BuildLinuxCapacityBatch`, execute `python3 -B Scripts/capsule.py capacity-ramp --clients 2 --totals 2,10,30,100` para medir etapas com clientes reais e bots conduzidos pelo servidor. Os bots não são conexões reais: os resultados são diagnósticos e não qualificam a mesma quantidade de jogadores conectados. `python3 -B Scripts/capsule.py bot` inicia o bot de prática local com um build Linux `owner`. A sonda no Editor interativo usa `python3 -B Scripts/capsule.py editor-combat-probe --project-path <projeto> --definition <habilidade>`.
+
+A direção dos bots de servidor usa um mundo ECS próprio, atualizado explicitamente no tick do PurrDiction. A simulação de movimento e combate dos jogadores continua no fluxo existente. Em 4 de dezembro de 2026, duas execuções diagnósticas com dois clientes reais e 98 bots mantiveram aproximadamente 60 ticks/s; o p99 do processamento foi 3,36 ms antes e 3,44 ms depois da direção ECS. Os recibos locais são `c4faa05ddc8b4624b93cc7dfaffcff7e` e `7272ae248f1f4b1e8fbd52edf00e80b0`. Uma execução por versão não estabelece uma diferença estatística nem qualifica 100 conexões.
 
 For quick static repository integrity checks, without Unity:
 

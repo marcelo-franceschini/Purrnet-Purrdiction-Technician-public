@@ -43,7 +43,7 @@ Regras: o comportamento não muda (exceto bugs apontados e testados); testes de 
 
 Estado em 2026-12-02. Mapeamento completo em [Auditoria-Ferramentas-Kenzorx.md](Auditoria-Ferramentas-Kenzorx.md).
 
-- Sem equivalente em Python: `Scripts/Tools/Invoke-EditorCombatProbe.ps1`, `Scripts/Linux/bot.sh`, `Scripts/Linux/tests/ramp.sh` e `Scripts/Linux/tests/sync_delay.py`.
+- Os equivalentes Python `editor-combat-probe`, `bot`, `capacity-ramp` e `sync-delay` foram adicionados. A rampa e o ajuste de sincronização foram executados com dois clientes e até 98 bots; a sonda interativa e o bot de prática ainda precisam de validação no ambiente correspondente.
 - Portadas por função, com as correções posteriores do kenzorx **não conferidas uma a uma**: as 12 ferramentas alteradas no `upstream/main`. Critério de pronto: cada correção entra no Python com teste, ou fica registrada como não aplicável.
 - Estender o golden master para definições de habilidade (ver *Limitações conhecidas* na descrição do PR da integração).
 

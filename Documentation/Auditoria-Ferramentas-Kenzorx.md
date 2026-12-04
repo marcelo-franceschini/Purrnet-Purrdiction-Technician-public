@@ -1,5 +1,7 @@
 # Auditoria das ferramentas do kenzorx (PowerShell e bash)
 
+**Atualização de 4 de dezembro de 2026:** foram adicionados `editor-combat-probe`, `bot`, `capacity-ramp` e `sync-delay` ao CLI Python. A rampa executou etapas diagnósticas com dois clientes e até 98 bots. A sonda de Editor e o bot de prática têm testes isolados, mas ainda não foram validados em um Editor interativo e no build `owner`, respectivamente. A comparação individual das correções posteriores das outras 12 ferramentas continua pendente. As tabelas abaixo conservam o resultado da auditoria original.
+
 Escopo: os 23 arquivos `.ps1` e `.sh` que `upstream/main` do kenzorx (`899f3af`) tem em `Scripts/` e que esta integração não trouxe, mais os 5 `.py` de `Scripts/Linux/tests/` e um `.pyc` versionado por engano. Lista obtida com `git diff --name-status upstream/main feat/upstream-abilities-sync -- Scripts`.
 
 Método: o equivalente Python foi conferido no código (subcomando registrado no CLI ou módulo existente). **Isto não prova equivalência de comportamento.** Nenhuma ferramenta antiga foi executada contra a nova. O assunto de cada commit foi resumido a partir de `git log`.
