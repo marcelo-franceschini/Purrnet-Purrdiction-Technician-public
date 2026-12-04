@@ -123,6 +123,38 @@ public static partial class ControllerBuild
 
     public static string Build(string kind, bool smoke, bool linux, bool owner = false, bool capacity = false)
     {
+        string clientEndpoint = ValidateRequest(kind, smoke, linux, owner, capacity);
+        Preflight(kind, smoke, linux);
+        PrepareBuildSettings();
+        var plan = PlanBuild(kind, smoke, linux, owner, capacity, clientEndpoint);
+        // Invalidate an older successful artifact before invoking any build work.
+        WriteArtifactState(plan.State, plan.Directory);
+        CreateStaging(plan);
+        plan.SourceFilesBefore = SourceFileHashes();
+        var report = RunPlayerBuild(plan, kind, smoke, linux, owner, capacity);
+        RequireSourceStable(plan);
+        plan.State.status = report.summary.result == BuildResult.Succeeded ? "completed" : "failed";
+        plan.State.error = report.summary.result == BuildResult.Succeeded ? null : $"{report.summary.result}: {report.summary.totalErrors} errors";
+        if (plan.State.status != "completed")
+        {
+            WriteArtifactState(plan.State, plan.Directory);
+            throw new InvalidOperationException(plan.State.error);
+        }
+        PublishBuild(plan, kind, smoke, linux);
+        return plan.State.artifact;
+    }
+
+    // Everything one player build needs from the start to the publish step.
+    sealed class BuildPlan
+    {
+        public string Directory, Staging, Executable, ClientEndpoint;
+        public BuildState State;
+        public string[] SourceFilesBefore;
+    }
+
+    // Rejects impossible combinations and a malformed endpoint before any build work starts.
+    static string ValidateRequest(string kind, bool smoke, bool linux, bool owner, bool capacity)
+    {
         if ((owner && (smoke || !linux)) || (capacity && (!smoke || !linux)))
             throw new ArgumentException("Owner builds are non-smoke Linux builds; capacity builds are Linux smoke builds.");
         string clientEndpoint = Environment.GetEnvironmentVariable("CAPSULE_CLIENT_ENDPOINT");
@@ -132,12 +164,21 @@ public static partial class ControllerBuild
             if (!SessionEndpoint.TrySplit(clientEndpoint, SessionDefaults.Port, out _, out _, out string endpointError))
                 throw new InvalidOperationException("Invalid CAPSULE_CLIENT_ENDPOINT: " + endpointError);
         }
-        Preflight(kind, smoke, linux);
-        // Normalize both explicit backends before hashing: the first server build must not
-        // change ProjectSettings after the client manifest has captured its provenance.
+        return clientEndpoint;
+    }
+
+    // Normalize both explicit backends before hashing: the first server build must not
+    // change ProjectSettings after the client manifest has captured its provenance.
+    static void PrepareBuildSettings()
+    {
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Server, ScriptingImplementation.Mono2x);
         NormalizeBuildSettings();
+    }
+
+    // Output locations and the initial artifact state. The caller writes the state before any build work.
+    static BuildPlan PlanBuild(string kind, bool smoke, bool linux, bool owner, bool capacity, string clientEndpoint)
+    {
         var variant = capacity ? "capacity" : owner ? "owner" : smoke ? "smoke" : "release";
         var relativeRoot = linux
             ? $"Build/Linux/V{ControllerContract.Release}/{variant}/{kind}"
@@ -162,25 +203,38 @@ public static partial class ControllerBuild
         };
         state.runId = BuildRunId;
         state.sourceCommit = SourceCommit();
-        // Invalidate an older successful artifact before invoking any build work.
-        WriteArtifactState(state, directory);
         var stagingRoot = linux
             ? $"Build/Linux/V{ControllerContract.Release}/.staging/{Guid.NewGuid():N}/{kind}"
             : $"Build/V{ControllerContract.Release}/.staging/{Guid.NewGuid():N}/{kind}";
-        var staging = Path.GetFullPath(stagingRoot);
-        RequireBuildPath(staging);
-        Directory.CreateDirectory(staging);
-        var sourceFilesBefore = SourceFileHashes();
+        return new BuildPlan
+        {
+            Directory = directory,
+            Staging = Path.GetFullPath(stagingRoot),
+            Executable = executable,
+            ClientEndpoint = clientEndpoint,
+            State = state
+        };
+    }
+
+    static void CreateStaging(BuildPlan plan)
+    {
+        RequireBuildPath(plan.Staging);
+        Directory.CreateDirectory(plan.Staging);
+    }
+
+    // Runs the Unity player build into the staging folder. Failures are recorded in the artifact state before rethrowing,
+    // and the editor's subtarget and normalized settings are restored either way.
+    static BuildReport RunPlayerBuild(BuildPlan plan, string kind, bool smoke, bool linux, bool owner, bool capacity)
+    {
         var originalSubtarget = EditorUserBuildSettings.standaloneBuildSubtarget;
-        BuildReport report;
         try
         {
-            report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            return BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ControllerSceneBuilder.ScenePath },
                 target = linux ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64,
                 subtarget = (int)(kind == "server" ? StandaloneBuildSubtarget.Server : StandaloneBuildSubtarget.Player),
-                locationPathName = Path.Combine(staging, executable),
+                locationPathName = Path.Combine(plan.Staging, plan.Executable),
                 options = smoke ? BuildOptions.Development : BuildOptions.None,
                 extraScriptingDefines = capacity ? new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS", "LAB_CAPACITY_100" } : smoke ?
                     new[] { "CAPSULE_SMOKE_TESTS", "CAPSULE_COMBAT_DIAGNOSTICS" } : owner ? new[] { "CAPSULE_COMBAT_DIAGNOSTICS" } : Array.Empty<string>()
@@ -188,9 +242,9 @@ public static partial class ControllerBuild
         }
         catch (Exception e)
         {
-            state.status = "failed";
-            state.error = e.ToString();
-            WriteArtifactState(state, directory);
+            plan.State.status = "failed";
+            plan.State.error = e.ToString();
+            WriteArtifactState(plan.State, plan.Directory);
             throw;
         }
         finally
@@ -202,86 +256,49 @@ public static partial class ControllerBuild
             }
             catch (Exception error)
             {
-                state.status = "failed";
-                state.error = error.ToString();
-                WriteArtifactState(state, directory);
+                plan.State.status = "failed";
+                plan.State.error = error.ToString();
+                WriteArtifactState(plan.State, plan.Directory);
                 throw;
             }
         }
-        if (SourceDigest() != state.sourceDigest)
-        {
-            var sourceFilesAfter = SourceFileHashes();
-            File.WriteAllLines("TestResults/source-before-build.tsv", sourceFilesBefore);
-            File.WriteAllLines("TestResults/source-after-build.tsv", sourceFilesAfter);
-            var changed = sourceFilesBefore.Except(sourceFilesAfter).Select(p => "BEFORE " + p)
-                .Concat(sourceFilesAfter.Except(sourceFilesBefore).Select(p => "AFTER " + p)).ToArray();
-            File.WriteAllLines("TestResults/source-build-drift.txt", changed);
-            state.status = "failed";
-            state.error = "Build changed qualified source/settings: " + string.Join("; ", changed) + "; rebuild from a stable workspace.";
-            WriteArtifactState(state, directory);
-            throw new InvalidOperationException(state.error);
-        }
-        state.status = report.summary.result == BuildResult.Succeeded ? "completed" : "failed";
-        state.error = report.summary.result == BuildResult.Succeeded ? null : $"{report.summary.result}: {report.summary.totalErrors} errors";
-        if (state.status != "completed")
-        {
-            WriteArtifactState(state, directory);
-            throw new InvalidOperationException(state.error);
-        }
+    }
+
+    // The qualified sources and settings must be the ones hashed before the build started.
+    static void RequireSourceStable(BuildPlan plan)
+    {
+        if (SourceDigest() == plan.State.sourceDigest) return;
+        var sourceFilesAfter = SourceFileHashes();
+        File.WriteAllLines("TestResults/source-before-build.tsv", plan.SourceFilesBefore);
+        File.WriteAllLines("TestResults/source-after-build.tsv", sourceFilesAfter);
+        var changed = plan.SourceFilesBefore.Except(sourceFilesAfter).Select(p => "BEFORE " + p)
+            .Concat(sourceFilesAfter.Except(plan.SourceFilesBefore).Select(p => "AFTER " + p)).ToArray();
+        File.WriteAllLines("TestResults/source-build-drift.txt", changed);
+        plan.State.status = "failed";
+        plan.State.error = "Build changed qualified source/settings: " + string.Join("; ", changed) + "; rebuild from a stable workspace.";
+        WriteArtifactState(plan.State, plan.Directory);
+        throw new InvalidOperationException(plan.State.error);
+    }
+
+    // Moves the staged player into its published folder and verifies every copied byte against the staged inventory.
+    static void PublishBuild(BuildPlan plan, string kind, bool smoke, bool linux)
+    {
+        var state = plan.State;
+        var directory = plan.Directory;
+        var staging = plan.Staging;
         try
         {
-            if (kind == "client" && !smoke && !string.IsNullOrWhiteSpace(clientEndpoint))
+            if (kind == "client" && !smoke && !string.IsNullOrWhiteSpace(plan.ClientEndpoint))
             {
-                File.WriteAllText(Path.Combine(staging, "client-endpoint.txt"), clientEndpoint);
+                File.WriteAllText(Path.Combine(staging, "client-endpoint.txt"), plan.ClientEndpoint);
             }
-            state.files = Directory.GetFiles(staging, "*", SearchOption.AllDirectories)
-                .OrderBy(path => path, StringComparer.Ordinal)
-                .Select(path =>
-                {
-                    using var hash = SHA256.Create();
-                    using var stream = File.OpenRead(path);
-                    return new BuildFile
-                    {
-                        path = path.Substring(staging.Length + 1).Replace('\\', '/'),
-                        bytes = stream.Length,
-                        sha256 = BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").ToLowerInvariant()
-                    };
-                }).ToArray();
+            state.files = InventoryStaging(staging);
             WriteArtifactState(state, staging);
             RequireBuildPath(directory);
             var previous = directory + ".previous-" + Guid.NewGuid().ToString("N");
             RequireBuildPath(previous);
-            // A directory handle can survive both a build and a prior inspection.
-            // Keep the destination directory in place; its manifest is already
-            // invalid, so no runner may use a partially published tree.
-            var inventory = new HashSet<string>(state.files.Select(file => file.path), StringComparer.OrdinalIgnoreCase);
-            Directory.CreateDirectory(directory);
-            foreach (var oldFile in Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
-            {
-                var relative = oldFile.Substring(directory.Length + 1).Replace('\\', '/');
-                if (relative == "build-manifest.json" || inventory.Contains(relative))
-                    continue;
-                var retained = Path.Combine(previous, relative);
-                RequireBuildPath(retained);
-                Directory.CreateDirectory(Path.GetDirectoryName(retained));
-                File.Move(oldFile, retained);
-            }
-            foreach (var file in state.files)
-            {
-                var target = Path.Combine(directory, file.path);
-                Directory.CreateDirectory(Path.GetDirectoryName(target));
-                File.Copy(Path.Combine(staging, file.path), target, true);
-                if (linux && string.Equals(file.path, executable, StringComparison.Ordinal) &&
-                    Application.platform == RuntimePlatform.LinuxEditor)
-                {
-                    EnsureExecutableBit(target);
-                }
-                using var hash = SHA256.Create();
-                using var copied = File.OpenRead(target);
-                var digest = BitConverter.ToString(hash.ComputeHash(copied)).Replace("-", "").ToLowerInvariant();
-                if (copied.Length != file.bytes || digest != file.sha256)
-                    throw new InvalidOperationException("Published player file differs from staging: " + file.path);
-            }
+            RetireUnlistedFiles(directory, previous, state.files);
+            CopyPublishedFiles(plan, linux);
             if (Directory.GetFiles(directory, "*", SearchOption.AllDirectories).Length != state.files.Length + 1)
                 throw new InvalidOperationException("Published player inventory contains unexpected files.");
             WriteArtifactState(state, directory);
@@ -294,7 +311,63 @@ public static partial class ControllerBuild
             WriteArtifactState(state, directory);
             throw;
         }
-        return state.artifact;
+    }
+
+    static BuildFile[] InventoryStaging(string staging)
+    {
+        return Directory.GetFiles(staging, "*", SearchOption.AllDirectories)
+            .OrderBy(path => path, StringComparer.Ordinal)
+            .Select(path =>
+            {
+                using var hash = SHA256.Create();
+                using var stream = File.OpenRead(path);
+                return new BuildFile
+                {
+                    path = path.Substring(staging.Length + 1).Replace('\\', '/'),
+                    bytes = stream.Length,
+                    sha256 = BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").ToLowerInvariant()
+                };
+            }).ToArray();
+    }
+
+    // Files from an earlier publish that this build does not ship move to a retained folder; the manifest is rewritten.
+    static void RetireUnlistedFiles(string directory, string previous, BuildFile[] files)
+    {
+        // A directory handle can survive both a build and a prior inspection.
+        // Keep the destination directory in place; its manifest is already
+        // invalid, so no runner may use a partially published tree.
+        var inventory = new HashSet<string>(files.Select(file => file.path), StringComparer.OrdinalIgnoreCase);
+        Directory.CreateDirectory(directory);
+        foreach (var oldFile in Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
+        {
+            var relative = oldFile.Substring(directory.Length + 1).Replace('\\', '/');
+            if (relative == "build-manifest.json" || inventory.Contains(relative))
+                continue;
+            var retained = Path.Combine(previous, relative);
+            RequireBuildPath(retained);
+            Directory.CreateDirectory(Path.GetDirectoryName(retained));
+            File.Move(oldFile, retained);
+        }
+    }
+
+    static void CopyPublishedFiles(BuildPlan plan, bool linux)
+    {
+        foreach (var file in plan.State.files)
+        {
+            var target = Path.Combine(plan.Directory, file.path);
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            File.Copy(Path.Combine(plan.Staging, file.path), target, true);
+            if (linux && string.Equals(file.path, plan.Executable, StringComparison.Ordinal) &&
+                Application.platform == RuntimePlatform.LinuxEditor)
+            {
+                EnsureExecutableBit(target);
+            }
+            using var hash = SHA256.Create();
+            using var copied = File.OpenRead(target);
+            var digest = BitConverter.ToString(hash.ComputeHash(copied)).Replace("-", "").ToLowerInvariant();
+            if (copied.Length != file.bytes || digest != file.sha256)
+                throw new InvalidOperationException("Published player file differs from staging: " + file.path);
+        }
     }
 
     static void EnsureExecutableBit(string path)
