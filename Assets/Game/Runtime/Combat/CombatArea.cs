@@ -105,73 +105,12 @@ namespace CapsuleGame.Combat
             return d.Area==AreaMode.Ring?CombatShape.Ring(position+Vector3.up,Mathf.Max(0,s.previousRadius-.25f),s.radius+.25f,d.areaHeight):
                 AbilityDefinitions.AreaShape(d,position);
         }
+        // Copy-in, the step over the working copy (CombatAreaRules), copy-out. CombatShotWorld runs this in objectId order.
         public void Step(CombatWorld world,ulong tick)
         {
             CombatShotWorld.Load(this,currentState);
-            StepEntity(world,tick);
+            CombatAreaRules.Step(world,this,tick);
             CombatShotWorld.Store(this,ref currentState);
-        }
-        void StepEntity(CombatWorld world,ulong tick)
-        {
-            ref var s=ref CombatShotWorld.Area(this);
-            if(!s.initialized)return;
-            var source=world.FindActor(s.source.id);
-            var definition=AbilityDefinitions.AreaDefinition(s.definition);
-            if(!source||!s.CanContinue(source.Key,source.State.Alive))
-            {
-                s.initialized=false;
-                world.Delete(this);
-                return;
-            }
-            if(s.stepped&&tick<=s.lastStepTick)return;
-            if(definition.Area==AreaMode.Sustained&&
-                (source.State.phase!=CastPhase.Channel||source.State.activations!=s.activation||source.State.definition!=s.definition))
-            {
-                s.initialized=false;
-                world.Delete(this);
-                return;
-            }
-            if(definition.Area==AreaMode.Sustained&&definition.followSpeed>0)
-            {
-                var next=Vector3.MoveTowards(transform.position,source.State.aim,definition.followSpeed/ControllerContract.TickRate);
-                if(AbilitySimulation.ValidPlacement(source.transform.position,next,definition.spec.range))
-                    transform.position=next;
-            }
-            if(definition.Area==AreaMode.Trap&&!s.triggered&&tick>=s.nextPulse&&tick<s.expires)
-            {
-                s.nextPulse=tick+(ulong)definition.spec.pulse;
-                if(world.AreaTrigger(source,transform.position+Vector3.up,out var failure))
-                {
-                    s.triggered=true;
-                    s.detonate=tick+6;
-                }
-                if(failure!=CombatFailure.None)
-                {
-                    s.initialized=false;
-                    world.Trace(source,s.activation,definition.spec.id,ShapeOf(s,transform.position),default,failure,sourceKey:s.source,
-                        definition:s.definition);
-                    world.Delete(this);
-                    return;
-                }
-            }
-            bool emit=s.Advance(tick);
-            if(emit&&definition.Area==AreaMode.Sustained)
-            {
-                if(source.State.mana<definition.spec.cost)
-                {
-                    AbilitySimulation.Cancel(ref source.State,tick);
-                    AbilitySimulation.Reject(ref source.State,CombatFailure.Resource);
-                    s.initialized=false;
-                    world.Delete(this);
-                    return;
-                }
-                source.State.mana-=definition.spec.cost;
-                source.State.pulses++;
-            }
-            if(emit&&!world.OverlapAttackLedger(source,s.source,s.activation,definition.spec.id,ShapeOf(s,transform.position),definition.spec.damage,0,
-                definition.Area==AreaMode.Ring,ref s.victims,s.modifier,s.pulse,s.definition))
-                s.initialized=false;
-            if(!s.initialized)world.Delete(this);
         }
         public void Abort(CombatWorld world)
         {

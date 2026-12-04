@@ -20,13 +20,13 @@ namespace CapsuleGame.Combat
         public bool working;
     }
 
-    // The ECS side of bolts and areas. An entity lives from OnEnable (or Initialize) to OnDisable, the span of the Instances
-    // registries. Stepping keeps the objectId order of the golden. Physics queries and hierarchy create and delete stay on
-    // the GameObjects; they are documented exceptions, not part of this world.
+    // The ECS side of bolts and areas, in CombatEcs's world. An entity lives from OnEnable (or Initialize) to OnDisable, the span
+    // of the Instances registries. Stepping keeps the objectId order of the golden. The GameObjects keep their transforms, their
+    // PurrNet identity and the physics queries; spawn and delete stay with PurrNet.
     public static class CombatShotWorld
     {
-        static World _world;
         static EntityQuery _boltQuery, _areaQuery;
+        static int _seen;
         static readonly Dictionary<CombatProjectile, Entity> BoltEntity = new Dictionary<CombatProjectile, Entity>();
         static readonly Dictionary<Entity, CombatProjectile> BoltOf = new Dictionary<Entity, CombatProjectile>();
         static readonly Dictionary<CombatArea, Entity> AreaEntity = new Dictionary<CombatArea, Entity>();
@@ -39,24 +39,21 @@ namespace CapsuleGame.Combat
         public static Dictionary<CombatProjectile, Entity>.KeyCollection LiveBolts => BoltEntity.Keys;
         public static Dictionary<CombatArea, Entity>.KeyCollection LiveAreas => AreaEntity.Keys;
 
-        static bool Alive => _world != null && _world.IsCreated;
+        static bool Alive => CombatEcs.Alive;
 
         static EntityManager Entities
         {
             get
             {
-                if (!Alive)
+                var manager = CombatEcs.Manager;
+                if (CombatEcs.Replaced(ref _seen))
                 {
-                    // A world that was disposed took its entities with it, so the registries that point at them go too.
-                    BoltEntity.Clear();
-                    BoltOf.Clear();
-                    AreaEntity.Clear();
-                    AreaOf.Clear();
-                    _world = new World("Combat shots");
-                    _boltQuery = _world.EntityManager.CreateEntityQuery(typeof(BoltState));
-                    _areaQuery = _world.EntityManager.CreateEntityQuery(typeof(AreaState));
+                    // A replaced world took its entities with it, so the registries that point at them go too.
+                    Forget();
+                    _boltQuery = manager.CreateEntityQuery(typeof(BoltState));
+                    _areaQuery = manager.CreateEntityQuery(typeof(AreaState));
                 }
-                return _world.EntityManager;
+                return manager;
             }
         }
 
@@ -137,6 +134,7 @@ namespace CapsuleGame.Combat
         // The bolts that step this tick, in objectId order. Stepping and the overflow abort read this list.
         public static void GatherBolts(ICombatNetwork network)
         {
+            _ = Entities; // Ensures the query exists for this world.
             _boltCount = 0;
             if (!Alive) return;
             using var entities = _boltQuery.ToEntityArray(Allocator.Temp);
@@ -156,6 +154,7 @@ namespace CapsuleGame.Combat
 
         public static void GatherAreas(ICombatNetwork network)
         {
+            _ = Entities; // Ensures the query exists for this world.
             _areaCount = 0;
             if (!Alive) return;
             using var entities = _areaQuery.ToEntityArray(Allocator.Temp);
@@ -194,10 +193,20 @@ namespace CapsuleGame.Combat
                 if (AreaOrder[i]) AreaOrder[i].Abort(world);
         }
 
+        // Drops every bolt and area entity and the registries that point at them. CombatEcs calls this when it drops the world.
         public static void Reset()
         {
-            if (_world != null && _world.IsCreated) _world.Dispose();
-            _world = null;
+            if (Alive)
+            {
+                var manager = CombatEcs.Manager;
+                manager.DestroyEntity(manager.CreateEntityQuery(typeof(BoltState)));
+                manager.DestroyEntity(manager.CreateEntityQuery(typeof(AreaState)));
+            }
+            Forget();
+        }
+
+        static void Forget()
+        {
             BoltEntity.Clear();
             BoltOf.Clear();
             AreaEntity.Clear();
@@ -207,9 +216,6 @@ namespace CapsuleGame.Combat
             _boltCount = 0;
             _areaCount = 0;
         }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetRegistry() => Reset();
 
         static Entity EnsureBolt(CombatProjectile bolt)
         {

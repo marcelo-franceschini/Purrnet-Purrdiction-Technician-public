@@ -133,22 +133,24 @@ public static class AbilityNextChecks
             wall.transform.localScale=new Vector3(4,3,.15f);
             Physics.SyncTransforms();
             var flags=BindingFlags.Instance|BindingFlags.NonPublic;
-            var countField=typeof(CombatWorld).GetField("_hitCount",flags);
-            var hitsField=typeof(CombatWorld).GetField("_hits",flags);
             var gather=typeof(CombatWorld).GetMethod("GatherActors",flags);
             gather.Invoke(world,null);
-            CombatHit[] Hits()=>((CombatHit[])hitsField.GetValue(world)).Take((int)countField.GetValue(world)).ToArray();
+            CombatHit[] Hits()=>Enumerable.Range(0,world.PendingHitCount).Select(world.PendingHit).ToArray();
+            CombatActor[] Targets()=>Enumerable.Range(0,world.PendingHitCount).Select(world.PendingHitTarget).ToArray();
             void Clear()
             {
-                countField.SetValue(world,0);
+                world.ClearPendingHits();
                 CombatQueries.BeginPass();
             }
             void Apply()
             {
-                foreach(var hit in Hits())
+                var targets=Targets();
+                var pending=Hits();
+                for(int i=0;i<pending.Length;i++)
                 {
-                    CombatEffects.Apply(ref hit.target.State,hit.damage,hit.slow,hit.stun,hit.knock,100);
-                    ModifierEffects.Apply(ref hit.target.State,hit.modifier,hit.sourceKey,100);
+                    var hit=pending[i];
+                    CombatEffects.Apply(ref targets[i].State,hit.damage,hit.slow,hit.stun,hit.knock,100);
+                    ModifierEffects.Apply(ref targets[i].State,hit.modifier,hit.sourceKey,100);
                 }
             }
             var shape=CombatShape.Ray(p+Vector3.up,p+Vector3.up+Vector3.forward*10,.15f);
@@ -156,7 +158,7 @@ public static class AbilityNextChecks
             VictimSet victims=default;
             Clear();
             int accepted=world.SegmentAttack(source,source.Key,1,pierce,shape,15,ModifierId.Stun,ref victims,out var blocker,out var failure);
-            Check("piercing hits both enemies before solid wall",accepted==2&&blocker.world&&failure==CombatFailure.None&&Hits().Select(h=>h.target.ObjectId)
+            Check("piercing hits both enemies before solid wall",accepted==2&&blocker.world&&failure==CombatFailure.None&&Targets().Select(t=>t.ObjectId)
                 .SequenceEqual(new uint[]{2,3}));
             Apply();
             Check("piercing applies damage and modifier without passing wall",first.State.damageReceived==15&&second.State.damageReceived==15&&behind.State
@@ -277,7 +279,7 @@ public static class AbilityNextChecks
             Check("beam aim obeys per-tick angular ceiling",Vector3.Angle(Vector3.forward,s.direction)<=1.501f&&Vector3.Angle(Vector3.forward,s
                 .direction)>1.4f);
             source.State=s;
-            typeof(CombatWorld).GetMethod("RayAttack",flags).Invoke(world,new object[]{source});
+            CombatPhases.Ray(world,source);
             Check("world does not overwrite limited beam direction",Vector3.Angle(Vector3.forward,source.State.direction)<=1.501f);
 
             source.transform.position=p;
@@ -366,8 +368,6 @@ public static class AbilityNextChecks
     {
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
         var melee = typeof(CombatWorld).GetMethod("MeleeAttack", flags);
-        var hitCount = typeof(CombatWorld).GetField("_hitCount", flags);
-        var hits = (CombatHit[])typeof(CombatWorld).GetField("_hits", flags).GetValue(world);
         var capsule = source.GetComponent<CharacterController>();
         void Place(Vector3 point)
         {
@@ -378,7 +378,7 @@ public static class AbilityNextChecks
         }
         void Clear()
         {
-            hitCount.SetValue(world, 0);
+            world.ClearPendingHits();
             CombatQueries.BeginPass();
         }
         int Sweep(AbilityDefinition definition)
@@ -388,13 +388,13 @@ public static class AbilityNextChecks
             {
                 Clear();
                 melee.Invoke(world, new object[] { source, tick });
-                int count = (int)hitCount.GetValue(world);
+                int count = world.PendingHitCount;
                 for (int i = 0; i < count; i++)
-                    if (hits[i].target == target) delivered += hits[i].damage;
+                    if (world.PendingHitTarget(i) == target) delivered += world.PendingHit(i).damage;
                 // Repeating the same query may not repeat a victim's damage.
                 melee.Invoke(world, new object[] { source, tick });
                 check(definition.key + " repeated weapon pass is inert at " + tick,
-                    (int)hitCount.GetValue(world) == count && CombatQueries.Overflows == 0);
+                    world.PendingHitCount == count && CombatQueries.Overflows == 0);
             }
             return delivered;
         }

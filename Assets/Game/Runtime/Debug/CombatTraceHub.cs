@@ -211,13 +211,13 @@ namespace CapsuleGame.Combat
             }
             Emit(world,record);
         }
-        public static void Effect(CombatWorld world,in CombatHit hit,int damage)
+        public static void Effect(CombatWorld world,in CombatHit hit,int damage,CombatActor target)
         {
-            if(!Enabled||!hit.target)return;
+            if(!Enabled||!target)return;
             Emit(world,new CombatTraceRecord {effect=true,actor=hit.sourceKey.id,life=hit.sourceKey.life,activation=hit.activation,
                 ability=hit.ability,definition=hit.definition,pulse=hit.pulse,emission=hit.emission,pass=hit.pass,target=hit.targetKey.id,targetLife=hit
-                    .targetKey.life,damage=damage,health=hit.target.State.health,shield=hit.target.State.shield,
-                hasTargetShape=hit.target.hurtbox,targetShape=hit.target.hurtbox?hit.target.hurtbox.Shape:default});
+                    .targetKey.life,damage=damage,health=target.State.health,shield=target.State.shield,
+                hasTargetShape=target.hurtbox,targetShape=target.hurtbox?target.hurtbox.Shape:default});
         }
         public static void Flush()
         {

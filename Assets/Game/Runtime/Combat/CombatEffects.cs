@@ -1,10 +1,13 @@
+using Unity.Entities;
 using UnityEngine;
 
 namespace CapsuleGame.Combat
 {
-    public struct CombatHit
+    // One damage hit of a step. It is unmanaged, so it lives in the step entity's buffer (CombatStepWorld.Hits). The actors
+    // it refers to are kept beside the buffer by CombatWorld: a disabled actor stays a target until its step ends, and the
+    // actor registry no longer lists it.
+    public struct CombatHit : IBufferElementData
     {
-        public CombatActor source,target;
         public ActorKey sourceKey,targetKey;
         public uint activation;
         public AbilityId ability;

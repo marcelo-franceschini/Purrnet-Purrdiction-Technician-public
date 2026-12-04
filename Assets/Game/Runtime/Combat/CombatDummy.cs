@@ -1,5 +1,6 @@
 using PurrNet.Packing;
 using PurrNet.Prediction;
+using Unity.Entities;
 using UnityEngine;
 
 namespace CapsuleGame.Combat
@@ -7,7 +8,7 @@ namespace CapsuleGame.Combat
     [RequireComponent(typeof(PredictedTransform),typeof(CombatActor),typeof(CharacterController))]
     public sealed class CombatDummy : PredictedIdentity<CombatDummy.Data>
     {
-        public struct Data : IPredictedData<Data>, IDuplicate<Data>
+        public struct Data : IPredictedData<Data>, IDuplicate<Data>, IComponentData
         {
             public CapsuleMotor.MoveState motion;
             public Vector3 home;
@@ -19,6 +20,7 @@ namespace CapsuleGame.Combat
         public bool Moving=>moving;
         CharacterController _capsule;
         CombatActor _actor;
+        Entity _dummy;
         void Awake()
         {
             _capsule=GetComponent<CharacterController>();
@@ -27,9 +29,15 @@ namespace CapsuleGame.Combat
         }
         protected override Data GetInitialState()=>new Data {motion=new CapsuleMotor.MoveState {combat=CombatState.Initial(),spawn=transform.position,
             facing=Vector3.right},home=transform.position,movingRight=true};
+        // PurrNet calls this once per identity and tick. The step runs in CombatDummyStepSystem on this
+        // dummy's ECS entity; the predicted state goes in and comes back out, so rollback sees the same values.
         protected override void Simulate(ref Data state,float delta)
         {
-            ulong tick=CombatNetwork.For(this).LocalTickInContext;
+            if(!CombatDummyWorld.Exists(_dummy))_dummy=CombatDummyWorld.Create(this);
+            CombatDummyWorld.Step(_dummy,ref state,delta,CombatNetwork.For(this).LocalTickInContext);
+        }
+        internal void StepSimulation(ref Data state,float delta,ulong tick)
+        {
             ref var combat=ref state.motion.combat;
             AbilitySimulation.Begin(ref combat,default,true,tick,transform.position,false,false,false,0);
             if(AbilitySimulation.Respawn(ref combat,tick))
@@ -55,6 +63,7 @@ namespace CapsuleGame.Combat
             }
             if(_actor&&CombatWorld.Current)CombatWorld.Current.SpawnPending(_actor);
         }
+        protected override void Destroyed()=>CombatDummyWorld.Destroy(ref _dummy);
         protected override Data Interpolate(Data from,Data to,float t)=>to;
     }
 }

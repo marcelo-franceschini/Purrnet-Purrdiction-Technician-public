@@ -1,4 +1,3 @@
-using System;
 using PurrNet;
 using PurrNet.Prediction;
 using Unity.Profiling;
@@ -32,14 +31,7 @@ namespace CapsuleGame.Combat
 #if UNITY_EDITOR || CAPSULE_COMBAT_DIAGNOSTICS
         public Shader diagnosticShader;
 #endif
-        readonly CombatActor[] _actors = new CombatActor[CombatContract.MaxActors];
-        readonly CombatHit[] _hits = new CombatHit[CombatContract.HitBudget];
-        readonly CombatHitSet _hitSet = new CombatHitSet();
-        readonly VictimSet[] _victimsBefore = new VictimSet[CombatContract.MaxActors];
-        readonly CombatProjectile[] _spawned = new CombatProjectile[CombatContract.MaxBoltsPerActor];
-        int _actorCount, _hitCount;
-        bool _hitOverflow;
-        public int ActorCount => _actorCount;
+        public int ActorCount => CombatStepWorld.ActorCount;
         public int LastQueryWork
         {
             get;
@@ -85,9 +77,12 @@ namespace CapsuleGame.Combat
         protected override void LateSimulate(ref Data state, float delta) => Step(delta);
         public CombatActor FindActor(uint id)
         {
-            for (int i = 0; i < _actorCount; i++)
-            if (_actors[i] && _actors[i].ObjectId == id)
-                return _actors[i];
+            for (int i = 0; i < CombatStepWorld.ActorCount; i++)
+            {
+                var actor = CombatStepWorld.ActorAt(i);
+                if (actor && actor.ObjectId == id)
+                    return actor;
+            }
             return null;
         }
         public double RayHistory(uint actorId, ulong capturedTick, ulong currentTick)
@@ -154,27 +149,21 @@ namespace CapsuleGame.Combat
             }
             return true;
         }
+        // The actors that take part in this step, gathered in objectId order into CombatStepWorld.
         void GatherActors()
         {
-            _actorCount = 0;
+            CombatStepWorld.ClearActors();
             for (int i = 0; i < CombatActor.Actors.Count; i++)
             {
                 var a = CombatActor.Actors[i];
                 if (!a || !a.Participates(Network))
                     continue;
-                if (_actorCount >= _actors.Length)
-                    throw new InvalidOperationException("Combat actor limit exceeded.");
-                int at = _actorCount++;
-                while (at > 0 && _actors[at - 1].ObjectId > a.ObjectId)
-                {
-                    _actors[at] = _actors[at - 1];
-                    at--;
-                }
-                _actors[at] = a;
+                CombatStepWorld.InsertActor(a);
             }
         }
         static readonly ProfilerMarker StepMarker = new ProfilerMarker("CombatWorld.Step");
 
+        // One step: copy the actors' predicted state into their components, run the phase systems, copy the state back out.
         public void Step(float delta)
         {
             using var stepScope = StepMarker.Auto();
@@ -182,110 +171,30 @@ namespace CapsuleGame.Combat
             ulong tick = network.LocalTickInContext;
             if (!currentState.BeginTick(tick))
                 return;
-            _hitSet.Begin();
+            CombatStepWorld.HitSet.Begin();
             GatherActors();
-            _hitCount = 0;
-            _hitOverflow = false;
-            CombatQueries.BeginPass();
-            for (int i = 0; i < _actorCount; i++)
-                _victimsBefore[i] = _actors[i].State.victims;
-#if UNITY_EDITOR || CAPSULE_COMBAT_DIAGNOSTICS
-            CombatTraceHub.BeginPass();
-#endif
-            Physics.SyncTransforms();
-            for (int i = 0; i < _actorCount; i++)
+            try
             {
-                var a = _actors[i];
-                if (!a.Stepped(network) || !a.State.Alive)
-                    continue;
-                ref var s = ref a.State;
-                if (s.phase == CastPhase.Active && s.ability == AbilityId.Strike)
-                {
-                    MeleeAttack(a,tick);
-                }
-                if (!s.pending)
-                    continue;
-                if ((s.ability == AbilityId.Ray || s.ability == AbilityId.Channel) &&
-                    AbilityDefinitions.Get(s.ability,s.definition).Delivery == AbilityDelivery.Line)
-                {
-                    s.pending = false;
-                    RayAttack(a);
-                }
+                LoadActors();
+                CombatStepWorld.Run(this, tick, delta);
             }
-            CombatShotWorld.GatherBolts(network);
-            CombatShotWorld.StepBolts(this, delta);
-            CombatShotWorld.GatherAreas(network);
-            CombatShotWorld.StepAreas(this, tick);
-            if (!_hitOverflow)
+            finally
             {
-                int retained = 0;
-                for (int i = 0; i < _hitCount; i++)
-                {
-                    var inserted = _hitSet.Add(_hits[i]);
-                    if (inserted == CombatHitSet.Result.Duplicate)
-                    {
-                        currentState.duplicateHits++;
-                        continue;
-                    }
-                    if (inserted == CombatHitSet.Result.Full)
-                    {
-                        _hitOverflow = true;
-                        break;
-                    }
-                    _hits[retained++] = _hits[i];
-                }
-                _hitCount = retained;
+                StoreActors();
             }
-            if (!_hitOverflow)
-            {
-                for (int i = 0; i < _hitCount; i++)
-                {
-                    var h = _hits[i];
-                    if (!h.target || !h.target.Key.Same(h.targetKey))
-                        continue;
-                    int applied = CombatEffects.Apply(ref h.target.State, h.damage, h.slow, h.stun, h.knock, tick);
-                    ModifierEffects.Apply(ref h.target.State, h.modifier, h.sourceKey, tick);
-#if UNITY_EDITOR || CAPSULE_COMBAT_DIAGNOSTICS
-                    CombatTraceHub.Effect(this,h,applied);
-#endif
-                    if (applied > 0)
-                    {
-                        currentState.hits++;
-                        if (h.source)
-                        {
-                            h.source.State.hits++;
-                            h.source.State.damageDealt += (uint)applied;
-                        }
-                    }
-                }
-            }
-            else
-            {
-                currentState.overflows++;
-                for (int i = 0; i < _actorCount; i++)
-                    _actors[i].State.victims = _victimsBefore[i];
-                CombatShotWorld.AbortGathered(this);
-            }
-            if (CombatQueries.Overflows > 0)
-                currentState.overflows += (uint)CombatQueries.Overflows;
-            for (int i = 0; i < _actorCount; i++)
-            {
-                var target = _actors[i];
-                if (!target.Stepped(network))
-                    continue;
-                int applied = ModifierEffects.TickDot(ref target.State, tick, out var sourceKey);
-                if (applied <= 0)
-                    continue;
-                currentState.hits++;
-                var source = FindActor(sourceKey.id);
-                if (source && source.State.life == sourceKey.life)
-                {
-                    source.State.hits++;
-                    source.State.damageDealt += (uint)applied;
-                }
-            }
-            LastQueryWork = CombatQueries.Work;
         }
+        void LoadActors()
+        {
+            for (int i = 0; i < CombatStepWorld.ActorCount; i++)
+                CombatActorWorld.Load(CombatStepWorld.ActorAt(i));
+        }
+
+        void StoreActors()
+        {
+            for (int i = 0; i < CombatStepWorld.ActorCount; i++)
+                CombatActorWorld.Store(CombatStepWorld.ActorAt(i));
+        }
+
         public void Delete(PredictedIdentity identity) => Network.Delete(identity);
         public void Trace(CombatActor source, uint activation, AbilityId ability, CombatShape shape, CombatContact hit, CombatFailure failure,
             double history = -1, ActorKey? sourceKey = null, AbilityDefinitionId definition = AbilityDefinitionId.None, uint pulse = 0, byte emission = 0,
@@ -295,5 +204,17 @@ namespace CapsuleGame.Combat
             CombatTraceHub.Record(this,sourceKey??(source?source.Key:default),activation,ability,shape,hit,failure,history,definition,pulse,emission,pass);
 #endif
         }
+
+        // The hits of the step in progress, for the checks that read them after a phase call.
+        public int PendingHitCount => CombatStepWorld.Hits.Length;
+        public CombatHit PendingHit(int index) => CombatStepWorld.Hits[index];
+        public CombatActor PendingHitTarget(int index) => CombatStepWorld.HitTarget(index);
+        public void ClearPendingHits() => CombatStepWorld.TruncateHits(0);
+
+        // Counters the phases update. They are PurrNet state, so they change only through this world.
+        internal void RecordHit() => currentState.hits++;
+        internal void RecordDuplicateHit() => currentState.duplicateHits++;
+        internal void RecordOverflow(uint count) => currentState.overflows += count;
+        internal void RecordQueryWork(int work) => LastQueryWork = work;
     }
 }
