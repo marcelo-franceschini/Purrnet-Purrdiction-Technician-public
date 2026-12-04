@@ -1,6 +1,6 @@
 # Revisão Clean Code: `Assets/Game/Editor`
 
-**Repositório:** `/home/boss/Desktop/Purrnet-Purrdiction-Technician` (branch `refactor/clean-architecture`)
+**Repositório:** checkout local do projeto (branch `refactor/clean-architecture`)
 **Snapshot:** HEAD `3c72c92` (commit `test(golden): add the deterministic golden master of the simulation core`, 07:49:37). Os 26 arquivos de `Assets/Game/Editor` fora de `GoldenMasterChecks.cs` são iguais ao HEAD. `GoldenMasterChecks.cs` tem um diff não commitado (11:02, ver nota no cabeçalho), que esta análise não cobre. Hash agregado de `cs+meta+asmdef` no snapshot do HEAD: `501602532b1231ee`.
 **Escopo:** 27 arquivos `.cs` (3829 linhas). O pedido citava 26; o 27º, `GoldenMasterChecks.cs`, entrou no HEAD durante a revisão e foi incluído.
 **Natureza:** somente leitura. Nenhum C# ou outro arquivo do projeto foi alterado. Nenhum Unity foi executado. Os defeitos da seção 5 foram inferidos por leitura e não reproduzidos.
