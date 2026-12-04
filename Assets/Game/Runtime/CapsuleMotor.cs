@@ -1,4 +1,5 @@
 using PurrNet.Prediction;
+using Unity.Entities;
 using UnityEngine;
 using CapsuleGame.Combat;
 
@@ -20,7 +21,7 @@ namespace CapsuleGame
             public CombatInput combat;
             public void Dispose() { }
         }
-        public struct MoveState : IPredictedData<MoveState>
+        public struct MoveState : IPredictedData<MoveState>, IComponentData
         {
             public Vector3 velocity, facing, dashDirection, spawn;
             public float vertical, cooldown, dashLeft, coyote, jumpBuffer, detach;
