@@ -19,9 +19,8 @@ namespace CapsuleGame
         const float MaxTimeoutSeconds = 60f;
         const float ConnectTimeoutGraceSeconds = 1.5f;
 
-#if !UNITY_SERVER
+        // Serialized in every build so the editor and the player agree on the layout the scene was saved with.
         [SerializeField] int clientFrameRate = 120;
-#endif
 
         readonly List<string> _recentTransportErrors = new List<string>(MaxRememberedTransportErrors);
         NetworkManager _network;
