@@ -11,6 +11,33 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
+// Edit Mode stand-in for the combat network. Abort reaches only Delete, which runs the release that OnDisable would run.
+sealed class AbilityExampleAbortNetwork : ICombatNetwork
+{
+    public bool IsServer => true;
+    public bool IsVerified => true;
+    public bool IsRunning => false;
+    public ulong LocalTickInContext => 0;
+    public double LagCompensationTick(PurrNet.PlayerID? player, ulong tick) => tick;
+    public bool TryResolveHistory(double predictionTick, out double colliderTick)
+    {
+        colliderTick = predictionTick;
+        return false;
+    }
+    public bool TryHistoricalCollider(double predictionTick, Collider collider, out HistoricalCollider sample, out double colliderTick)
+    {
+        sample = default;
+        colliderTick = predictionTick;
+        return false;
+    }
+    public int RaycastHistory(double predictionTick, Ray ray, RaycastHit[] hits, float length, int mask) => 0;
+    public T Spawn<T>(GameObject prefab, Vector3 position, Quaternion rotation, PurrNet.PlayerID? owner) where T : Component => null;
+    public void Delete(PurrNet.Prediction.PredictedIdentity identity)
+    {
+        if (identity is CombatProjectile bolt) CombatShotWorld.Unbind(bolt, ref bolt.currentState);
+    }
+}
+
 public static class AbilityExampleChecks
 {
     public static string Run()
@@ -268,6 +295,49 @@ public static class AbilityExampleChecks
             Check("waiting blizzard reserves the per-source slot", !world.Capacity(0, AbilityId.GroundBox, AbilityDefinitionId.Blizzard));
             Check("another caster retains its own field slot", world.Capacity(1, AbilityId.GroundBox, AbilityDefinitionId.Blizzard));
             CombatArea.Instances.Remove(field);
+            CombatShotWorld.Unbind(field);
+            // The ECS working copy: the identity's state changes only through Store, and a release mid-step hands the working copy
+            // back. A release between steps keeps what PurrNet wrote to currentState. Edit Mode runs no hooks, so Initialize binds.
+            var shot = new GameObject("Working copy bolt").AddComponent<CombatProjectile>();
+            shot.Initialize(new CombatProjectile.Data { activation = 7, damage = 3, left = 5, initialized = true });
+            CombatShotWorld.Load(shot, shot.Snapshot);
+            CombatShotWorld.Bolt(shot).left = 2;
+            Check("bolt working copy stays out of currentState until stored", shot.Snapshot.left == 5);
+            CombatShotWorld.Store(shot, ref shot.currentState);
+            Check("bolt store copies the working copy back", shot.Snapshot.left == 2 && CombatShotWorld.IsBound(shot));
+            CombatShotWorld.Load(shot, shot.Snapshot);
+            CombatShotWorld.Bolt(shot).initialized = false;
+            CombatShotWorld.Unbind(shot, ref shot.currentState);
+            Check("bolt released mid-step hands the working copy back", !shot.Snapshot.initialized && !CombatShotWorld.IsBound(shot));
+            CombatShotWorld.Bind(shot, shot.Snapshot);
+            shot.currentState.left = 9;
+            CombatShotWorld.Unbind(shot, ref shot.currentState);
+            Check("bolt released between steps keeps the rewritten state", shot.Snapshot.left == 9);
+            UnityEngine.Object.DestroyImmediate(shot.gameObject);
+            var zone = new GameObject("Working copy area").AddComponent<CombatArea>();
+            zone.Initialize(new CombatArea.Data { activation = 3, radius = 1, previousRadius = 1, initialized = true });
+            CombatShotWorld.Load(zone, zone.Snapshot);
+            CombatShotWorld.Area(zone).radius = 4;
+            CombatShotWorld.Unbind(zone, ref zone.currentState);
+            Check("area released mid-step hands the working copy back", zone.Snapshot.radius == 4 && !CombatShotWorld.IsBound(zone));
+            UnityEngine.Object.DestroyImmediate(zone.gameObject);
+            // The overflow path aborts gathered bolts through the same Load, Delete and Store order as a step.
+            var doomed = new GameObject("Abort bolt").AddComponent<CombatProjectile>();
+            doomed.Initialize(new CombatProjectile.Data { activation = 8, damage = 1, left = 4, initialized = true });
+            var abortWorld = new GameObject("Abort fixture world").AddComponent<CombatWorld>();
+            var previousNetwork = CombatNetwork.Override;
+            CombatNetwork.Override = new AbilityExampleAbortNetwork();
+            try
+            {
+                doomed.Abort(abortWorld);
+            }
+            finally
+            {
+                CombatNetwork.Override = previousNetwork;
+            }
+            Check("abort releases the bolt with its state left off", !doomed.Snapshot.initialized && !CombatShotWorld.IsBound(doomed));
+            UnityEngine.Object.DestroyImmediate(abortWorld.gameObject);
+            UnityEngine.Object.DestroyImmediate(doomed.gameObject);
             var hitSet = new CombatHitSet();
             hitSet.Begin();
             var hit = new CombatHit { sourceKey = new ActorKey { id = 1, life = 1 }, targetKey = new ActorKey { id = 2, life = 1 }, activation = 3,

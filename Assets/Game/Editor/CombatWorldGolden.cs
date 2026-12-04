@@ -193,8 +193,14 @@ public static class CombatWorldGolden
             var problems = new List<string>();
             foreach (var scenario in Scenarios())
             {
-                try { results["combatworld." + scenario.Name] = Run(scenario); }
-                catch (InvalidOperationException e) { problems.Add(e.Message); }
+                try
+                {
+                    results["combatworld." + scenario.Name] = Run(scenario);
+                }
+                catch (InvalidOperationException e)
+                {
+                    problems.Add(e.Message);
+                }
             }
             if (problems.Count > 0) throw new InvalidOperationException(string.Join("\n", problems));
         }
@@ -341,6 +347,7 @@ public static class CombatWorldGolden
         CombatActor.Actors.Clear();
         CombatProjectile.Instances.Clear();
         CombatArea.Instances.Clear();
+        CombatShotWorld.Reset();
     }
 
     // Each cast is keyed by caster and tick. Sequences are assigned per caster in tick order, like a real client's counter.
@@ -351,7 +358,8 @@ public static class CombatWorldGolden
         foreach (var cast in scenario.Casts.OrderBy(c => c.Tick).ThenBy(c => c.Caster))
         {
             if (schedule.ContainsKey((cast.Caster, cast.Tick)))
-                throw new InvalidOperationException("Scenario " + scenario.Name + " schedules two casts for caster " + cast.Caster + " at tick " + cast.Tick + ".");
+                throw new InvalidOperationException("Scenario " + scenario.Name + " schedules two casts for caster " + cast.Caster +
+                    " at tick " + cast.Tick + ".");
             cast.Sequence = ++sequence[cast.Caster];
             schedule.Add((cast.Caster, cast.Tick), cast);
         }
@@ -428,7 +436,8 @@ public static class CombatWorldGolden
                 return;
             case Quaternion q:
                 sb.Append('(').Append(q.x.ToString("R", CultureInfo.InvariantCulture)).Append(',').Append(q.y.ToString("R", CultureInfo.InvariantCulture))
-                    .Append(',').Append(q.z.ToString("R", CultureInfo.InvariantCulture)).Append(',').Append(q.w.ToString("R", CultureInfo.InvariantCulture)).Append(')');
+                    .Append(',').Append(q.z.ToString("R", CultureInfo.InvariantCulture))
+                    .Append(',').Append(q.w.ToString("R", CultureInfo.InvariantCulture)).Append(')');
                 return;
             case Array array:
                 sb.Append('[');
@@ -508,7 +517,8 @@ public static class CombatWorldGolden
         {
             s.Casts[0].Modifier = ModifierId.DamageOverTime;
             for (ulong t = 80; t < 280; t += 40)
-                s.Casts.Add(new Cast { Tick = t, Caster = 0, Key = AbilityDefinitionId.ArcaneBolt, Trigger = TriggerKind.Press, Modifier = ModifierId.DamageOverTime, Aim = ahead });
+                s.Casts.Add(new Cast { Tick = t, Caster = 0, Key = AbilityDefinitionId.ArcaneBolt, Trigger = TriggerKind.Press,
+                    Modifier = ModifierId.DamageOverTime, Aim = ahead });
         });
         yield return Overflow();
         for (ulong seed = 1; seed <= 6; seed++) yield return Fuzz(seed);
@@ -519,7 +529,8 @@ public static class CombatWorldGolden
         var scenario = new Scenario
         {
             Name = name, Ticks = ticks,
-            MustSpawn = name.StartsWith("bolt-", StringComparison.Ordinal) || name.StartsWith("area-", StringComparison.Ordinal) || name.StartsWith("dot-", StringComparison.Ordinal)
+            MustSpawn = name.StartsWith("bolt-", StringComparison.Ordinal) || name.StartsWith("area-", StringComparison.Ordinal) ||
+                name.StartsWith("dot-", StringComparison.Ordinal)
         };
         scenario.Casts.Add(new Cast { Tick = at, Caster = caster, Key = key, Trigger = TriggerKind.Press, Aim = aim });
         return scenario;
@@ -536,7 +547,8 @@ public static class CombatWorldGolden
         var scenario = new Scenario { Name = "overflow-bolts", Ticks = 400, Casters = 2, MustSpawn = true };
         for (ulong t = 3; t < 400; t += 2)
             for (int caster = 0; caster < 2; caster++)
-                scenario.Casts.Add(new Cast { Tick = t, Caster = caster, Key = AbilityDefinitionId.FanShot, Trigger = TriggerKind.Press, Aim = new Vector3(0, 1, 6) });
+                scenario.Casts.Add(new Cast { Tick = t, Caster = caster, Key = AbilityDefinitionId.FanShot, Trigger = TriggerKind.Press,
+                    Aim = new Vector3(0, 1, 6) });
         return scenario;
     }
 
@@ -552,7 +564,10 @@ public static class CombatWorldGolden
             AbilityDefinitionId.ConeBreath, AbilityDefinitionId.ChargedOrb, AbilityDefinitionId.GroundEruption, AbilityDefinitionId.ProximityTrap,
             AbilityDefinitionId.ExpandingRing, AbilityDefinitionId.Blizzard, AbilityDefinitionId.SustainedBlizzard
         };
-        var channels = new HashSet<AbilityDefinitionId> { AbilityDefinitionId.SustainedBeam, AbilityDefinitionId.ConeBreath, AbilityDefinitionId.SustainedBlizzard };
+        var channels = new HashSet<AbilityDefinitionId>
+        {
+            AbilityDefinitionId.SustainedBeam, AbilityDefinitionId.ConeBreath, AbilityDefinitionId.SustainedBlizzard
+        };
         var charges = new HashSet<AbilityDefinitionId> { AbilityDefinitionId.ChargedOrb };
         ulong state = seed * 0x9E3779B97F4A7C15UL + 1;
         var busyUntil = new ulong[scenario.Casters];

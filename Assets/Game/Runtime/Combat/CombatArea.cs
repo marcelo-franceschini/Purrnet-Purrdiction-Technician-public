@@ -83,40 +83,51 @@ namespace CapsuleGame.Combat
         public void Initialize(Data data)
         {
             if(!shouldSkipReplaySpawnInitialization)currentState=data;
+            if(isActiveAndEnabled)CombatShotWorld.Bind(this,currentState);
         }
         public ICombatNetwork Network => CombatNetwork.For(this);
         public bool Stepped(ICombatNetwork m)=>Network==m&&(m.IsServer||m.IsVerified||isOwner);
         void OnEnable()
         {
             if(!Instances.Contains(this))Instances.Add(this);
+            CombatShotWorld.Bind(this,currentState);
         }
-        void OnDisable()=>Instances.Remove(this);
-        protected override void Simulate(ref Data state,float delta){}
-        public CombatShape Shape
+        void OnDisable()
         {
-            get
-            {
-                var d=AbilityDefinitions.AreaDefinition(currentState.definition);
-                return d.Area==AreaMode.Ring?CombatShape.Ring(transform.position+Vector3.up,Mathf.Max(0,currentState.previousRadius-.25f),currentState
-                    .radius+.25f,d.areaHeight):AbilityDefinitions.AreaShape(d,transform.position);
-            }
+            Instances.Remove(this);
+            CombatShotWorld.Unbind(this,ref currentState);
+        }
+        protected override void Simulate(ref Data state,float delta){}
+        public CombatShape Shape => ShapeOf(currentState,transform.position);
+        public static CombatShape ShapeOf(in Data s,Vector3 position)
+        {
+            var d=AbilityDefinitions.AreaDefinition(s.definition);
+            return d.Area==AreaMode.Ring?CombatShape.Ring(position+Vector3.up,Mathf.Max(0,s.previousRadius-.25f),s.radius+.25f,d.areaHeight):
+                AbilityDefinitions.AreaShape(d,position);
         }
         public void Step(CombatWorld world,ulong tick)
         {
-            if(!currentState.initialized)return;
-            var source=world.FindActor(currentState.source.id);
-            var definition=AbilityDefinitions.AreaDefinition(currentState.definition);
-            if(!source||!currentState.CanContinue(source.Key,source.State.Alive))
+            CombatShotWorld.Load(this,currentState);
+            StepEntity(world,tick);
+            CombatShotWorld.Store(this,ref currentState);
+        }
+        void StepEntity(CombatWorld world,ulong tick)
+        {
+            ref var s=ref CombatShotWorld.Area(this);
+            if(!s.initialized)return;
+            var source=world.FindActor(s.source.id);
+            var definition=AbilityDefinitions.AreaDefinition(s.definition);
+            if(!source||!s.CanContinue(source.Key,source.State.Alive))
             {
-                currentState.initialized=false;
+                s.initialized=false;
                 world.Delete(this);
                 return;
             }
-            if(currentState.stepped&&tick<=currentState.lastStepTick)return;
+            if(s.stepped&&tick<=s.lastStepTick)return;
             if(definition.Area==AreaMode.Sustained&&
-                (source.State.phase!=CastPhase.Channel||source.State.activations!=currentState.activation||source.State.definition!=currentState.definition))
+                (source.State.phase!=CastPhase.Channel||source.State.activations!=s.activation||source.State.definition!=s.definition))
             {
-                currentState.initialized=false;
+                s.initialized=false;
                 world.Delete(this);
                 return;
             }
@@ -126,49 +137,53 @@ namespace CapsuleGame.Combat
                 if(AbilitySimulation.ValidPlacement(source.transform.position,next,definition.spec.range))
                     transform.position=next;
             }
-            if(definition.Area==AreaMode.Trap&&!currentState.triggered&&tick>=currentState.nextPulse&&tick<currentState.expires)
+            if(definition.Area==AreaMode.Trap&&!s.triggered&&tick>=s.nextPulse&&tick<s.expires)
             {
-                currentState.nextPulse=tick+(ulong)definition.spec.pulse;
+                s.nextPulse=tick+(ulong)definition.spec.pulse;
                 if(world.AreaTrigger(source,transform.position+Vector3.up,out var failure))
                 {
-                    currentState.triggered=true;
-                    currentState.detonate=tick+6;
+                    s.triggered=true;
+                    s.detonate=tick+6;
                 }
                 if(failure!=CombatFailure.None)
                 {
-                    currentState.initialized=false;
-                    world.Trace(source,currentState.activation,definition.spec.id,Shape,default,failure,sourceKey:currentState.source,definition:currentState
-                        .definition);
+                    s.initialized=false;
+                    world.Trace(source,s.activation,definition.spec.id,ShapeOf(s,transform.position),default,failure,sourceKey:s.source,
+                        definition:s.definition);
                     world.Delete(this);
                     return;
                 }
             }
-            bool emit=currentState.Advance(tick);
+            bool emit=s.Advance(tick);
             if(emit&&definition.Area==AreaMode.Sustained)
             {
                 if(source.State.mana<definition.spec.cost)
                 {
                     AbilitySimulation.Cancel(ref source.State,tick);
                     AbilitySimulation.Reject(ref source.State,CombatFailure.Resource);
-                    currentState.initialized=false;
+                    s.initialized=false;
                     world.Delete(this);
                     return;
                 }
                 source.State.mana-=definition.spec.cost;
                 source.State.pulses++;
             }
-            if(emit&&!world.OverlapAttackLedger(source,currentState.source,currentState.activation,definition.spec.id,Shape,definition.spec.damage,0,
-                definition.Area==AreaMode.Ring,ref currentState.victims,currentState.modifier,currentState.pulse,currentState.definition))
-                currentState.initialized=false;
-            if(!currentState.initialized)world.Delete(this);
+            if(emit&&!world.OverlapAttackLedger(source,s.source,s.activation,definition.spec.id,ShapeOf(s,transform.position),definition.spec.damage,0,
+                definition.Area==AreaMode.Ring,ref s.victims,s.modifier,s.pulse,s.definition))
+                s.initialized=false;
+            if(!s.initialized)world.Delete(this);
         }
         public void Abort(CombatWorld world)
         {
-            if(currentState.initialized)
+            if(!CombatShotWorld.IsBound(this))return;
+            CombatShotWorld.Load(this,currentState);
+            ref var s=ref CombatShotWorld.Area(this);
+            if(s.initialized)
             {
-                currentState.initialized=false;
+                s.initialized=false;
                 world.Delete(this);
             }
+            CombatShotWorld.Store(this,ref currentState);
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]static void ResetRegistry()=>Instances.Clear();
     }

@@ -57,14 +57,20 @@ namespace CapsuleGame.Combat
         public void Initialize(Data data)
         {
             if(!shouldSkipReplaySpawnInitialization)currentState=data;
+            if(isActiveAndEnabled)CombatShotWorld.Bind(this,currentState);
         }
         public ICombatNetwork Network => CombatNetwork.For(this);
         public bool Stepped(ICombatNetwork m)=>Network==m&&(m.IsServer||m.IsVerified||isOwner);
         void OnEnable()
         {
             if(!Instances.Contains(this))Instances.Add(this);
+            CombatShotWorld.Bind(this,currentState);
         }
-        void OnDisable()=>Instances.Remove(this);
+        void OnDisable()
+        {
+            Instances.Remove(this);
+            CombatShotWorld.Unbind(this,ref currentState);
+        }
         protected override void Simulate(ref Data state,float delta){} // Only the world late pass advances shots.
         public static Vector3 EmissionDirection(Vector3 direction,AbilityDefinition definition,int emission)
         {
@@ -81,7 +87,13 @@ namespace CapsuleGame.Combat
             =>origin+velocity*seconds+Vector3.down*10*seconds*seconds;
         public void Step(CombatWorld world,float delta)
         {
-            ref var s=ref currentState;
+            CombatShotWorld.Load(this,currentState);
+            StepEntity(world,delta);
+            CombatShotWorld.Store(this,ref currentState);
+        }
+        void StepEntity(CombatWorld world,float delta)
+        {
+            ref var s=ref CombatShotWorld.Bolt(this);
             if(!s.BeginTick(Network.LocalTickInContext))return;
             var source=world.FindActor(s.source.id);
             if(!source)
@@ -232,23 +244,27 @@ namespace CapsuleGame.Combat
         }
         void Fail(CombatWorld world,CombatActor source,CombatFailure failure)
         {
-            world.Trace(source,currentState.activation,currentState.ability,CombatShape.Ray(transform.position,transform.position),default,failure,
-                sourceKey:currentState.source,definition:currentState.definition,pulse:currentState.pulse,emission:currentState.emission,pass:currentState
-                    .pass);
-            currentState.initialized=false;
+            ref var s=ref CombatShotWorld.Bolt(this);
+            world.Trace(source,s.activation,s.ability,CombatShape.Ray(transform.position,transform.position),default,failure,
+                sourceKey:s.source,definition:s.definition,pulse:s.pulse,emission:s.emission,pass:s.pass);
+            s.initialized=false;
             world.Delete(this);
         }
         public void Abort(CombatWorld world)
         {
-            if(currentState.initialized)
+            if(!CombatShotWorld.IsBound(this))return;
+            CombatShotWorld.Load(this,currentState);
+            ref var s=ref CombatShotWorld.Bolt(this);
+            if(s.initialized)
             {
-                currentState.initialized=false;
+                s.initialized=false;
                 world.Delete(this);
             }
+            CombatShotWorld.Store(this,ref currentState);
         }
         void Finish(CombatWorld world,CombatActor source,AbilityDefinition d,bool explode)
         {
-            ref var s=ref currentState;
+            ref var s=ref CombatShotWorld.Bolt(this);
             if(!s.initialized)return;
             s.initialized=false;
             if(explode)world.OverlapAttack(source,s.source,s.activation,s.ability,CombatShape.Cylinder(transform.position,2,2),s.damage,0,false,s.modifier,

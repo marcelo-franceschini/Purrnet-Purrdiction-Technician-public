@@ -33,8 +33,6 @@ namespace CapsuleGame.Combat
         public Shader diagnosticShader;
 #endif
         readonly CombatActor[] _actors = new CombatActor[CombatContract.MaxActors];
-        readonly CombatProjectile[] _shots = new CombatProjectile[CombatContract.MaxBolts];
-        readonly CombatArea[] _areas = new CombatArea[CombatContract.MaxAreas];
         readonly CombatHit[] _hits = new CombatHit[CombatContract.HitBudget];
         readonly CombatHitSet _hitSet = new CombatHitSet();
         readonly VictimSet[] _victimsBefore = new VictimSet[CombatContract.MaxActors];
@@ -125,10 +123,9 @@ namespace CapsuleGame.Combat
             if (projectile)
             {
                 int mine = 0, total = 0;
-                for (int i = 0; i < CombatProjectile.Instances.Count; i++)
+                foreach (var p in CombatShotWorld.LiveBolts)
                 {
-                    var p = CombatProjectile.Instances[i];
-                    if (!p || p.Network != Network)
+                    if (!p || !p.isActiveAndEnabled || p.Network != Network)
                         continue;
                     total++;
                     if (p.Snapshot.source.id == actorId)
@@ -139,10 +136,9 @@ namespace CapsuleGame.Combat
             if (area)
             {
                 int mine = 0, total = 0;
-                for (int i = 0; i < CombatArea.Instances.Count; i++)
+                foreach (var p in CombatShotWorld.LiveAreas)
                 {
-                    var p = CombatArea.Instances[i];
-                    if (!p || p.Network != Network)
+                    if (!p || !p.isActiveAndEnabled || p.Network != Network)
                         continue;
                     total++;
                     if (p.Snapshot.source.id == actorId)
@@ -216,46 +212,10 @@ namespace CapsuleGame.Combat
                     RayAttack(a);
                 }
             }
-            int shotCount = 0;
-            for (int i = 0; i < CombatProjectile.Instances.Count; i++)
-            {
-                var p = CombatProjectile.Instances[i];
-                if (p && p.Stepped(network))
-                {
-                    if (shotCount >= _shots.Length)
-                        throw new InvalidOperationException("Bolt world cap exceeded.");
-                    _shots[shotCount++] = p;
-                }
-            }
-            SortShots(shotCount);
-            for (int i = 0; i < shotCount; i++)
-            if (_shots[i] && _shots[i].isActiveAndEnabled)
-                _shots[i].Step(this, delta);
-            int areaCount = 0;
-            for (int i = 0; i < CombatArea.Instances.Count; i++)
-            {
-                var p = CombatArea.Instances[i];
-                if (p && p.Stepped(network))
-                {
-                    if (areaCount >= _areas.Length)
-                        throw new InvalidOperationException("Area world cap exceeded.");
-                    _areas[areaCount++] = p;
-                }
-            }
-            for (int i = 1; i < areaCount; i++)
-            {
-                var x = _areas[i];
-                int j = i - 1;
-                while (j >= 0 && (uint)_areas[j].id.objectId > (uint)x.id.objectId)
-                {
-                    _areas[j + 1] = _areas[j];
-                    j--;
-                }
-                _areas[j + 1] = x;
-            }
-            for (int i = 0; i < areaCount; i++)
-            if (_areas[i] && _areas[i].isActiveAndEnabled)
-                _areas[i].Step(this, tick);
+            CombatShotWorld.GatherBolts(network);
+            CombatShotWorld.StepBolts(this, delta);
+            CombatShotWorld.GatherAreas(network);
+            CombatShotWorld.StepAreas(this, tick);
             if (!_hitOverflow)
             {
                 int retained = 0;
@@ -304,8 +264,7 @@ namespace CapsuleGame.Combat
                 currentState.overflows++;
                 for (int i = 0; i < _actorCount; i++)
                     _actors[i].State.victims = _victimsBefore[i];
-                for (int i = 0; i < shotCount; i++) if (_shots[i]) _shots[i].Abort(this);
-                for (int i = 0; i < areaCount; i++) if (_areas[i]) _areas[i].Abort(this);
+                CombatShotWorld.AbortGathered(this);
             }
             if (CombatQueries.Overflows > 0)
                 currentState.overflows += (uint)CombatQueries.Overflows;
@@ -326,20 +285,6 @@ namespace CapsuleGame.Combat
                 }
             }
             LastQueryWork = CombatQueries.Work;
-        }
-        void SortShots(int count)
-        {
-            for (int i = 1; i < count; i++)
-            {
-                var x = _shots[i];
-                int j = i - 1;
-                while (j >= 0 && (uint)_shots[j].id.objectId > (uint)x.id.objectId)
-                {
-                    _shots[j + 1] = _shots[j];
-                    j--;
-                }
-                _shots[j + 1] = x;
-            }
         }
         public void Delete(PredictedIdentity identity) => Network.Delete(identity);
         public void Trace(CombatActor source, uint activation, AbilityId ability, CombatShape shape, CombatContact hit, CombatFailure failure,
