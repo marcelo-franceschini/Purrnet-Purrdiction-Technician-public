@@ -16,19 +16,27 @@ CONTRACT = REPOSITORY / "Assets/Game/Runtime/Combat/CombatContract.cs"
 SCENARIO = REPOSITORY / "Assets/Game/Runtime/Combat/ModifierSmokeScenario.cs"
 
 
+def captured(pattern: str, text: str) -> str:
+    """Return the first group of the pattern, or fail with the pattern that no longer matches."""
+    found = re.search(pattern, text)
+    if found is None:
+        raise AssertionError(f"The C# source no longer matches {pattern!r}")
+    return found.group(1)
+
+
 class ModifierMatrixTests(unittest.TestCase):
     def setUp(self):
         self.contract = CONTRACT.read_text(encoding="utf-8")
         self.scenario = SCENARIO.read_text(encoding="utf-8")
 
     def test_pairs_are_skills_times_modifiers_in_the_scenario(self):
-        modifiers = int(re.search(r"ModifierCount\s*=\s*(\d+)", self.contract).group(1))
-        skills_list = re.search(r"Skills\s*=\s*\{([^}]*)\}", self.scenario).group(1)
+        modifiers = int(captured(r"ModifierCount\s*=\s*(\d+)", self.contract))
+        skills_list = captured(r"Skills\s*=\s*\{([^}]*)\}", self.scenario)
         skills = skills_list.count("AbilityId.")
         self.assertEqual(smoke.MODIFIER_MATRIX_PAIRS, skills * modifiers)
 
     def test_overlap_cases_match_the_scenario_completion_rule(self):
-        overlap = int(re.search(r"Complete=>_stage>=PairCount\+(\d+)", self.scenario).group(1))
+        overlap = int(captured(r"Complete=>_stage>=PairCount\+(\d+)", self.scenario))
         self.assertEqual(smoke.MODIFIER_MATRIX_OVERLAP_CASES, overlap)
 
     def test_published_totals_are_39_cases_and_42_casts(self):
