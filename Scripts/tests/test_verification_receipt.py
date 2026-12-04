@@ -69,5 +69,19 @@ class FailedRunReceiptTests(unittest.TestCase):
         self.assertNotIn("192.168.1.20", json.dumps(receipt))
 
 
+class EditModeReportTests(unittest.TestCase):
+    def test_requires_passing_nonempty_complete_report(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            report = Path(scratch) / "editmode.xml"
+            report.write_text('<test-run result="Passed" total="1" passed="1"><test-case result="Passed"/></test-run>')
+            self.assertEqual(verification.assert_editmode_report(report, 0)["tests"], 1)
+            for xml in ('<test-run result="Passed" total="0" passed="0"/>',
+                        '<test-run result="Passed" total="1" passed="1"><test-case result="Failed"/></test-run>',
+                        '<test-run result="Passed" total="2" passed="2"><test-case result="Passed"/></test-run>'):
+                report.write_text(xml)
+                with self.assertRaises(VerificationError):
+                    verification.assert_editmode_report(report, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

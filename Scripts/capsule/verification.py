@@ -13,6 +13,7 @@ import sys
 import time
 import unittest
 import uuid
+import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -96,6 +97,22 @@ def run_tool_tests(project: Path) -> None:
         raise VerificationError("Verification tool tests failed.")
 
 
+def assert_editmode_report(path: Path, started: float) -> dict[str, Any]:
+    if not path.is_file() or path.stat().st_mtime < started:
+        raise VerificationError(f"Missing/stale EditMode report: {path}")
+    try:
+        report = ET.parse(path).getroot()
+        cases = report.findall(".//test-case")
+        total = int(report.get("total", "0"))
+        passed = int(report.get("passed", "0"))
+    except (ET.ParseError, ValueError) as error:
+        raise VerificationError(f"Invalid EditMode report: {path}") from error
+    if (report.tag != "test-run" or report.get("result") != "Passed" or total < 1 or passed != total or
+            len(cases) != total or any(case.get("result") != "Passed" for case in cases)):
+        raise VerificationError(f"EditMode tests failed or incomplete: {path}")
+    return {"suite": "EditMode", "tests": total, "passed": True, "report": str(path)}
+
+
 def verify(project: Path | None = None, editor_path: str = "", target: str = "", checks_only: bool = False, full: bool = False,
            editor_allocation_diagnostics: bool = False, non_loopback_address: str = "") -> dict:
     phases = _PhaseClock("setup")
@@ -124,6 +141,7 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
     receipt.write_text(json.dumps({"runId": run_id, "target": resolved, "status": "INCOMPLETE", "passed": False,
                                    "sourceDigest": digest, "sourceCommit": commit, "reproducibility": repro}), encoding="utf-8")
     failure, passed, suites = None, False, []
+    editmode_suite: dict[str, Any] = {"suite": "EditMode", "passed": False, "status": "NOT RUN"}
     address = non_loopback_address
     try:
         if full:
@@ -131,6 +149,15 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
             address = address or local_ipv4()
         phases.enter("tool-tests")
         run_tool_tests(root)
+        phases.enter("unity-editmode")
+        editmode_report = receipt_dir / f"{run_id}.editmode.xml"
+        editmode_log = receipt_dir / f"{run_id}.editmode.log"
+        editmode_suite = {"suite": "EditMode", "passed": False, "status": "FAIL", "report": str(editmode_report)}
+        editmode = [env["editorPath"], "-batchmode", "-projectPath", str(root), "-runTests", "-testPlatform", "EditMode",
+                    "-assemblyNames", "CapsuleGame.EditModeTests", "-testResults", str(editmode_report), "-logFile", str(editmode_log)]
+        if subprocess.run(editmode).returncode != 0:
+            raise VerificationError(f"Unity EditMode tests failed; see {editmode_log}")
+        editmode_suite = assert_editmode_report(editmode_report, started)
         method = "ControllerBuild.RunChecksBatch" if checks_only else ("ControllerBuild.RunLinuxBatch" if resolved == "Linux" else "ControllerBuild.RunBatch")
         phases.enter("unity-regression-and-build")
         arguments = [env["editorPath"], "-batchmode", "-quit", "-projectPath", str(root), "-executeMethod", method, "-logFile", str(editor_log)]
@@ -185,6 +212,7 @@ def verify(project: Path | None = None, editor_path: str = "", target: str = "",
                         suites.append({"suite": suite, "passed": False, "status": "FAIL", "error": str(err)})
                 else:
                     suites.append({"suite": suite, "passed": False, "status": "NOT RUN"})
+        suites.append(editmode_suite)
         data = {"runId": run_id, "target": resolved, "utc": datetime.now(UTC).isoformat(), "passed": passed,
                 "sourceCommit": commit, "sourceDigest": digest, "phase": phases.current, "editorLog": str(editor_log),
                 "phaseSeconds": phases.seconds, "totalSeconds": phases.total(), "reproducibility": repro,
