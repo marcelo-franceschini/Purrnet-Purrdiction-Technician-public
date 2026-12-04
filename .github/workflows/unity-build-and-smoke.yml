@@ -80,14 +80,6 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Restore Unity Library cache
-        uses: actions/cache@d4323d4df104b026a6aa633fdb11d772146be0bf # v4.2.2
-        with:
-          path: Library
-          key: unity-lib-${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
-          restore-keys: |
-            unity-lib-${{ runner.os }}-${{ matrix.target }}-
-
       - name: Prepare independent verification checkout
         shell: bash
         run: |
@@ -135,7 +127,11 @@ jobs:
       - name: Run release package executability smoke
         shell: bash
         run: |
-          "$PYTHON" -B "$CAPSULE_PROJECT_PATH/Scripts/capsule.py" package-smoke --project-path "$CAPSULE_PROJECT_PATH" --target "${{ matrix.target }}" --dist "$CAPSULE_PROJECT_PATH/Dist"
+          display_runner=()
+          if [[ "${{ matrix.target }}" == Linux && -z ${DISPLAY:-} && -z ${WAYLAND_DISPLAY:-} ]]; then
+            display_runner=(xvfb-run -a)
+          fi
+          "${display_runner[@]}" "$PYTHON" -B "$CAPSULE_PROJECT_PATH/Scripts/capsule.py" package-smoke --project-path "$CAPSULE_PROJECT_PATH" --target "${{ matrix.target }}" --dist "$CAPSULE_PROJECT_PATH/Dist"
 
       - name: Verify checkout stayed clean
         shell: bash
@@ -227,14 +223,6 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Restore Unity Library cache
-        uses: actions/cache@d4323d4df104b026a6aa633fdb11d772146be0bf # v4.2.2
-        with:
-          path: Library
-          key: unity-gameci-${{ matrix.platform }}-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
-          restore-keys: |
-            unity-gameci-${{ matrix.platform }}-
-
       - name: Build Unity player via GameCI
         uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
         env:
@@ -324,10 +312,20 @@ jobs:
         run: |
           "$PYTHON" -B "$GITHUB_WORKSPACE/Scripts/capsule.py" package --project-path "$GITHUB_WORKSPACE" --target "${{ matrix.target }}" --output-directory "$GITHUB_WORKSPACE/Dist"
 
+      - name: Install virtual X11 display for the Linux package smoke
+        if: ${{ matrix.target == 'Linux' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
+
       - name: Run release package executability smoke
         shell: bash
         run: |
-          "$PYTHON" -B "$GITHUB_WORKSPACE/Scripts/capsule.py" package-smoke --project-path "$GITHUB_WORKSPACE" --target "${{ matrix.target }}" --dist "$GITHUB_WORKSPACE/Dist"
+          display_runner=()
+          if [[ "${{ matrix.target }}" == Linux ]]; then
+            display_runner=(xvfb-run -a)
+          fi
+          "${display_runner[@]}" "$PYTHON" -B "$GITHUB_WORKSPACE/Scripts/capsule.py" package-smoke --project-path "$GITHUB_WORKSPACE" --target "${{ matrix.target }}" --dist "$GITHUB_WORKSPACE/Dist"
 
       - name: Upload temporary PR distributables
         if: ${{ inputs.upload_pr_artifacts }}

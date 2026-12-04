@@ -41,8 +41,13 @@ public static class ControllerSceneBuilder
 
         var root = new GameObject("PlayerCapsule") { layer = 8 };
         var cc = root.AddComponent<CharacterController>();
-        cc.height = 2; cc.radius = .4f; cc.center = Vector3.up;
-        cc.stepOffset = 0; cc.slopeLimit = 45; cc.skinWidth = .04f; cc.minMoveDistance = 0;
+        cc.height = 2;
+        cc.radius = .4f;
+        cc.center = Vector3.up;
+        cc.stepOffset = 0;
+        cc.slopeLimit = 45;
+        cc.skinWidth = .04f;
+        cc.minMoveDistance = 0;
         var pose = root.AddComponent<PredictedTransform>();
         var motor = root.AddComponent<CapsuleMotor>();
         motor.extrapolateInput = false;
@@ -51,13 +56,15 @@ public static class ControllerSceneBuilder
         visual.name = "Graphics";
         visual.transform.SetParent(root.transform, false);
         var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        body.name = "Body"; body.transform.SetParent(visual.transform, false);
+        body.name = "Body";
+        body.transform.SetParent(visual.transform, false);
         body.transform.localPosition = Vector3.up;
         body.transform.localScale = new Vector3(.8f, 1, .8f);
         UnityEngine.Object.DestroyImmediate(body.GetComponent<Collider>());
         body.GetComponent<Renderer>().sharedMaterial = playerMat;
         var nose = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        nose.name = "Facing"; nose.transform.SetParent(body.transform, false);
+        nose.name = "Facing";
+        nose.transform.SetParent(body.transform, false);
         nose.transform.localPosition = new Vector3(0, .1f, .48f);
         nose.transform.localScale = new Vector3(.18f, .18f, .25f);
         UnityEngine.Object.DestroyImmediate(nose.GetComponent<Collider>());
@@ -85,7 +92,9 @@ public static class ControllerSceneBuilder
 
         var net = new GameObject("Network");
         var transport = net.AddComponent<UDPTransport>();
-        transport.address = "127.0.0.1"; transport.serverPort = 5000; transport.maxConnections = ControllerContract.MaxPlayers;
+        transport.address = "127.0.0.1";
+        transport.serverPort = 5000;
+        transport.maxConnections = ControllerContract.MaxPlayers;
         var nm = net.AddComponent<NetworkManager>();
         nm.transport = transport;
         nm.tickRate = ControllerContract.TickRate;
@@ -118,7 +127,8 @@ public static class ControllerSceneBuilder
         points.GetArrayElementAtIndex(0).objectReferenceValue = point.transform;
         spawnerData.ApplyModifiedPropertiesWithoutUndo();
         var overlay = net.AddComponent<SessionOverlay>();
-        overlay.network = nm; overlay.prediction = pm;
+        overlay.network = nm;
+        overlay.prediction = pm;
 
         Box("Ground", new Vector3(0, -.25f, 0), new Vector3(40, .5f, 40), floorMat);
         floorMat.shader = Shader.Find("CapsuleGame/AntialiasedWorldGrid");
@@ -141,14 +151,19 @@ public static class ControllerSceneBuilder
         Label("STAIRS = RAMP", new Vector3(7, .02f, -4), .55f);
 
         var camera = new GameObject("Main Camera").AddComponent<Camera>();
-        camera.tag = "MainCamera"; camera.orthographic = true; camera.orthographicSize = 11;
-        camera.nearClipPlane = .1f; camera.farClipPlane = 120;
+        camera.tag = "MainCamera";
+        camera.orthographic = true;
+        camera.orthographicSize = 11;
+        camera.nearClipPlane = .1f;
+        camera.farClipPlane = 120;
         camera.backgroundColor = new Color(.07f, .1f, .15f);
         camera.transform.SetPositionAndRotation(new Vector3(0, 16, -16), Quaternion.Euler(55.5f, 0, 0));
         camera.gameObject.AddComponent<AudioListener>();
         camera.gameObject.AddComponent<CapsuleGame.IsometricCamera>().Preview(new Vector3(0, .8f, -6));
         var light = new GameObject("Sun").AddComponent<Light>();
-        light.type = LightType.Directional; light.intensity = 1.5f; light.shadows = LightShadows.Soft;
+        light.type = LightType.Directional;
+        light.intensity = 1.5f;
+        light.shadows = LightShadows.Soft;
         light.transform.rotation = Quaternion.Euler(50, -30, 0);
         RenderSettings.ambientLight = new Color(.55f, .6f, .68f);
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -157,7 +172,7 @@ public static class ControllerSceneBuilder
         foreach (var entry in EditorBuildSettings.scenes) if (entry.path != ScenePath) scenes.Add(entry);
         EditorBuildSettings.scenes = scenes.ToArray();
         AssetDatabase.SaveAssets();
-        Debug.Log("Controller Lab created with ServerStrict rules, 60 Hz prediction and ParrelSync autostart.");
+        Debug.Log("Controller Lab created with ServerStrict rules and 60 Hz prediction.");
     }
 
     public static void FixGraphicsOrigin()
@@ -178,7 +193,10 @@ public static class ControllerSceneBuilder
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
         }
-        finally { PrefabUtility.UnloadPrefabContents(root); }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
     }
 
     static Material Material(string name, Color color)
@@ -190,7 +208,9 @@ public static class ControllerSceneBuilder
     static GameObject Box(string name, Vector3 pos, Vector3 size, Material mat, bool collision = true)
     {
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        go.name = name; go.transform.position = pos; go.transform.localScale = size;
+        go.name = name;
+        go.transform.position = pos;
+        go.transform.localScale = size;
         go.GetComponent<Renderer>().sharedMaterial = mat;
         if (!collision) UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
         return go;
@@ -204,13 +224,29 @@ public static class ControllerSceneBuilder
     {
         var go = new GameObject(text);
         go.transform.SetPositionAndRotation(position, Quaternion.Euler(90, 0, 0));
-        var mesh = go.AddComponent<TextMesh>(); mesh.text = text; mesh.anchor = TextAnchor.MiddleCenter;
-        mesh.characterSize = .3f * scale; mesh.fontSize = 48; mesh.color = new Color(.7f, .8f, .85f);
+        var mesh = go.AddComponent<TextMesh>();
+        mesh.text = text;
+        mesh.anchor = TextAnchor.MiddleCenter;
+        mesh.characterSize = .3f * scale;
+        mesh.fontSize = 48;
+        mesh.color = new Color(.7f, .8f, .85f);
     }
     static void SetObject(UnityEngine.Object target, string field, UnityEngine.Object value)
-    { var s = new SerializedObject(target); s.FindProperty(field).objectReferenceValue = value; s.ApplyModifiedPropertiesWithoutUndo(); }
+    {
+        var s = new SerializedObject(target);
+        s.FindProperty(field).objectReferenceValue = value;
+        s.ApplyModifiedPropertiesWithoutUndo();
+    }
     static void SetBool(UnityEngine.Object target, string field, bool value)
-    { var s = new SerializedObject(target); s.FindProperty(field).boolValue = value; s.ApplyModifiedPropertiesWithoutUndo(); }
+    {
+        var s = new SerializedObject(target);
+        s.FindProperty(field).boolValue = value;
+        s.ApplyModifiedPropertiesWithoutUndo();
+    }
     static void SetInt(UnityEngine.Object target, string field, int value)
-    { var s = new SerializedObject(target); s.FindProperty(field).intValue = value; s.ApplyModifiedPropertiesWithoutUndo(); }
+    {
+        var s = new SerializedObject(target);
+        s.FindProperty(field).intValue = value;
+        s.ApplyModifiedPropertiesWithoutUndo();
+    }
 }

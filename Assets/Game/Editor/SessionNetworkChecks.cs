@@ -116,8 +116,10 @@ public static class SessionNetworkChecks
             var wrongTokenAdmission = validAdmission;
             wrongTokenAdmission.tokenProof = h3;
             Check("PrivateInternet mode denies wrong or missing token with InvalidToken",
-                LocalLabAuthenticator.EvaluateAdmission(wrongTokenAdmission, remoteV4, SessionAccessMode.PrivateInternet, h1, 0, 30) == LabDenial.InvalidToken &&
-                LocalLabAuthenticator.EvaluateAdmission(LabAdmission.Current, remoteV4, SessionAccessMode.PrivateInternet, h1, 0, 30) == LabDenial.InvalidToken);
+                LocalLabAuthenticator.EvaluateAdmission(wrongTokenAdmission, remoteV4, SessionAccessMode.PrivateInternet, h1, 0, 30) == LabDenial
+                    .InvalidToken &&
+                LocalLabAuthenticator.EvaluateAdmission(LabAdmission.Current, remoteV4, SessionAccessMode.PrivateInternet, h1, 0, 30) == LabDenial
+                    .InvalidToken);
 
             Check("PrivateInternet mode denies full session with ServerFull",
                 LocalLabAuthenticator.EvaluateAdmission(validAdmission, remoteV4, SessionAccessMode.PrivateInternet, h1, 12, 12) == LabDenial.ServerFull);
@@ -179,7 +181,9 @@ public static class SessionNetworkChecks
 
         check("-port rejects zero and non-numeric values", Fails("-port", "0") && Fails("-port", "abc") && Load("-port", "6001").Port == 6001);
         check("-maxPlayers enforces 1..MaxPlayers", Fails("-maxPlayers", "0") && Fails("-maxPlayers", "31") && Load("-maxPlayers", "7").MaxPlayers == 7);
-        check("-timeout enforces 1..60 seconds", Fails("-timeout", "0.5") && Fails("-timeout", "61") && Math.Abs(Load("-timeout", "7").TimeoutSeconds - 7f) < 0.001f);
+        check("-timeout enforces 1..60 seconds", Fails("-timeout", "0.5") && Fails("-timeout", "61") &&
+            Fails("-timeout", "NaN") && Fails("-timeout", "Infinity") && Math.Abs(Load("-timeout", "7")
+            .TimeoutSeconds - 7f) < 0.001f);
         check("-allowInternet accepts bare flag, true/1 and false/0 and rejects other values",
             Load("-allowInternet").AccessMode == SessionAccessMode.PrivateInternet &&
             Load("-allowInternet", "1").AccessMode == SessionAccessMode.PrivateInternet &&
@@ -195,8 +199,16 @@ public static class SessionNetworkChecks
         var remote = Load("-connect", "203.0.113.5:6000");
         var remoteWithPort = Load("-connect", "203.0.113.5:6000", "-port", "7000");
         var loopbackConnect = Load("-connect", "127.0.0.1");
+        var builtClient = SessionConfig.LoadFromArguments(Array.Empty<string>(), null, false, false, false, "example.com:6001");
+        var builtOverride = SessionConfig.LoadFromArguments(new[] { "-connect", "127.0.0.1" }, null, false, false, false, "example.com:6001");
+        var builtServer = SessionConfig.LoadFromArguments(Array.Empty<string>(), null, true, false, false, "example.com:6001");
+        var builtInvalid = SessionConfig.LoadFromArguments(Array.Empty<string>(), null, false, false, false, ":6001");
+        check("built endpoint starts client and explicit roles override it",
+            builtClient.Role == SessionBootRole.Client && builtClient.RemoteAddress == "example.com" && builtClient.Port == 6001 &&
+            builtOverride.RemoteAddress == "127.0.0.1" && builtServer.Role == SessionBootRole.DedicatedServer && builtInvalid.HasError);
         check("-connect splits host and port, honours -port and keeps loopback targets in Loopback",
-            remote.Role == SessionBootRole.Client && remote.RemoteAddress == "203.0.113.5" && remote.Port == 6000 && remote.AccessMode == SessionAccessMode.PrivateInternet &&
+            remote.Role == SessionBootRole.Client && remote.RemoteAddress == "203.0.113.5" && remote.Port == 6000 && remote.AccessMode == SessionAccessMode
+                .PrivateInternet &&
             remoteWithPort.Port == 7000 && loopbackConnect.AccessMode == SessionAccessMode.Loopback && Fails("-connect") && Fails("-config"));
 
         check("role precedence: server build/-server beats -host beats -connect; GUI is menu; editor/batch is auto",
@@ -213,7 +225,8 @@ public static class SessionNetworkChecks
             return SessionConfig.LoadFromArguments(new[] { "-config", path }.Concat(extra).ToArray(), null, false, false, true).ConfigError;
         }
         string upperHash = SessionToken.Hash("zeta").ToUpperInvariant();
-        var upperCfg = SessionConfig.LoadFromArguments(new[] { "-config", WriteTemp(tempDir, "upper.json", "{ \"tokenSha256\": \"" + upperHash + "\" }") }, null, false, false, true);
+        var upperCfg = SessionConfig.LoadFromArguments(new[] { "-config", WriteTemp(tempDir, "upper.json", "{ \"tokenSha256\": \"" + upperHash + "\" }") },
+            null, false, false, true);
         check("config file rejects unknown mode and out-of-range port; tokenSha256 is normalised to lowercase",
             !string.IsNullOrEmpty(FileCfg("mode.json", "{ \"mode\": \"Wan\" }")) &&
             !string.IsNullOrEmpty(FileCfg("port.json", "{ \"port\": 70000 }")) &&

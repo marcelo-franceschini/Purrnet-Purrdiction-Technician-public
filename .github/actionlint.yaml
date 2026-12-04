@@ -1,0 +1,4 @@
+# Runner labels that are not GitHub-hosted. actionlint needs them to accept the runs-on arrays.
+self-hosted-runner:
+  labels:
+    - unity-6000.6.8f1

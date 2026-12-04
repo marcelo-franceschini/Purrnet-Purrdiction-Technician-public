@@ -5,8 +5,7 @@ from pathlib import Path
 
 from capsule import analysis, common
 
-from ._fixtures import (ACCEPTANCE_COLUMNS, INGRESS_COLUMNS, FixtureCase, edit_csv, edit_json, write_file,
-                        write_timing_evidence)
+from ._fixtures import ACCEPTANCE_COLUMNS, INGRESS_COLUMNS, FixtureCase, edit_csv, edit_json, write_file, write_timing_evidence
 
 
 class TimingControls(FixtureCase):

@@ -39,17 +39,29 @@ public static class NetworkCombatProbe
         readonly double _hold;
         public bool Started,Released,TimedOut;
         public double StartedAt;
-        public InputPulse(double hold) { _hold=hold; }
+        public InputPulse(double hold)
+        {
+            _hold=hold;
+        }
         public bool Sample(double elapsed,bool captured)
         {
             if(Released||TimedOut)return false;
             if(!Started)
             {
                 if(elapsed<.5)return false;
-                Started=true;StartedAt=elapsed;
+                Started=true;
+                StartedAt=elapsed;
             }
-            if(!captured&&elapsed-StartedAt>=1){TimedOut=true;return false;}
-            if(captured&&elapsed-StartedAt>=_hold){Released=true;return false;}
+            if(!captured&&elapsed-StartedAt>=1)
+            {
+                TimedOut=true;
+                return false;
+            }
+            if(captured&&elapsed-StartedAt>=_hold)
+            {
+                Released=true;
+                return false;
+            }
             return true;
         }
     }
@@ -68,7 +80,8 @@ public static class NetworkCombatProbe
         if(!CombatContract.Known(ability))throw new ArgumentException("Known ability required.");
         if(Mouse.current==null)throw new InvalidOperationException("Mouse device required.");
         _scope=new NetworkProbeScope("combat-"+ability+(outage?"-blackout":""));
-        RunId=_scope.Id;ReceiptPath=_scope.ResultPath;
+        RunId=_scope.Id;
+        ReceiptPath=_scope.ResultPath;
         try
         {
             _scope.IsolateInputDevices();
@@ -78,12 +91,28 @@ public static class NetworkCombatProbe
             _reader=CapsuleMotor.Local.GetComponent<CapsuleInputReader>();
             InputTracePath=ReceiptPath.Replace(".result.json",".input.jsonl");
             _inputTrace=new StreamWriter(new FileStream(InputTracePath,FileMode.CreateNew,FileAccess.Write,FileShare.Read)){AutoFlush=true};
-            _traceFrame=-1;_traceSamples=0;InputTraceDrops=0;_pulse=null;
+            _traceFrame=-1;
+            _traceSamples=0;
+            InputTraceDrops=0;
+            _pulse=null;
         }
-        catch { _scope.Dispose();_scope=null;throw; }
-        _ability=ability;_outage=outage;_armed=_loss=_restored=_selectionReady=_positionReady=false;_attackDistance=0;_holdOverride=-1;_blackoutEnd=0;_start=EditorApplication.timeSinceStartup;
+        catch
+        {
+            _scope.Dispose();
+            _scope=null;
+            throw;
+        }
+        _ability=ability;
+        _outage=outage;
+        _armed=_loss=_restored=_selectionReady=_positionReady=false;
+        _attackDistance=0;
+        _holdOverride=-1;
+        _blackoutEnd=0;
+        _start=EditorApplication.timeSinceStartup;
         _definition=AbilityDefinitionId.None;
-        Result="Waiting for authoritative combat baseline";EditorApplication.update-=Feed;EditorApplication.update+=Feed;
+        Result="Waiting for authoritative combat baseline";
+        EditorApplication.update-=Feed;
+        EditorApplication.update+=Feed;
     }
     public static void BeginDefinition(AbilityDefinitionId definition,float holdSeconds=-1)
     {
@@ -106,7 +135,11 @@ public static class NetworkCombatProbe
     {
         try
         {
-            if(!EditorApplication.isPlaying||!_scope.OwnsSamePawn||!_target){Finish("FAIL session/ownership ended");return;}
+            if(!EditorApplication.isPlaying||!_scope.OwnsSamePawn||!_target)
+            {
+                Finish("FAIL session/ownership ended");
+                return;
+            }
             double now=EditorApplication.timeSinceStartup;
             var server=_scope.ReadServer();
             TraceInput("sample",server);
@@ -114,12 +147,26 @@ public static class NetworkCombatProbe
             {
                 var target=server?.targets?.FirstOrDefault(t=>t.id==_target.ObjectId);
                 if(target==null||target.health<=0||server.phase!=CastPhase.Ready)
-                {if(now-_start>8)Finish("FAIL baseline/target not ready");return;}
-                if(!Application.isFocused){if(now-_start>8)Finish("FAIL application not focused");return;}
-                _baseline=target;_start=now;_armed=true;Result="Running "+_ability;
+                {
+                    if(now-_start>8)Finish("FAIL baseline/target not ready");
+                    return;
+                }
+                if(!Application.isFocused)
+                {
+                    if(now-_start>8)Finish("FAIL application not focused");
+                    return;
+                }
+                _baseline=target;
+                _start=now;
+                _armed=true;
+                Result="Running "+_ability;
             }
             double elapsed=now-_start;
-            if(!Application.isFocused&&elapsed>.2){Finish("FAIL application focus lost");return;}
+            if(!Application.isFocused&&elapsed>.2)
+            {
+                Finish("FAIL application focus lost");
+                return;
+            }
             // The host's observation file can briefly be stale between Editor
             // updates. Wait for the next server sample instead of dereferencing
             // a null snapshot while selection is being acknowledged.
@@ -134,7 +181,10 @@ public static class NetworkCombatProbe
                 var equipped=CapsuleMotor.Local.Snapshot.combat;
                 if(server.equipped==_ability&&equipped.equipped==_ability&&
                     (_definition==AbilityDefinitionId.None||server.equippedDefinition==_definition&&equipped.equippedDefinition==_definition))
-                {_selectionReady=true;_start=now;}
+                {
+                    _selectionReady=true;
+                    _start=now;
+                }
                 else if(elapsed>3)Finish("FAIL equipment selection not acknowledged");
                 return;
             }
@@ -144,9 +194,14 @@ public static class NetworkCombatProbe
                 var approachVictim=server?.targets?.FirstOrDefault(t=>t.id==_target.ObjectId);
                 if(server==null||approachVictim==null)return;
                 if(server.casts!=_scope.Baseline.casts)
-                {Finish("FAIL unexpected cast during selection/approach");return;}
-                Vector3 delta=approachVictim.position-server.position;delta.y=0;
-                Vector3 localDelta=_target.transform.position-CapsuleMotor.Local.transform.position;localDelta.y=0;
+                {
+                    Finish("FAIL unexpected cast during selection/approach");
+                    return;
+                }
+                Vector3 delta=approachVictim.position-server.position;
+                delta.y=0;
+                Vector3 localDelta=_target.transform.position-CapsuleMotor.Local.transform.position;
+                localDelta.y=0;
                 float safeDistance=approach?ProbeApproachDistance(selected):selected.spec.range;
                 bool inRange=!approach||delta.magnitude<=safeDistance&&localDelta.magnitude<=safeDistance;
                 if(inRange&&Vector3.Distance(CapsuleMotor.Local.transform.position,server.position)<.05f&&
@@ -154,16 +209,23 @@ public static class NetworkCombatProbe
                 {
                     InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState());
                     InputSystem.QueueStateEvent(Mouse.current,new MouseState());
-                    _baseline=approachVictim;_attackDistance=delta.magnitude;_positionReady=true;_start=now;
+                    _baseline=approachVictim;
+                    _attackDistance=delta.magnitude;
+                    _positionReady=true;
+                    _start=now;
                     _inputBaseline=_reader.CombatDiagnostics;
-                    _pulse=new InputPulse(_holdOverride>=0?_holdOverride:selected.charged?1.1:_ability==AbilityId.Channel?(selected.Area==AreaMode.Sustained?3.8:_outage?3.0:.65):.12);
+                    _pulse=new InputPulse(_holdOverride>=0?_holdOverride:selected.charged?1.1:_ability==AbilityId.Channel?(selected.Area==AreaMode.Sustained?
+                        3.8:_outage?3.0:.65):.12);
                     Result="Running "+_ability+"; confirmed distance="+_attackDistance.ToString("F3");
                     return;
                 }
                 if(approach&&!inRange)
                 {
-                    Vector3 d=_target.transform.position-CapsuleMotor.Local.transform.position;d.y=0;
-                    Vector3 forward=Camera.main.transform.forward;forward.y=0;forward.Normalize();
+                    Vector3 d=_target.transform.position-CapsuleMotor.Local.transform.position;
+                    d.y=0;
+                    Vector3 forward=GameCamera.Main.transform.forward;
+                    forward.y=0;
+                    forward.Normalize();
                     Vector3 right=Vector3.Cross(Vector3.up,forward);
                     var keys=new System.Collections.Generic.List<Key>();
                     float f=Vector3.Dot(d.normalized,forward),r=Vector3.Dot(d.normalized,right);
@@ -181,28 +243,52 @@ public static class NetworkCombatProbe
             Vector3 aim=_target.transform.position;
             // The ring's center is safe. Put the stationary victim in its travelling band.
             if(selected.Area==AreaMode.Ring)
-            {var away=aim-CapsuleMotor.Local.transform.position;away.y=0;aim+=away.normalized*1.5f;}
-            var point=Camera.main.WorldToScreenPoint(aim);
+            {
+                var away=aim-CapsuleMotor.Local.transform.position;
+                away.y=0;
+                aim+=away.normalized*1.5f;
+            }
+            var point=GameCamera.Main.WorldToScreenPoint(aim);
             if(!_pulse.Started&&elapsed>=.5&&
                 (point.z<=0||point.x<0||point.x>=Screen.width||point.y<0||point.y>=Screen.height||
                  LabUiInput.KeyboardBlocked||LabUiInput.PointerBlocked(new Vector2(point.x,point.y))))
-            {Finish("INCOMPLETE aim/input fixture is blocked or offscreen before Press; trace="+InputTracePath);return;}
+            {
+                Finish("INCOMPLETE aim/input fixture is blocked or offscreen before Press; trace="+InputTracePath);
+                return;
+            }
             bool hold=_pulse.Sample(elapsed,_reader.CombatDiagnostics.pressCommands>_inputBaseline.pressCommands);
             if(_pulse.TimedOut)
-            {Finish("INCOMPLETE synthetic Press was not captured within one second; trace="+InputTracePath);return;}
+            {
+                Finish("INCOMPLETE synthetic Press was not captured within one second; trace="+InputTracePath);
+                return;
+            }
             var mouse=new MouseState {position=new Vector2(point.x,point.y)};
             if(hold)mouse=mouse.WithButton(MouseButton.Left);
             InputSystem.QueueStateEvent(Mouse.current,mouse);
             if(_outage&&!_loss&&_pulse.Started&&elapsed-_pulse.StartedAt>.22)
-            {var loss=NetworkSimulation.@default;loss.simulatePacketLoss=true;loss.packetLossChance=100;_scope.SetSimulation(loss);_blackoutStart=now;_loss=true;}
-            if(_loss&&!_restored&&now-_blackoutStart>=2.4){_scope.RestoreSimulation();_blackoutEnd=now;_restored=true;}
+            {
+                var loss=NetworkSimulation.@default;
+                loss.simulatePacketLoss=true;
+                loss.packetLossChance=100;
+                _scope.SetSimulation(loss);
+                _blackoutStart=now;
+                _loss=true;
+            }
+            if(_loss&&!_restored&&now-_blackoutStart>=2.4)
+            {
+                _scope.RestoreSimulation();
+                _blackoutEnd=now;
+                _restored=true;
+            }
             if(!_pulse.Released||elapsed-_pulse.StartedAt<2.5)return;
-            server=_scope.ReadServer();if(server==null)return;
+            server=_scope.ReadServer();
+            if(server==null)return;
             var victim=server.targets?.FirstOrDefault(t=>t.id==_target.ObjectId);
             var local=CapsuleMotor.Local.Snapshot.combat;
             uint castDelta=server.casts-_scope.Baseline.casts;
             uint damage=victim==null?0:victim.received-_baseline.received;
-            int expected=selected.spec.damage*(selected.Area==AreaMode.Periodic||selected.Area==AreaMode.Sustained?selected.spec.duration/selected.spec.pulse:1);
+            int expected=selected.spec.damage*(selected.Area==AreaMode.Periodic||selected.Area==AreaMode.Sustained?selected.spec.duration/selected.spec.pulse:
+                1);
             ulong actualChargeTicks=0;
             bool chargeValid=true;
             if(selected.charged&&castDelta==1)
@@ -217,28 +303,45 @@ public static class NetworkCombatProbe
                     actualChargeTicks<CombatContract.MinChargeTicks&&server.lastFailure==CombatFailure.Cancelled;
             }
             if(selected.Area==AreaMode.Sustained&&_holdOverride>=0)
-                expected=selected.spec.damage*Mathf.Clamp(Mathf.FloorToInt((_holdOverride*60-selected.spec.windup-selected.warningTicks)/selected.spec.pulse),0,selected.spec.duration/selected.spec.pulse);
+                expected=selected.spec.damage*Mathf.Clamp(Mathf.FloorToInt((_holdOverride*60-selected.spec.windup-selected.warningTicks)/selected.spec.pulse),0,
+                    selected.spec.duration/selected.spec.pulse);
             if(selected.EmissionCount>1)expected*=selected.EmissionCount;
             if(selected.projectileMotion==ProjectileMotion.Returning)expected*=2;
             expected=Mathf.Min(expected,_baseline.health+_baseline.shield);
             bool damagePass=
-                _ability==AbilityId.Channel?selected.Area==AreaMode.Sustained?damage==(uint)expected:damage>0&&server.pulses>_scope.Baseline.pulses:damage==(uint)expected;
-            bool pass=castDelta==1&&chargeValid&&local.activations==server.casts&&damagePass&&(_definition==AbilityDefinitionId.None||server.equippedDefinition==_definition)&&
+                _ability==AbilityId.Channel?selected.Area==AreaMode.Sustained?damage==(uint)expected:damage>0&&server.pulses>_scope.Baseline.pulses:
+                    damage==(uint)expected;
+            bool pass=castDelta==1&&chargeValid&&local.activations==server.casts&&damagePass&&(_definition==AbilityDefinitionId.None||server
+                .equippedDefinition==_definition)&&
                 Vector3.Distance(CapsuleMotor.Local.transform.position,server.position)<.05f&&(!_outage||_restored&&server.phase!=CastPhase.Channel);
-            if(selected.Area==AreaMode.Sustained&&_holdOverride>=0)pass&=server.phase==CastPhase.Ready&&server.pulses-_scope.Baseline.pulses==(uint)(expected/selected.spec.damage);
-            if(pass||elapsed-_pulse.StartedAt>7)Finish($"{(pass?"PASS":"FAIL")} {_ability}/{_definition}: server casts={castDelta}, target damage={damage}, expected={expected}, charge ticks={actualChargeTicks}, charge valid={chargeValid}, start distance={_attackDistance:F3}, pulses={server.pulses-_scope.Baseline.pulses}, local/server casts={local.activations}/{server.casts}, phase={server.phase}, equipped={server.equippedDefinition}, pose error={Vector3.Distance(CapsuleMotor.Local.transform.position,server.position):F4}, hold override={_holdOverride}, press commands={_reader.CombatDiagnostics.pressCommands-_inputBaseline.pressCommands}, reads with press={_reader.CombatDiagnostics.readsWithPress-_inputBaseline.readsWithPress}, server consumed={server.consumed}, server rejections={server.rejections}, trace={InputTracePath}");
+            if(selected.Area==AreaMode.Sustained&&_holdOverride>=0)pass&=server.phase==CastPhase.Ready&&server.pulses-_scope.Baseline
+                .pulses==(uint)(expected/selected.spec.damage);
+            if(pass||elapsed-_pulse
+                .StartedAt>7)Finish($"{(pass?"PASS":"FAIL")} {_ability}/{_definition}: server casts={castDelta}, target damage={damage}, expected={expected}, charge ticks={actualChargeTicks}, charge valid={chargeValid}, start distance={_attackDistance:F3}, pulses={server.pulses-_scope.Baseline.pulses}, local/server casts={local.activations}/{server.casts}, phase={server.phase}, equipped={server.equippedDefinition}, pose error={Vector3.Distance(CapsuleMotor.Local.transform.position,server.position):F4}, hold override={_holdOverride}, press commands={_reader.CombatDiagnostics.pressCommands-_inputBaseline.pressCommands}, reads with press={_reader.CombatDiagnostics.readsWithPress-_inputBaseline.readsWithPress}, server consumed={server.consumed}, server rejections={server.rejections}, trace={InputTracePath}");
         }
-        catch(Exception e){Finish("FAIL "+e);}
+        catch(Exception e)
+        {
+            Finish("FAIL "+e);
+        }
     }
     static void Finish(string result)
     {
-        EditorApplication.update-=Feed;Result=result;
-        var scope=_scope;_scope=null;
-        try {TraceInput("end",scope?.ReadServer(),true);}
-        catch(Exception error){Result=result="INCOMPLETE input trace finalization failed: "+error.Message;}
+        EditorApplication.update-=Feed;
+        Result=result;
+        var scope=_scope;
+        _scope=null;
+        try
+        {
+            TraceInput("end",scope?.ReadServer(),true);
+        }
+        catch(Exception error)
+        {
+            Result=result="INCOMPLETE input trace finalization failed: "+error.Message;
+        }
         finally
         {
-            _inputTrace?.Dispose();_inputTrace=null;
+            _inputTrace?.Dispose();
+            _inputTrace=null;
             scope?.Finish(result,_loss?(float)((_restored?_blackoutEnd:EditorApplication.timeSinceStartup)-_blackoutStart):0);
         }
     }
@@ -246,7 +349,11 @@ public static class NetworkCombatProbe
     {
         if(_inputTrace==null)return;
         if(!terminal&&_traceFrame==Time.frameCount)return;
-        if(!terminal&&_traceSamples>=2048){InputTraceDrops++;return;}
+        if(!terminal&&_traceSamples>=2048)
+        {
+            InputTraceDrops++;
+            return;
+        }
         _traceFrame=Time.frameCount;
         var mouse=Mouse.current;
         _inputTrace.WriteLine(JsonUtility.ToJson(new InputTraceSample {

@@ -18,11 +18,21 @@ python Scripts\capsule.py verify --target Windows
 
 An alternate installation can be selected using `--editor-path '<path to Unity or Unity.exe>'`. The command validates the repository/environment, runs verifier unit tests (`python3 -B -m unittest discover -s Scripts/tests -t Scripts`), runs the Editor checks (`ControllerBuild.RunChecksBatch`), builds four variants (`smoke` and `release`, `client` and `server`) with `ControllerBuild.RunLinuxBatch` on Linux or `ControllerBuild.RunBatch` on Windows, inspects ordinary release assemblies (`release-assemblies`), and runs movement/admission and combat smoke scenarios using separate server/client processes. Exceptions and nonzero Editor exits fail the gate. `--full` also runs the authority smoke (`authority-smoke`) and a combat run with 80 ms latency, 20 ms jitter and 2% packet loss, and discovers a local non-loopback address for the authority checks; `unity-windows.yml` runs the Windows gate with `--full`.
 
+Para distribuir um cliente que conecta automaticamente, defina `CAPSULE_CLIENT_ENDPOINT` como `host:porta` no ambiente do processo de build. Por exemplo, no Linux: `CAPSULE_CLIENT_ENDPOINT=lab.example.org:5000 python3 -B Scripts/capsule.py verify --target Linux`. O build release inclui `client-endpoint.txt` no inventário e os pacotes o carregam junto ao executável. Sem esse valor, o cliente abre o menu. Argumentos explícitos de sessão têm precedência; builds de smoke não incorporam o endereço. Inicie o servidor remoto com `-server -allowInternet` e configure sua rede para receber a porta UDP escolhida. Sem token, qualquer pessoa que alcança o servidor pode tentar entrar.
+
 For regression checks without player builds:
 
 ```bash
 python3 -B Scripts/capsule.py verify --target Linux --checks-only
 ```
+
+O gate também executa a assembly `CapsuleGame.EditModeTests` pelo Unity Test Framework. O relatório XML e o log ficam em `TestResults/Verification`; uma execução vazia ou com testes ignorados falha na validação.
+
+Para calcular o atraso de apresentação a partir de traces de sincronização capturados na mesma máquina, execute `python3 -B Scripts/capsule.py sync-delay <diretório> [cliente ...]`. O comando valida as amostras, grava `sync-delay.json` no diretório e exige clocks monotônicos comparáveis; não mede latência entre máquinas diferentes.
+
+Com os builds Linux `capacity` gerados por `ControllerBuild.BuildLinuxCapacityBatch`, execute `python3 -B Scripts/capsule.py capacity-ramp --clients 2 --totals 2,10,30,100` para medir etapas com clientes reais e bots conduzidos pelo servidor. Os bots não são conexões reais: os resultados são diagnósticos e não qualificam a mesma quantidade de jogadores conectados. `python3 -B Scripts/capsule.py bot` inicia o bot de prática local com um build Linux `owner`. A sonda no Editor interativo usa `python3 -B Scripts/capsule.py editor-combat-probe --project-path <projeto> --definition <habilidade>`.
+
+A direção dos bots de servidor usa um mundo ECS próprio, atualizado explicitamente no tick do PurrDiction. A simulação de movimento e combate dos jogadores roda em ECS, pelos adaptadores descritos no Backlog; a física (`CharacterController` e consultas PhysX) e a lag compensation do PurrNet continuam fora do ECS. Em 4 de dezembro de 2026, duas execuções diagnósticas com dois clientes reais e 98 bots mantiveram aproximadamente 60 ticks/s; o p99 do processamento foi 3,36 ms antes e 3,44 ms depois da direção ECS. Os recibos locais são `c4faa05ddc8b4624b93cc7dfaffcff7e` e `7272ae248f1f4b1e8fbd52edf00e80b0`. Uma execução por versão não estabelece uma diferença estatística nem qualifica 100 conexões.
 
 For quick static repository integrity checks, without Unity:
 
@@ -42,8 +52,12 @@ Reports are written under `TestResults`; packaged bundles are written under `Dis
 
 `python3 -B Scripts/capsule.py golden` runs the deterministic simulation core (ability state machine and motor with real physics)
 with fixed seeds and compares the SHA-256 chain of every tick, the network schema of each struct, the contract fingerprints and
-the hot-path allocation with `Scripts/golden/golden-master.json`. It is also one of the ten suites of `verify`.
-A refactoring must leave it identical. An intended change is regenerated with `golden --update` and reviewed as a diff.
+the hot-path allocation with `Scripts/golden/golden-master.json`. It also compares the `CombatWorld` golden
+(`Scripts/golden/combat-world-golden.json`): scripted fights (melee, bolts, rays with lag, channels, charges, areas, modifiers,
+capacity overflow and six seeded fuzz runs) under a scripted network, with a SHA-256 chain of every tick. The fights run twice
+in one process before the values are trusted. It is also one of the ten suites of `verify`.
+A refactoring must leave both files identical. An intended change is regenerated with `golden --update` and reviewed as a diff.
+The `CombatWorld` golden runs only in a batch workspace, because it replaces the open scenes with an empty one.
 Method and coverage: [Refatoracao-Cobertura.md](Refatoracao-Cobertura.md).
 
 ## Windows validation receipt
@@ -78,6 +92,8 @@ python Scripts\capsule.py package --target Windows
 - **Windows:** produces `Dist/CapsuleLab-win64-client-v<ver>.zip` and `Dist/CapsuleLab-win64-server-v<ver>.zip` with `.bat` launchers and `server-config.example.json`.
 - **Linux:** produces `Dist/CapsuleLab-linux-x86_64-{client,server}-v<ver>.tar.gz` and, when `appimagetool` is found on `PATH` (or the command named by `APPIMAGETOOL`), `.AppImage` (on hosts without `libfuse2`, test/run with `--appimage-extract-and-run`).
 - The shipped player launchers (`start-server.bat`, `start-server.sh`, `start-client.bat`, `start-client.sh` and the AppImage `AppRun`) are tiny launchers generated by `package`, not tooling.
+
+On Linux, use the AppImage or `start-client.sh` to open the client. In a Wayland session with a Wayland socket, these launchers pass Unity's `-force-wayland` option for windowed clients. Run `python3 -B Scripts/capsule.py package-smoke --target Linux` on an active display to check the packaged client window and the loopback server handshake. On a headless Linux runner, provide Xvfb, xauth and Mesa with software OpenGL, and run the same command with `xvfb-run -a`. The smoke writes its report and player logs under `TestResults/Release/Linux`.
 
 ## Additional multiplayer scenarios
 

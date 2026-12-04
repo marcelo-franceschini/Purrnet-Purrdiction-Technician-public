@@ -6,7 +6,6 @@ import os
 import re
 import subprocess
 from pathlib import Path
-from typing import Callable
 
 from .common import VerificationError, project_root
 
@@ -35,6 +34,7 @@ ESSENTIAL_TRACKED = (
 ROOT_FILES = {
     "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md", ".gitignore", ".gitattributes",
     ".editorconfig", "release-please-config.json", ".release-please-manifest.json", "server-config.example.json",
+    "ruff.toml", "pyrightconfig.json",
 }
 
 TRACKED_ROOTS = re.compile(r"^(Assets|Packages|ProjectSettings|Scripts|Documentation|\.github)/")
@@ -46,6 +46,9 @@ SCANNED_FOLDERS = ("Assets/Game", "Scripts", ".github")
 SCANNED_EXTENSIONS = {".cs", ".py", ".yml", ".yaml", ".ps1", ".sh"}
 FORBIDDEN_TOOLING = {".ps1", ".sh"}  # Python-only tooling policy
 RELEASE_MARKER = "x-release-please-version"
+RUNTIME_FOLDER = "Assets/Game/Runtime"
+# The allocating physics queries return a new array on every call; the NonAlloc overloads write into a reusable buffer.
+ALLOCATING_PHYSICS = re.compile(r"\bPhysics\.(OverlapSphere|OverlapCapsule|OverlapBox|RaycastAll|SphereCastAll|CapsuleCastAll|BoxCastAll)\s*\(")
 
 
 def _check_essential_files(root: Path, problems: list[str]) -> None:
@@ -75,6 +78,26 @@ def _check_assembly_boundary(root: Path, problems: list[str]) -> None:
         references = json.loads(asmdef.read_text(encoding="utf-8-sig")).get("references", [])
         if "CapsuleGame.Editor" in references or "ParrelSync" in references:
             problems.append("Runtime asmdef must not reference Editor assemblies.")
+
+
+def _check_parrelsync_removed(root: Path, problems: list[str]) -> None:
+    """ParrelSync was replaced by Multiplayer Play Mode: neither a vendored copy nor a package pin may come back."""
+    for rel in ("Assets/ParrelSync", "Assets/Plugins/ParrelSync"):
+        if (root / rel).exists():
+            problems.append(f"ParrelSync was removed; do not bring back {rel} (use Multiplayer Play Mode).")
+    manifest = root / "Packages/manifest.json"
+    if manifest.is_file() and "parrelsync" in manifest.read_text(encoding="utf-8-sig").lower():
+        problems.append("ParrelSync must not be listed in Packages/manifest.json (use Multiplayer Play Mode).")
+
+
+def _check_runtime_physics_nonalloc(root: Path, problems: list[str]) -> None:
+    """Runtime code runs its physics queries every tick, so it uses only the NonAlloc or out-parameter overloads."""
+    for path in sorted((root / RUNTIME_FOLDER).rglob("*.cs")):
+        for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), start=1):
+            match = ALLOCATING_PHYSICS.search(line.split("//", 1)[0])
+            if match:
+                problems.append(f"{path.relative_to(root).as_posix()}:{number}: Physics.{match.group(1)} allocates an array on every call; "
+                                "use the NonAlloc overload with a reusable buffer")
 
 
 def _check_asset_metadata(root: Path, problems: list[str]) -> tuple[int, int]:
@@ -179,6 +202,8 @@ def check(project: str | os.PathLike[str] | None = None, skip_git_index: bool = 
     _check_essential_files(root, problems)
     _check_package_pins(root, problems)
     _check_assembly_boundary(root, problems)
+    _check_parrelsync_removed(root, problems)
+    _check_runtime_physics_nonalloc(root, problems)
     assets, guids = _check_asset_metadata(root, problems)
     _check_maintained_sources(root, problems)
     if not skip_git_index:

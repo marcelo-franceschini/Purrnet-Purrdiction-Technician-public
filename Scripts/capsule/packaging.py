@@ -1,13 +1,13 @@
 """Release packaging: Windows .zip and Linux .tar.gz/.AppImage (stdlib only, Python 3.10+).
 
-Replaces Scripts/CI/Package-Builds.ps1 and Scripts/Linux/package-appimage.sh. Archive names, launcher
-text, file modes and messages match the scripts they replace.
+Replaces Scripts/CI/Package-Builds.ps1 and Scripts/Linux/package-appimage.sh.
 """
 from __future__ import annotations
 
 import argparse
 import contextlib
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -31,15 +31,33 @@ from capsule.common import (
 
 KINDS = ("client", "server")
 
-# Launchers shipped to players, copied byte-for-byte from the original scripts. The Windows .bat files
-# are ASCII with CRLF line endings; the Linux files use LF.
+# The Windows launchers use CRLF line endings; the Linux launchers use LF.
 START_CLIENT_BAT = b'@echo off\r\nsetlocal\r\n"%~dp0CapsuleLab.exe" -screen-fullscreen 0 %*\r\n'
 START_SERVER_BAT = b'@echo off\r\nsetlocal\r\n"%~dp0CapsuleLab.exe" -batchmode -nographics -server %*\r\n'
+
+_CLIENT_WINDOW_ARGS = b"""choose_window_backend() {
+    local socket=${WAYLAND_DISPLAY:-} arg
+    [[ ${XDG_SESSION_TYPE:-} == wayland && -n $socket ]] || return 0
+    if [[ $socket != /* ]]; then
+        [[ -n ${XDG_RUNTIME_DIR:-} ]] || return 0
+        socket="$XDG_RUNTIME_DIR/$socket"
+    fi
+    [[ -S $socket ]] || return 0
+    for arg in "$@"; do
+        case "$arg" in
+            -batchmode|-nographics|-force-wayland) return 0 ;;
+        esac
+    done
+    window_args=(-force-wayland)
+}
+window_args=()
+choose_window_backend "$@"
+"""
 
 START_CLIENT_SH = b"""#!/usr/bin/env bash
 set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-exec "$HERE/CapsuleLab.x86_64" -screen-fullscreen 0 "$@"
+""" + _CLIENT_WINDOW_ARGS + b"""exec "$HERE/CapsuleLab.x86_64" -screen-fullscreen 0 "${window_args[@]}" "$@"
 """
 
 START_SERVER_SH = b"""#!/usr/bin/env bash
@@ -52,7 +70,7 @@ exec "$HERE/CapsuleLab.x86_64" -batchmode -nographics -server "$@"
 APPRUN_CLIENT = b"""#!/usr/bin/env bash
 set -euo pipefail
 HERE="$(dirname "$(readlink -f "$0")")"
-exec "$HERE/usr/bin/CapsuleLab.x86_64" "$@"
+""" + _CLIENT_WINDOW_ARGS + b"""exec "$HERE/usr/bin/CapsuleLab.x86_64" "${window_args[@]}" "$@"
 """
 
 APPRUN_SERVER = b"""#!/usr/bin/env bash
@@ -244,6 +262,61 @@ def _target_arg(value: str) -> str:
     return {"windows": "Windows", "linux": "Linux"}.get(value.lower(), value)
 
 
+# Names the packager writes: the archives of one release, and the scratch folders it creates and removes.
+ARCHIVE = re.compile(r"^CapsuleLab-(?:win64|linux-x86_64)-(?:client|server)-v(?P<release>.+?)\.(?:zip|tar\.gz|AppImage)$")
+SCRATCH = re.compile(r"^\.(?:stage|AppDir)-(?:client|server)-[0-9a-f]{12}$")
+
+
+def prune_candidates(output: Path, release: str, keep_previous: int | None) -> list[Path]:
+    """Stale scratch folders, plus the archives of earlier releases beyond the retention.
+
+    The current release is never listed. With keep_previous=N the N most recent earlier releases are kept, ranked by
+    the newest modification time of their archives. With None no archive is listed, only scratch folders.
+    """
+    if not output.is_dir():
+        return []
+    scratch = sorted(path for path in output.iterdir() if path.is_dir() and SCRATCH.match(path.name))
+    if keep_previous is None:
+        return scratch
+    members: dict[str, list[Path]] = {}
+    newest: dict[str, float] = {}
+    for path in output.iterdir():
+        match = ARCHIVE.match(path.name) if path.is_file() else None
+        if match is None or match["release"] == release:
+            continue
+        version = match["release"]
+        members.setdefault(version, []).append(path)
+        newest[version] = max(newest.get(version, 0.0), path.stat().st_mtime)
+    ranked = sorted(newest, key=newest.__getitem__, reverse=True)
+    expired = sorted(path for version in ranked[keep_previous:] for path in members[version])
+    return scratch + expired
+
+
+def trash(path: Path) -> None:
+    """Move `path` to the desktop trash with gio. Packaging never deletes permanently."""
+    if not sys.platform.startswith("linux") or shutil.which("gio") is None:
+        raise VerificationError(f"Cannot move {path} to the trash here: that needs gio on Linux. Move it by hand instead.")
+    done = subprocess.run(["gio", "trash", str(path)], check=False)
+    if done.returncode != 0:
+        raise VerificationError(f"gio could not trash {path} (exit {done.returncode}); the paths after it were not touched.")
+
+
+def prune(project: Path, output_directory: Path | None, keep_previous: int | None, apply: bool) -> list[Path]:
+    """List what the retention would remove. With apply, move exactly those paths to the trash."""
+    output = Path(output_directory).resolve() if output_directory else project / "Dist"
+    candidates = prune_candidates(output, project_release(project), keep_previous)
+    verb = "trash" if apply else "would trash"
+    for path in candidates:
+        print(f"{verb}: {path}")
+    if not apply:
+        print(f"Dry run: {len(candidates)} path(s) listed. Re-run with --apply to move them to the trash.")
+        return candidates
+    for path in candidates:
+        trash(path)
+    print(f"Moved {len(candidates)} path(s) to the trash.")
+    return candidates
+
+
 def register(subparsers: Any) -> None:
     parser = subparsers.add_parser(
         "package", help="Create the Windows .zip and Linux .tar.gz/.AppImage release packages.")
@@ -254,6 +327,14 @@ def register(subparsers: Any) -> None:
     parser.add_argument("--output-directory", default=None, help="Where to write packages (default: <project>/Dist).")
     parser.add_argument("--release", default="", help="Release version (default: ControllerContract.Release).")
     parser.set_defaults(func=run)
+    parser = subparsers.add_parser(
+        "package-prune", help="List stale packaging scratch folders and old release archives; --apply trashes them.")
+    parser.add_argument("--project-path", default=None)
+    parser.add_argument("--output-directory", default=None, help="Folder that holds the packages (default: <project>/Dist).")
+    parser.add_argument("--keep-previous", type=int, default=None, metavar="N",
+                        help="Keep the N most recent releases other than the current one (default: keep every archive).")
+    parser.add_argument("--apply", action="store_true", help="Move the listed paths to the trash (Linux, gio). Without it nothing changes.")
+    parser.set_defaults(func=run_prune)
 
 
 def run(args: argparse.Namespace) -> int:
@@ -263,6 +344,23 @@ def run(args: argparse.Namespace) -> int:
             args.target,
             Path(args.output_directory) if args.output_directory else None,
             args.release,
+        )
+    except (VerificationError, OSError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    return 0
+
+
+def run_prune(args: argparse.Namespace) -> int:
+    if args.keep_previous is not None and args.keep_previous < 0:
+        print("--keep-previous must be 0 or more.", file=sys.stderr)
+        return 1
+    try:
+        prune(
+            project_root(args.project_path),
+            Path(args.output_directory) if args.output_directory else None,
+            args.keep_previous,
+            args.apply,
         )
     except (VerificationError, OSError) as exc:
         print(exc, file=sys.stderr)

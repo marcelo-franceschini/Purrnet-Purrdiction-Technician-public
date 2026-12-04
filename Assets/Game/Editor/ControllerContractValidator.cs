@@ -34,8 +34,14 @@ public sealed class ControllerContractValidator : IPreprocessBuildWithReport
         if (!root) return new[] { "Player prefab missing." };
         var cc = root.GetComponent<CharacterController>();
         var motor = root.GetComponent<CapsuleMotor>();
-        try { ControllerContract.ValidateCapsule(cc, motor ? motor.WorldMask : 0); }
-        catch (Exception e) { errors.Add(e.Message); }
+        try
+        {
+            ControllerContract.ValidateCapsule(cc, motor ? motor.WorldMask : 0);
+        }
+        catch (Exception e)
+        {
+            errors.Add(e.Message);
+        }
         var pose = root.GetComponent<PredictedTransform>();
         if (!motor || !pose || !root.GetComponent<CapsuleInputReader>() || !root.GetComponent<CapsulePawnView>())
             errors.Add("Player prefab requires motor, pose, input, and view components.");
@@ -85,7 +91,8 @@ public sealed class ControllerContractValidator : IPreprocessBuildWithReport
             if (nm.tickRate != ControllerContract.TickRate) errors.Add("Network tick rate mismatch.");
             if (!nm.GetComponent<LabSessionBootstrap>()) errors.Add("Session bootstrap missing.");
             if (nm.startServerFlags != (StartFlags.Editor | StartFlags.ServerBuild) ||
-                nm.startClientFlags != (StartFlags.Editor | StartFlags.Clone | StartFlags.ClientBuild)) errors.Add("Startup roles do not match lab client/server policy.");
+                nm.startClientFlags != (StartFlags.Editor | StartFlags.Clone | StartFlags.ClientBuild)) errors
+                    .Add("Startup roles do not match lab client/server policy.");
         }
         if (worlds.Length == 1)
         {
@@ -108,7 +115,11 @@ public sealed class ControllerContractValidator : IPreprocessBuildWithReport
                 for (int i = 0; i < points.arraySize; i++)
                 {
                     var point = points.GetArrayElementAtIndex(i).objectReferenceValue as Transform;
-                    if (!point || point.position.y <= ControllerContract.KillPlane) { errors.Add("Invalid spawn point."); continue; }
+                    if (!point || point.position.y <= ControllerContract.KillPlane)
+                    {
+                        errors.Add("Invalid spawn point.");
+                        continue;
+                    }
                     if((point.position-ControllerContract.SharedSpawn).sqrMagnitude>.000001f)errors.Add("Shared spawn position differs from the contract.");
                     if (Physics.CheckCapsule(point.position + Vector3.up * ControllerContract.Radius,
                         point.position + Vector3.up * (ControllerContract.Height - ControllerContract.Radius),

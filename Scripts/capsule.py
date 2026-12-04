@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 MODULES = (
     "repo_checks", "environment", "verification", "release_assemblies", "smoke", "authority_smoke", "input_timing",
     "load", "analysis", "qualification", "packaging", "package_smoke", "s4a", "checkout", "governance", "launch",
-    "windows_validation", "sync_version", "golden",
+    "windows_validation", "sync_version", "sync_delay", "capacity_ramp", "bot", "editor_probe", "golden", "lint", "drift",
 )
 
 
@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return int(args.func(args) or 0)
-    except Exception as exc:  # noqa: BLE001 - report as a clean failure line
+    except Exception as exc:
         print(f"FAIL {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
 

@@ -18,14 +18,19 @@ namespace CapsuleGame.Combat
                 case ModifierId.DamageOverTime:
                     if(target.dotNextTick==0||tick>target.dotUntil)target.dotNextTick=tick+CombatContract.DotInterval;
                     target.dotUntil=Math.Max(target.dotUntil,tick+CombatContract.DotTicks);
-                    target.dotSource=source;break;
+                    target.dotSource=source;
+                    break;
             }
         }
         public static int TickDot(ref CombatState target,ulong tick,out ActorKey source)
         {
             source=target.dotSource;
             if(target.dotNextTick==0)return 0;
-            if(!target.Alive){ClearDot(ref target);return 0;}
+            if(!target.Alive)
+            {
+                ClearDot(ref target);
+                return 0;
+            }
             int applied=0;
             // Three due pulses is the maximum unrefreshed window. Normal simulation
             // visits each tick; this bounded catch-up also handles skipped test ticks.
@@ -39,6 +44,10 @@ namespace CapsuleGame.Combat
             if(tick>target.dotUntil)ClearDot(ref target);
             return applied;
         }
-        public static void ClearDot(ref CombatState target){target.dotNextTick=target.dotUntil=0;target.dotSource=default;}
+        public static void ClearDot(ref CombatState target)
+        {
+            target.dotNextTick=target.dotUntil=0;
+            target.dotSource=default;
+        }
     }
 }

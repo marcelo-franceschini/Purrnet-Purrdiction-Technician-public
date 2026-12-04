@@ -12,9 +12,10 @@ import os
 import re
 import time
 import traceback
-from datetime import datetime, timezone
+from collections.abc import Callable, Iterable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any
 
 from . import common
 from .common import VerificationError
@@ -387,7 +388,7 @@ def authority_smoke(project: str | os.PathLike[str] | None = None, target: str =
         result = {
             "release": release,
             "target": resolved,
-            "utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+            "utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
             "passed": failure is None,
             "sourceDigest": client.get("sourceDigest"),
             "configuration": client.get("configuration"),

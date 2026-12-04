@@ -13,7 +13,7 @@
 /Game/GameFolder/[Bb]uild/
 /Game/GameFolder/[Bb]uilds/
 
-# Original UVCS project and its ParrelSync clones are local migration references
+# Original UVCS project is a local migration reference
 /Game/
 /.verification/
 /TestResults/

@@ -1,7 +1,7 @@
 """Release package smoke: unpack the shipped server/client packages and run a real loopback handshake.
 
-Linux: the .tar.gz bundles (start-server.sh ends in `exec`, so SIGTERM reaches the player) and the .AppImage bundles
-(extracted with --appimage-extract, then their AppRun is executed so SIGTERM reaches the player).
+Linux: the .tar.gz bundles and the .AppImage bundles (extracted with --appimage-extract).
+Both are exercised through their launchers, with a separate windowed client startup on the active display.
 Windows: the win64 .zip bundles, players started directly.
 
 Each handshake: a temporary loopback server-config.json, a client with the right token (must reach the Ready banner
@@ -14,6 +14,7 @@ TestResults/Release/<Target>. Archives are only read: they are extracted into fr
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -23,8 +24,8 @@ import tarfile
 import tempfile
 import time
 import zipfile
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 from . import common
 from .common import VerificationError
@@ -35,6 +36,8 @@ READY = re.compile(re.escape("[CapsuleServer] Ready"))
 DENIED = re.compile(r"InvalidToken|Authentication failed")
 CLEAN_SHUTDOWN = "[CapsuleServer] Shutdown cleanly completed."
 CLIENT_FAULTS = ("NullReferenceException", "DllNotFoundException")
+WINDOW_BACKEND = re.compile(r"^Selected window backend: (x11|wayland)\b", re.MULTILINE)
+WINDOW_RUN_S = 5.0
 READY_TIMEOUT_S = 25.0
 CLIENT_RUN_S = 5.0
 WRONG_CLIENT_RUN_S = 4.0
@@ -191,10 +194,8 @@ def _handshake(label: str, session: str, server_cmd: list[str], client_cmd: list
         for process in processes:
             if process.poll() is None:
                 process.kill()
-                try:
+                with contextlib.suppress(subprocess.TimeoutExpired):
                     process.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    pass
         # The token lives only in server-config.json inside run_dir, which is removed below; the logs are kept.
         for source, name in ((server_log, f"{label}-server.log"), (client_ok_log, f"{label}-client-ok.log")):
             if source.is_file():
@@ -203,6 +204,41 @@ def _handshake(label: str, session: str, server_cmd: list[str], client_cmd: list
 
 
 # --------------------------------------------------------------------------- platforms
+
+def _windowed_client(label: str, client_cmd: list[str], reports: Path) -> dict:
+    """Run the packaged client with graphics and keep both Unity and launcher logs."""
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        raise VerificationError(f"[{label}] A windowed Linux smoke needs a display. Use xvfb-run on headless X11 hosts.")
+    with tempfile.TemporaryDirectory(prefix="capsule-window-smoke-") as work:
+        player_log = Path(work) / "Player.log"
+        saved_log = reports / f"{label}-window-Player.log"
+        console_log = reports / f"{label}-window-console.log"
+        args = [*client_cmd, "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540",
+                "-logFile", str(player_log)]
+        try:
+            with console_log.open("wb") as console:
+                client = subprocess.Popen(args, cwd=work, stdout=console, stderr=subprocess.STDOUT)
+                try:
+                    early_exit = client.wait(timeout=WINDOW_RUN_S)
+                except subprocess.TimeoutExpired:
+                    early_exit = None
+                finally:
+                    _terminate(client, PEER_EXIT_S)
+        finally:
+            if player_log.is_file():
+                shutil.copy2(player_log, saved_log)
+        log = _read_text(player_log)
+        console_text = _read_text(console_log)
+        if any(fault in log or fault in console_text for fault in ("X Error", *CLIENT_FAULTS)):
+            raise VerificationError(f"[{label}] Windowed client logged a startup error. See {saved_log.name} and "
+                                    f"{console_log.name} in {reports}.")
+        if early_exit is not None:
+            raise VerificationError(f"[{label}] Windowed client exited early (exit={early_exit}). See logs in {reports}.")
+        backend = WINDOW_BACKEND.search(log)
+        if backend is None or "GfxDevice: creating device client" not in log:
+            raise VerificationError(f"[{label}] Windowed client did not initialize graphics. See logs in {reports}.")
+        return {"backend": backend[1], "secondsAlive": WINDOW_RUN_S}
+
 
 def _linux_runs(dist: Path, reports: Path, runs: list[dict]) -> None:
     if common.is_windows():
@@ -216,11 +252,11 @@ def _linux_runs(dist: Path, reports: Path, runs: list[dict]) -> None:
         _extract_tar(servers[-1], unpack)
         _extract_tar(clients[-1], unpack)
         server_script = _single(unpack.glob("CapsuleLab-linux-x86_64-server-v*/start-server.sh"), "start-server.sh")
-        client_exe = _single(unpack.glob("CapsuleLab-linux-x86_64-client-v*/CapsuleLab.x86_64"), "CapsuleLab.x86_64")
-        server_script.chmod(0o755)
-        client_exe.chmod(0o755)
-        runs.append(_handshake("targz", "ReleaseSmoke-targz", ["bash", str(server_script)], [str(client_exe)],
-                               reports))
+        client_script = _single(unpack.glob("CapsuleLab-linux-x86_64-client-v*/start-client.sh"), "start-client.sh")
+        client_cmd = ["bash", str(client_script)]
+        windowed = _windowed_client("targz", client_cmd, reports)
+        run = _handshake("targz", "ReleaseSmoke-targz", ["bash", str(server_script)], client_cmd, reports)
+        runs.append({**run, "windowedClient": windowed})
     finally:
         shutil.rmtree(unpack, ignore_errors=True)
 
@@ -231,8 +267,10 @@ def _linux_runs(dist: Path, reports: Path, runs: list[dict]) -> None:
         try:
             server_apprun = _extract_appimage(servers[-1], app_root / "server")
             client_apprun = _extract_appimage(clients[-1], app_root / "client")
-            runs.append(_handshake("appimage", "ReleaseSmoke-appimage", [str(server_apprun)], [str(client_apprun)],
-                                   reports))
+            client_cmd = [str(client_apprun)]
+            windowed = _windowed_client("appimage", client_cmd, reports)
+            run = _handshake("appimage", "ReleaseSmoke-appimage", [str(server_apprun)], client_cmd, reports)
+            runs.append({**run, "windowedClient": windowed})
         finally:
             shutil.rmtree(app_root, ignore_errors=True)
 
@@ -292,7 +330,7 @@ def package_smoke(dist_directory: str | os.PathLike[str], target: str = "", repo
 
 
 def register(subparsers) -> None:
-    parser = subparsers.add_parser("package-smoke", help="Unpack release packages and run a loopback server/client handshake")
+    parser = subparsers.add_parser("package-smoke", help="Test release package connections and Linux window startup")
     parser.add_argument("--dist", default="", help="Directory with the release packages (default: <project>/Dist)")
     parser.add_argument("--target", default="", choices=["", "Windows", "Linux"])
     parser.add_argument("--reports", default="", help="Report directory (default: <project>/TestResults/Release/<Target>)")

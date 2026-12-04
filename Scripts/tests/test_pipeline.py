@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 from capsule import analysis, common
 
@@ -37,7 +38,7 @@ def write_pipeline_journals(fixture: Path, *, skip_capture: bool = False, droppe
 
 
 class PipelineControls(FixtureCase):
-    def journals(self, name: str, **options: object) -> Path:
+    def journals(self, name: str, **options: Any) -> Path:
         fixture = self.fixture(name)
         write_pipeline_journals(fixture, **options)
         return fixture

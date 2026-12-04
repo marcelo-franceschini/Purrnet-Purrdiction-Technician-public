@@ -9,13 +9,14 @@ to the console and to Logs/linux/run-<UTC timestamp>/launcher.log. Linux only; s
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import re
 import shutil
 import socket
 import subprocess
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -51,7 +52,7 @@ class _Console:
 def _notify(console: _Console, message: str) -> None:
     """Best-effort desktop notification through gdbus, then the message itself (notify() in launch.sh)."""
     if shutil.which("gdbus"):
-        try:
+        with contextlib.suppress(OSError):
             subprocess.run(
                 ["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
                  "--object-path", "/org/freedesktop/Notifications",
@@ -59,8 +60,6 @@ def _notify(console: _Console, message: str) -> None:
                  "CapsuleLab", "0", "", "CapsuleLab", message, "[]", "{}", "6000"],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
             )
-        except OSError:
-            pass
     console.say(message)
 
 
@@ -93,10 +92,8 @@ def _port_bound(port: str) -> bool:
 
 
 def _terminate(process: subprocess.Popen[bytes]) -> None:
-    try:
+    with contextlib.suppress(OSError):
         process.terminate()
-    except OSError:
-        pass
 
 
 def _run_client(client_exe: Path, port: str, width: str, height: str, run_dir: Path) -> int:
@@ -176,7 +173,7 @@ def run(args: argparse.Namespace) -> int:
     if pair is None:
         _notify(console, "No Linux release build found under Build/Linux.")
         return 1
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     run_dir = PROJECT_ROOT / "Logs" / "linux" / f"run-{stamp}"
     try:
         run_dir.mkdir(parents=True, exist_ok=True)

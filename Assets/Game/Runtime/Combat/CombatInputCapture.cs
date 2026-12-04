@@ -42,26 +42,39 @@ namespace CapsuleGame.Combat
             if(_seeded&&_life==state.life)return;
             var firstRequest=_seeded?AbilityId.None:_requested;
             var firstDefinition=_seeded?AbilityDefinitionId.None:_requestedDefinition;
-            _sequence=state.consumed;_life=state.life;_delivery.Reset();_seeded=true;
-            _desired=state.equipped;_requested=AbilityId.None;_equipPending=false;_hasModifierRequest=_modifierRequestStarted=_modifierPending=false;_desiredModifier=state.selectedModifier;_gesture=new CombatGestureGate();_frame=-1;
-            _desiredDefinition=state.equippedDefinition;_requestedDefinition=AbilityDefinitionId.None;
-            _requested=firstRequest;_requestedDefinition=firstDefinition;
+            _sequence=state.consumed;
+            _life=state.life;
+            _delivery.Reset();
+            _seeded=true;
+            _desired=state.equipped;
+            _requested=AbilityId.None;
+            _equipPending=false;
+            _hasModifierRequest=_modifierRequestStarted=_modifierPending=false;
+            _desiredModifier=state.selectedModifier;
+            _gesture=new CombatGestureGate();
+            _frame=-1;
+            _desiredDefinition=state.equippedDefinition;
+            _requestedDefinition=AbilityDefinitionId.None;
+            _requested=firstRequest;
+            _requestedDefinition=firstDefinition;
         }
         bool Aim(out Vector3 point)
         {
             point=default;
-            if(!_camera)_camera=Camera.main;
+            if(!_camera)_camera=GameCamera.Main;
             if(!_camera||Mouse.current==null)return false;
             var ray=_camera.ScreenPointToRay(Mouse.current.position.ReadValue());
             if(!Physics.Raycast(ray,out var hit,200,ControllerContract.WorldMask,QueryTriggerInteraction.Ignore))return false;
-            point=hit.point;return CombatContract.Finite(point);
+            point=hit.point;
+            return CombatContract.Finite(point);
         }
         bool Push(AbilityId ability,TriggerKind trigger,ulong tick,ModifierId modifier=ModifierId.None)
         {
             Vector3 point=default;
             bool aim=(trigger==TriggerKind.Press||trigger==TriggerKind.Release)&&Aim(out point);
             var command=new CombatCommand {sequence=unchecked(_sequence+1),life=_life,tick=tick,
-                ability=ability,definition=ability==AbilityId.None?AbilityDefinitionId.None:_desiredDefinition,trigger=trigger,point=point,validAim=aim,modifier=modifier};
+                ability=ability,definition=ability==AbilityId.None?AbilityDefinitionId.None:_desiredDefinition,trigger=trigger,point=point,validAim=aim,
+                    modifier=modifier};
             if(_delivery.Push(command))
             {
                 _sequence=command.sequence;
@@ -71,8 +84,11 @@ namespace CapsuleGame.Combat
 #if UNITY_EDITOR
                 if(trigger==TriggerKind.Press)
                 {
-                    _diagnostics.pressCommands++;_diagnostics.lastPressSequence=command.sequence;
-                    _diagnostics.lastPressTick=tick;_diagnostics.lastAimValid=aim;_diagnostics.lastAim=point;
+                    _diagnostics.pressCommands++;
+                    _diagnostics.lastPressSequence=command.sequence;
+                    _diagnostics.lastPressTick=tick;
+                    _diagnostics.lastAimValid=aim;
+                    _diagnostics.lastAim=point;
                 }
 #endif
                 return true;
@@ -80,23 +96,45 @@ namespace CapsuleGame.Combat
 #if CAPSULE_SMOKE_TESTS || CAPSULE_COMBAT_DIAGNOSTICS
             InputPipelineJournal.Command(0,_actorId,command,tick,4,_ownerId);
 #endif
-            Dropped++;return false;
+            Dropped++;
+            return false;
         }
-        public void RequestWeapon(AbilityId id){if(CombatContract.Primary(id)){_requested=id;_requestedDefinition=AbilityDefinitionId.None;}}
+        public void RequestWeapon(AbilityId id)
+        {
+            if(CombatContract.Primary(id))
+            {
+                _requested=id;
+                _requestedDefinition=AbilityDefinitionId.None;
+            }
+        }
         public void RequestDefinition(AbilityDefinitionId id)
         {
             var definition=AbilityDefinitions.Get(id);
-            if(AbilityDefinitions.Known(definition.spec.id,id)){_requested=definition.spec.id;_requestedDefinition=id;}
+            if(AbilityDefinitions.Known(definition.spec.id,id))
+            {
+                _requested=definition.spec.id;
+                _requestedDefinition=id;
+            }
         }
-        public void RequestModifier(ModifierId id){if(CombatContract.KnownModifier(id)){_requestedModifier=id;_hasModifierRequest=true;_modifierRequestStarted=false;}}
+        public void RequestModifier(ModifierId id)
+        {
+            if(CombatContract.KnownModifier(id))
+            {
+                _requestedModifier=id;
+                _hasModifierRequest=true;
+                _modifierRequestStarted=false;
+            }
+        }
         public void Capture(in CombatState state,ulong tick,uint actorId=0,ulong ownerId=0)
         {
-            _actorId=actorId;_ownerId=ownerId;
+            _actorId=actorId;
+            _ownerId=ownerId;
             Seed(state);
             if(_frame==Time.frameCount)return;
             _frame=Time.frameCount;
             _delivery.Prune(state.life,tick,_actorId,_ownerId);
-            var k=Keyboard.current;var m=Mouse.current;
+            var k=Keyboard.current;
+            var m=Mouse.current;
             bool blocked=!Application.isFocused||LabUiInput.KeyboardBlocked||!state.Alive;
             bool overUi=m!=null&&LabUiInput.PointerBlocked(m.position.ReadValue());
 #if UNITY_EDITOR
@@ -106,7 +144,11 @@ namespace CapsuleGame.Combat
             if(overUi)_diagnostics.overUiFrames++;
 #endif
             if(_equipPending&&(tick<_equipTick||tick-_equipTick>CombatContract.BufferTicks))_equipPending=false;
-            if(!_equipPending){_desired=CombatContract.Primary(state.equipped)?state.equipped:AbilityId.Bolt;_desiredDefinition=state.equippedDefinition;}
+            if(!_equipPending)
+            {
+                _desired=CombatContract.Primary(state.equipped)?state.equipped:AbilityId.Bolt;
+                _desiredDefinition=state.equippedDefinition;
+            }
             if(!blocked&&k!=null)
             {
                 if(k.digit1Key.wasPressedThisFrame)RequestFamily(AbilityId.Strike);
@@ -126,27 +168,46 @@ namespace CapsuleGame.Combat
                 var previousDefinition=_desiredDefinition;
                 _desiredDefinition=_requestedDefinition;
                 if(Push(_requested,TriggerKind.Equip,tick))
-                {_desired=_requested;_equipPending=true;_equipTick=tick;changed=true;}
+                {
+                    _desired=_requested;
+                    _equipPending=true;
+                    _equipTick=tick;
+                    changed=true;
+                }
                 else _desiredDefinition=previousDefinition;
             }
             _requested=AbilityId.None;
             _requestedDefinition=AbilityDefinitionId.None;
-            if(_modifierPending&&(tick<_modifierTick||tick-_modifierTick>CombatContract.BufferTicks||state.selectedModifier==_desiredModifier))_modifierPending=false;
+            if(_modifierPending&&(tick<_modifierTick||tick-_modifierTick>CombatContract.BufferTicks||state.selectedModifier==_desiredModifier)
+                )_modifierPending=false;
             if(!_modifierPending)_desiredModifier=state.selectedModifier;
             if(_hasModifierRequest)
             {
-                if(!_modifierRequestStarted){_modifierRequestStarted=true;_modifierRequestTick=tick;}
+                if(!_modifierRequestStarted)
+                {
+                    _modifierRequestStarted=true;
+                    _modifierRequestTick=tick;
+                }
                 if(blocked||tick<_modifierRequestTick||tick-_modifierRequestTick>CombatContract.BufferTicks||_requestedModifier==_desiredModifier)
                     _hasModifierRequest=false;
                 else if(Push(AbilityId.None,TriggerKind.SetModifier,_modifierRequestTick,_requestedModifier))
-                {_desiredModifier=_requestedModifier;_modifierPending=true;_modifierTick=_modifierRequestTick;_hasModifierRequest=false;}
+                {
+                    _desiredModifier=_requestedModifier;
+                    _modifierPending=true;
+                    _modifierTick=_modifierRequestTick;
+                    _hasModifierRequest=false;
+                }
             }
             _gesture.Sample(m!=null&&m.leftButton.isPressed,overUi,blocked,changed);
 #if UNITY_EDITOR
             if(_gesture.Press)_diagnostics.gesturePresses++;
 #endif
             _sample=default;
-            if(blocked){_delivery.Reset();return;}
+            if(blocked)
+            {
+                _delivery.Reset();
+                return;
+            }
             if(_gesture.Press)Push(_desired,TriggerKind.Press,tick);
             bool charged=AbilityDefinitions.Get(_desired,_desiredDefinition).charged;
             if(_gesture.Release&&charged)Push(_desired,TriggerKind.Release,tick);
@@ -156,25 +217,49 @@ namespace CapsuleGame.Combat
         }
         void RequestFamily(AbilityId family)
         {
-            if(!AbilityDefinitions.ExamplesEnabled){RequestWeapon(family);return;}
+            if(!AbilityDefinitions.ExamplesEnabled)
+            {
+                RequestWeapon(family);
+                return;
+            }
             for(int i=0;i<AbilityDefinitions.Count;i++)
             {
                 var id=AbilityDefinitions.At(i);
-                if(AbilityDefinitions.Get(id).spec.id==family){RequestDefinition(id);return;}
+                if(AbilityDefinitions.Get(id).spec.id==family)
+                {
+                    RequestDefinition(id);
+                    return;
+                }
             }
         }
         public CombatInput Read(in CombatState state,ulong tick,uint actorId=0,ulong ownerId=0)
         {
-            _actorId=actorId;_ownerId=ownerId;
+            _actorId=actorId;
+            _ownerId=ownerId;
             Seed(state);
-            if(!Application.isFocused||LabUiInput.KeyboardBlocked||!state.Alive){_delivery.Reset();return default;}
-            CombatInput result=_sample;_delivery.CopyInto(ref result,state.life,tick,_actorId,_ownerId);
+            if(!Application.isFocused||LabUiInput.KeyboardBlocked||!state.Alive)
+            {
+                _delivery.Reset();
+                return default;
+            }
+            CombatInput result=_sample;
+            _delivery.CopyInto(ref result,state.life,tick,_actorId,_ownerId);
 #if UNITY_EDITOR
             for(int i=0;i<result.count;i++)if(result.Get(i).trigger==TriggerKind.Press)
-            {_diagnostics.readsWithPress++;_diagnostics.lastReadTick=tick;break;}
+            {
+                _diagnostics.readsWithPress++;
+                _diagnostics.lastReadTick=tick;
+                break;
+            }
 #endif
             return result;
         }
-        public void Reset(){_seeded=false;_delivery.Reset();_camera=null;_frame=-1;}
+        public void Reset()
+        {
+            _seeded=false;
+            _delivery.Reset();
+            _camera=null;
+            _frame=-1;
+        }
     }
 }

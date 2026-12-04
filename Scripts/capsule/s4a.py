@@ -18,9 +18,10 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from datetime import datetime, timezone
+from collections.abc import Iterable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from . import common
 from .common import VerificationError
@@ -104,10 +105,7 @@ def overhead_check(fps: int, network: str, off: dict | None, on: dict | None) ->
         return None
     cpu_delta = (on_cpu - off_cpu) / off_cpu * 100.0
     off_p95, on_p95 = off.get("emissionToAcceptanceP95Ms"), on.get("emissionToAcceptanceP95Ms")
-    if off_p95 and off_p95 > 0 and on_p95 is not None:
-        latency_delta = (on_p95 - off_p95) / off_p95 * 100.0
-    else:
-        latency_delta = 0.0
+    latency_delta = (on_p95 - off_p95) / off_p95 * 100.0 if off_p95 and off_p95 > 0 and on_p95 is not None else 0.0
     return {
         "fps": fps,
         "network": network,
@@ -135,7 +133,7 @@ def build_summary(*, release: str, target: str, clients: int, seconds: int, rows
         "experiment": "S4-a",
         "release": release,
         "target": target,
-        "utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+        "utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
         "clients": clients,
         "seconds": seconds,
         "runs": rows,

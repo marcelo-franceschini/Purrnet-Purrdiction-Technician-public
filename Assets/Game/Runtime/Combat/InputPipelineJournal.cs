@@ -46,6 +46,18 @@ namespace CapsuleGame.Combat
         static bool _hasContext;
         static bool _saved;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            _entries = null;
+            _count = _dropped = _faults = 0;
+            _runId = _role = _directory = null;
+            _processId = 0;
+            _contextActor = 0;
+            _contextCommand = default;
+            _hasContext = _saved = false;
+        }
+
         public static bool Enabled => _entries != null;
 
         public static void Begin(string role, string directory)
@@ -128,7 +140,10 @@ namespace CapsuleGame.Combat
                 Commands(stage, (uint)component.objectId, input, tick, decision, owner,
                     firstTick, tickCount, manager.localTickInContext);
             }
-            catch { _faults++; }
+            catch
+            {
+                _faults++;
+            }
         }
 
         public static void Commands(byte stage, uint actor, in CapsuleMotor.MoveInput input,
@@ -182,15 +197,15 @@ namespace CapsuleGame.Combat
 
         public static void Rejected(CombatFailure failure, ulong tick)
         {
-            if (_hasContext && CombatWorld.Current && CombatWorld.Current.predictionManager &&
-                CombatWorld.Current.predictionManager.isServer)
+            if (_hasContext && CombatWorld.Current && CombatWorld.Current.Network != null &&
+                CombatWorld.Current.Network.IsServer)
                 Command(9, _contextActor, _contextCommand, tick, (byte)(32 + (byte)failure));
         }
 
         public static void Accepted(uint actor, in CombatCommand command, ulong tick)
         {
-            if (Enabled && CombatWorld.Current && CombatWorld.Current.predictionManager &&
-                CombatWorld.Current.predictionManager.isServer)
+            if (Enabled && CombatWorld.Current && CombatWorld.Current.Network != null &&
+                CombatWorld.Current.Network.IsServer)
                 Command(9, actor, command, tick, 1);
         }
 
@@ -220,11 +235,14 @@ namespace CapsuleGame.Combat
             InputPipelineDiagnostics.observed -= Observe;
             Directory.CreateDirectory(directory);
             using var writer = new StreamWriter(Path.Combine(directory, role + ".input-pipeline.csv"));
-            writer.WriteLine("event,stage,decision,command,owner,actor,life,sequence,originalTick,outerTick,simulationTick,firstTick,tickCount,counter,ability,modifier,trigger,validAim,aimX,aimY,aimZ");
+            writer
+                .WriteLine("event,stage,decision,command,owner,actor,life,sequence,originalTick,outerTick,simulationTick,firstTick,tickCount,counter,ability," +
+                "modifier,trigger,validAim,aimX,aimY,aimZ");
             for (int i = 0; i < _count; i++)
             {
                 var e = _entries[i];
-                writer.WriteLine(FormattableString.Invariant($"{i + 1},{e.stage},{e.decision},{e.command},{e.owner},{e.actor},{e.life},{e.sequence},{e.originalTick},{e.tick},{e.simulationTick},{e.firstTick},{e.tickCount},{e.counter},{e.ability},{e.modifier},{e.trigger},{e.validAim},{e.point.x:R},{e.point.y:R},{e.point.z:R}"));
+                writer.WriteLine(FormattableString
+                    .Invariant($"{i + 1},{e.stage},{e.decision},{e.command},{e.owner},{e.actor},{e.life},{e.sequence},{e.originalTick},{e.tick},{e.simulationTick},{e.firstTick},{e.tickCount},{e.counter},{e.ability},{e.modifier},{e.trigger},{e.validAim},{e.point.x:R},{e.point.y:R},{e.point.z:R}"));
             }
             File.WriteAllText(Path.Combine(directory, role + ".input-pipeline.json"),
                 Newtonsoft.Json.JsonConvert.SerializeObject(new
@@ -238,7 +256,8 @@ namespace CapsuleGame.Combat
                     utc = DateTime.UtcNow.ToString("O"),
                     report = Snapshot(),
                     frequency = SmokeMonotonicClock.Frequency,
-                    scope = "All owners observed in this process; window headers are not physical packet identities. Stages 0-9; decisions 1=observed/accepted,2=inserted/resend,3=duplicate,4=old/pruned,5=future,6=no-needed-ticks,7=invalid-window,32+failure=rejected."
+                    scope = "All owners observed in this process; window headers are not physical packet identities. Stages 0-9; decisions " +
+                        "1=observed/accepted,2=inserted/resend,3=duplicate,4=old/pruned,5=future,6=no-needed-ticks,7=invalid-window,32+failure=rejected."
                 }, Newtonsoft.Json.Formatting.Indented));
         }
     }

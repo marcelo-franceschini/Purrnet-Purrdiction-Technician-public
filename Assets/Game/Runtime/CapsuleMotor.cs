@@ -1,4 +1,5 @@
 using PurrNet.Prediction;
+using Unity.Entities;
 using UnityEngine;
 using CapsuleGame.Combat;
 
@@ -20,7 +21,7 @@ namespace CapsuleGame
             public CombatInput combat;
             public void Dispose() { }
         }
-        public struct MoveState : IPredictedData<MoveState>
+        public struct MoveState : IPredictedData<MoveState>, IComponentData
         {
             public Vector3 velocity, facing, dashDirection, spawn;
             public float vertical, cooldown, dashLeft, coyote, jumpBuffer, detach;
@@ -36,6 +37,7 @@ namespace CapsuleGame
         CapsuleInputReader _input;
         CapsulePawnView _view;
         CombatActor _actor;
+        Entity _pawn;
         public MoveState Snapshot => currentState;
         public float HorizontalSpeed => new Vector2(currentState.velocity.x, currentState.velocity.z).magnitude;
         public static CapsuleMotor Local => CapsulePawnView.Local;
@@ -87,37 +89,61 @@ namespace CapsuleGame
             input=Validate(input);
         }
         protected override void ModifyExtrapolatedInput(ref MoveInput input) => input = default;
+        // PurrNet calls this once per identity and tick. The step itself runs in CapsulePawnStepSystem, on the
+        // pawn's ECS entity; the predicted state goes in and comes back out, so rollback sees the same values.
         protected override void Simulate(MoveInput input, ref MoveState state, float dt)
         {
-            ulong tick=predictionManager.localTickInContext;
+            if (!CapsulePawnWorld.Exists(_pawn)) _pawn = CapsulePawnWorld.Create(this);
+            CapsulePawnWorld.Step(_pawn, input, ref state, dt, predictionManager.localTickInContext, lagCompensationTick,
+                _actor ? _actor.ObjectId : 0);
+        }
+
+        internal void StepMovement(MoveInput input, ref MoveState state, float dt, ulong tick, double lagTick, uint actorId)
+        {
             bool Edge(uint value,uint consumed)=>input.hasSample&&CapsuleSimulation.IsFreshAction(value,consumed);
             // A bound capsule (CombatState.bindUntil) cannot start a jump or a dash until the bind expires.
             bool bound=tick<state.combat.bindUntil;
             AbilitySimulation.Begin(ref state.combat,input.combat,input.hasSample,tick,transform.position,
                 !bound&&Edge(input.jumpSequence,state.jumpConsumed),!bound&&Edge(input.dashSequence,state.dashConsumed),
-                !bound&&state.dashLeft>0,lagCompensationTick,_actor?_actor.ObjectId:0);
+                !bound&&state.dashLeft>0,lagTick,actorId);
             if(AbilitySimulation.Respawn(ref state.combat,tick))
             {
-                _capsule.enabled=false;transform.position=state.spawn;_capsule.enabled=true;
+                _capsule.enabled=false;
+                transform.position=state.spawn;
+                _capsule.enabled=true;
                 state.vertical=state.dashLeft=state.coyote=state.jumpBuffer=state.detach=0;
-                state.fallbackMove=default;state.fallbackRun=false;state.grounded=false;state.recoverySequence++;
+                state.fallbackMove=default;
+                state.fallbackRun=false;
+                state.grounded=false;
+                state.recoverySequence++;
             }
             uint recovery=state.recoverySequence;
             CapsuleSimulation.Step(_capsule,input,ref state,dt,worldLayers,AbilitySimulation.Movement(state.combat,tick));
             state.combat.external=Vector3.MoveTowards(state.combat.external,Vector3.zero,CombatContract.KnockDecay*dt);
-            if(state.recoverySequence!=recovery){AbilitySimulation.Cancel(ref state.combat,tick,false);state.combat.external=Vector3.zero;}
+            if(state.recoverySequence!=recovery)
+            {
+                AbilitySimulation.Cancel(ref state.combat,tick,false);
+                state.combat.external=Vector3.zero;
+            }
             // Creation stays in this identity's native spawn-creator scope. Queries/effects
             // still wait for the world's late pass, after every actor has moved.
             if(_actor&&CombatWorld.Current)CombatWorld.Current.SpawnPending(_actor);
         }
         protected override void LateUpdateView(MoveState view, MoveState? verified)
-        { if (_view) _view.Render(isOwner, view, verified); }
-        protected override void Destroyed() { if (_view) _view.Release(); }
+        {
+            if (_view) _view.Render(isOwner, view, verified);
+        }
+        protected override void Destroyed()
+        {
+            CapsulePawnWorld.Destroy(ref _pawn);
+            if (_view) _view.Release();
+        }
 
         public static Vector2 CameraRelativeInput(Vector2 keys, Quaternion cameraRotation)
         {
             keys = Vector2.ClampMagnitude(keys, 1);
-            var forward = cameraRotation * Vector3.forward; forward.y = 0;
+            var forward = cameraRotation * Vector3.forward;
+            forward.y = 0;
             forward = forward.sqrMagnitude > .0001f ? forward.normalized : Vector3.forward;
             var world = new Vector3(forward.z, 0, -forward.x) * keys.x + forward * keys.y;
             return new Vector2(world.x, world.z);

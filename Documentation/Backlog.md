@@ -18,8 +18,8 @@ Regras: o comportamento não muda (exceto bugs apontados e testados); testes de 
 | Fase | Escopo | Estado |
 | --- | --- | --- |
 | 1 | Camada de sessão: `SessionConfig`, `LabSessionBootstrap`, `LocalLabAuthenticator`, `SessionOverlay` | Concluída (a interface do `SessionOverlay` ainda tem 654 linhas) |
-| 2 | Revisão de `Runtime`, `Runtime/Combat` e `Editor` (a) e refatoração do núcleo com golden master (b) | Revisão concluída; `CapsuleSimulation.Step` e `AbilitySimulation.Begin` refatorados e provados; falta `CombatWorld` (precisa de golden próprio) |
-| 3 | `Editor`: `ControllerBuild` e os testes de regressão | Parcial: escritor de relatório compartilhado; falta `ControllerBuild.Build`, `CombatChecks`, `CapsuleMotorChecks` |
+| 2 | Revisão de `Runtime`, `Runtime/Combat` e `Editor` (a) e refatoração do núcleo com golden master (b) | Revisão concluída; `CapsuleSimulation.Step` e `AbilitySimulation.Begin` refatorados e provados. Movimento dos jogadores roda em ECS por um adaptador (`CapsulePawnWorld`), com física no `CharacterController`. `CombatWorld`: a costura `ICombatNetwork` (5476b99) e o golden próprio (`Scripts/golden/combat-world-golden.json`, 27 cenas, rodado em batch) estão prontos. Projéteis e áreas em ECS (`CombatShotWorld`): o estado de simulação vive em componentes (`BoltState`, `AreaState`) durante o passo. Um adaptador copia `currentState` para dentro no início do passo e de volta ao fim, e a liberação em `OnDisable` devolve o estado de trabalho. A ordem de passo é a de `objectId`, a mesma do golden. Continuam fora do ECS, como exceções documentadas: consultas de física e a criação/remoção pela hierarquia do PurrNet. O golden do `CombatWorld` ficou idêntico (27 chaves); o aborto por overflow não é exercido pelo golden e tem checagem própria em `AbilityExampleChecks`. R2: as partes `CombatWorld.Shots` e `CombatWorld.Deliveries` existem desde `f6a24da`. Nesta rodada, o estado de combate dos atores (`CombatActorWorld`), o dummy (`CombatDummyWorld`) e o passo do mundo (`CombatStepWorld`, com um sistema que roda as fases na ordem fixa) passaram para ECS. Gate de checagens: 14 suítes e golden de 79 chaves passaram |
+| 3 | `Editor`: `ControllerBuild` e os testes de regressão | Concluída: escritor de relatório compartilhado; `ControllerBuild.Build` em fases; `CombatChecks` por tema; `CapsuleMotorChecks` em seções. Mesmos checks, na mesma ordem e com os mesmos resultados |
 | 4 | Relatório de cobertura da revisão | [Refatoracao-Cobertura.md](Refatoracao-Cobertura.md) |
 
 ## Próximos
@@ -43,7 +43,7 @@ Regras: o comportamento não muda (exceto bugs apontados e testados); testes de 
 
 Estado em 2026-12-02. Mapeamento completo em [Auditoria-Ferramentas-Kenzorx.md](Auditoria-Ferramentas-Kenzorx.md).
 
-- Sem equivalente em Python: `Scripts/Tools/Invoke-EditorCombatProbe.ps1`, `Scripts/Linux/bot.sh`, `Scripts/Linux/tests/ramp.sh` e `Scripts/Linux/tests/sync_delay.py`.
+- Os equivalentes Python `editor-combat-probe`, `bot`, `capacity-ramp` e `sync-delay` foram adicionados. A rampa e o ajuste de sincronização foram executados com dois clientes e até 98 bots; a sonda interativa e o bot de prática ainda precisam de validação no ambiente correspondente.
 - Portadas por função, com as correções posteriores do kenzorx **não conferidas uma a uma**: as 12 ferramentas alteradas no `upstream/main`. Critério de pronto: cada correção entra no Python com teste, ou fica registrada como não aplicável.
 - Estender o golden master para definições de habilidade (ver *Limitações conhecidas* na descrição do PR da integração).
 

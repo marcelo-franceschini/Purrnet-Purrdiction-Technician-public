@@ -17,14 +17,19 @@ namespace CapsuleGame.Combat
         public Data Snapshot => currentState;
         public Data Verified { get; private set; }
         protected override void Simulate(ref Data state, float delta)
-        { state.steps++; state.tick = predictionManager.localTick; }
+        {
+            state.steps++;
+            state.tick = predictionManager.localTick;
+        }
         protected override void LateSimulate(ref Data state, float delta)
         {
             state.lateSteps++;
             if (peer) peer.currentState.received++;
         }
         protected override void LateUpdateView(Data state, Data? verified)
-        { if (verified.HasValue) Verified = verified.Value; }
+        {
+            if (verified.HasValue) Verified = verified.Value;
+        }
     }
 }
 #endif

@@ -9,7 +9,11 @@ namespace CapsuleGame.Combat
         public CombatActor Actor { get; private set; }
         public CapsuleCollider Collider { get; private set; }
         void Awake()=>Bind();
-        public void Bind(){Actor=GetComponentInParent<CombatActor>();Collider=GetComponent<CapsuleCollider>();}
+        public void Bind()
+        {
+            Actor=GetComponentInParent<CombatActor>();
+            Collider=GetComponent<CapsuleCollider>();
+        }
         public CombatShape Shape
         {
             get
@@ -24,12 +28,12 @@ namespace CapsuleGame.Combat
             var offset=rotation*Vector3.up*(Collider.height*.5f-Collider.radius);
             return CombatShape.Capsule(center-offset,center+offset,Collider.radius);
         }
-        public bool Historical(PredictionManager manager,double predictionTick,out CombatShape shape,out double colliderTick)
+        public bool Historical(ICombatNetwork network,double predictionTick,out CombatShape shape,out double colliderTick)
         {
-            shape=default;colliderTick=0;
-            if(!Actor||!Collider||predictionTick<Actor.State.lifeStart||predictionTick>manager.localTickInContext)return false;
-            if(!manager.lagCompensation.TryResolve(predictionTick,out var module,out colliderTick)||
-                !module.TryGetColliderState(colliderTick,Collider,out var sample)||!sample.enabled)return false;
+            shape=default;
+            colliderTick=0;
+            if(!Actor||!Collider||predictionTick<Actor.State.lifeStart||predictionTick>network.LocalTickInContext)return false;
+            if(!network.TryHistoricalCollider(predictionTick,Collider,out var sample,out colliderTick)||!sample.enabled)return false;
             shape=At(sample.position,sample.rotation);
             return (sample.scale-Vector3.one).sqrMagnitude<.000001f;
         }

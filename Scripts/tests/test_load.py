@@ -9,8 +9,7 @@ from pathlib import Path
 
 from capsule import analysis, common
 
-from ._fixtures import (ACCEPTANCE_COLUMNS, INGRESS_COLUMNS, REQUEST_COLUMNS, FixtureCase, edit_json, write_csv,
-                        write_timing_evidence)
+from ._fixtures import ACCEPTANCE_COLUMNS, INGRESS_COLUMNS, REQUEST_COLUMNS, FixtureCase, edit_json, write_csv, write_timing_evidence
 
 
 def write_run_with_one_missing_command(fixture: Path) -> None:

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using PurrNet;
 using PurrNet.Prediction;
+using Unity.Entities;
 using UnityEngine;
 
 namespace CapsuleGame
@@ -19,14 +20,20 @@ namespace CapsuleGame
     {
         public static int Requested { get; private set; }
         public static int Created { get; private set; }
-        const int LegTicks = 120;
         const float Spacing = 1.2f;
-        static readonly Vector2[] Legs = { Vector2.right, Vector2.up, Vector2.left, Vector2.down };
+        static World _steeringWorld;
+        static LabBotSteeringSystem _steeringSystem;
+        static readonly Dictionary<uint, Entity> SteeringEntities = new Dictionary<uint, Entity>();
+        static ulong _steeringTick;
+        static bool _steeringTickSet;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Initialize()
         {
+            DisposeSteering();
             Requested = Created = 0;
+            _tracked = uint.MaxValue;
+            _traceRows = 0;
 #if UNITY_SERVER
             int.TryParse(CapsuleSmokeAgent.Argument("-labServerBots"), out var n);
             Requested = Mathf.Clamp(n, 0, 200);
@@ -48,7 +55,12 @@ namespace CapsuleGame
         public static void Observe(CapsuleMotor motor, ulong tick, uint actorId)
         {
             if (CapsuleSmokeAgent.Argument("-labSyncProbe") != "1" || _traceRows > 200000) return;
-            if (actorId < _tracked) { _tracked = actorId; Trace.Clear(); _traceRows = 0; }
+            if (actorId < _tracked)
+            {
+                _tracked = actorId;
+                Trace.Clear();
+                _traceRows = 0;
+            }
             if (actorId != _tracked) return;
             var p = motor.transform.position;
             Trace.Append(Combat.SmokeMonotonicClock.Timestamp()).Append(',').Append(tick).Append(',').Append(actorId).Append(',')
@@ -61,13 +73,44 @@ namespace CapsuleGame
             var dir = CapsuleSmokeAgent.Argument("-capsuleReports");
             if (_traceRows > 0 && dir != null)
                 System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "server.sync-trace.csv"), "clockNs,tick,actor,x,z\n" + Trace);
+            DisposeSteering();
         }
         public static void Drive(ulong tick, uint actorId, ref CapsuleMotor.MoveInput input)
         {
-            int leg = (int)((tick / LegTicks + actorId) % (ulong)Legs.Length);
+            if (_steeringWorld == null || !_steeringWorld.IsCreated)
+            {
+                _steeringWorld = new World("Lab server bot steering");
+                _steeringSystem = _steeringWorld.GetOrCreateSystemManaged<LabBotSteeringSystem>();
+                SteeringEntities.Clear();
+                _steeringTickSet = false;
+            }
+            var manager = _steeringWorld.EntityManager;
+            bool added = !SteeringEntities.TryGetValue(actorId, out var entity) || !manager.Exists(entity);
+            if (added)
+            {
+                entity = manager.CreateEntity(typeof(LabBotSteering));
+                manager.SetComponentData(entity, new LabBotSteering { ActorId = actorId });
+                SteeringEntities[actorId] = entity;
+            }
+            if (added || !_steeringTickSet || _steeringTick != tick)
+            {
+                _steeringSystem.Tick = tick;
+                _steeringSystem.Update();
+                _steeringTick = tick;
+                _steeringTickSet = true;
+            }
             input.hasSample = true;
-            input.move = Legs[leg];
+            input.move = manager.GetComponentData<LabBotSteering>(entity).Move;
             input.run = false;
+        }
+
+        static void DisposeSteering()
+        {
+            if (_steeringWorld != null && _steeringWorld.IsCreated) _steeringWorld.Dispose();
+            _steeringWorld = null;
+            _steeringSystem = null;
+            SteeringEntities.Clear();
+            _steeringTickSet = false;
         }
 
         void Update()

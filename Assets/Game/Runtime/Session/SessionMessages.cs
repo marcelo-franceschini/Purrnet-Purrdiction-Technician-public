@@ -32,7 +32,8 @@ namespace CapsuleGame
         {
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "[CapsuleServer] Ready | version={0} | protocol={1} | mode={2} | listen={3}:{4} | maxPlayers={5} | session=\"{6}\" | tokenConfigured={7} | source={8}",
+                "[CapsuleServer] Ready | version={0} | protocol={1} | mode={2} | listen={3}:{4} | maxPlayers={5} | session=\"{6}\" | tokenConfigured={7} | " +
+                    "source={8}",
                 ControllerContract.Release,
                 ControllerContract.Protocol,
                 config.AccessMode,

@@ -16,12 +16,17 @@ namespace CapsuleGame
         CapsuleMotor _motor;
         CombatActor _actor;
         int _captureFrame=-1,_recoveryFrame=-1,_clockFrame=-1;
-        void Awake(){_motor=GetComponent<CapsuleMotor>();_actor=GetComponent<CombatActor>();}
+        void Awake()
+        {
+            _motor=GetComponent<CapsuleMotor>();
+            _actor=GetComponent<CombatActor>();
+        }
         void Update()
         {
             if(!_motor||!_motor.isOwner||!TryGetTickModule(out var network,out var ticks))return;
             _clockFrame=Time.frameCount;
-            _recoveryFrame=InputCaptureClock.ExceedsCatchUpBudget(Time.unscaledTimeAsDouble,ticks.lastTickTime,IntervalSeconds(ticks),network.maxTicksPerFrame)?Time.frameCount:-1;
+            _recoveryFrame=InputCaptureClock.ExceedsCatchUpBudget(Time.unscaledTimeAsDouble,ticks.lastTickTime,IntervalSeconds(ticks),network.maxTicksPerFrame)?
+                Time.frameCount:-1;
         }
         public bool FreshCaptureReady
         {
@@ -36,7 +41,9 @@ namespace CapsuleGame
             // Every Update, including PredictionManager's reconciliation at1000,
             // has finished. Recover skipped ticks or initialize a newly owned reader.
             if(!_motor||!_motor.isOwner||(_recoveryFrame!=Time.frameCount&&_clockFrame==Time.frameCount))return;
-            _clockFrame=Time.frameCount;_recoveryFrame=-1;Capture(_motor.Snapshot);
+            _clockFrame=Time.frameCount;
+            _recoveryFrame=-1;
+            Capture(_motor.Snapshot);
         }
         public void RequestWeapon(AbilityId id)=>_combat.RequestWeapon(id);
         public void RequestDefinition(AbilityDefinitionId id)=>_combat.RequestDefinition(id);
@@ -47,7 +54,9 @@ namespace CapsuleGame
         void Seed(in CapsuleMotor.MoveState state)
         {
             if (_seeded) return;
-            _jump = state.jumpConsumed; _dash = state.dashConsumed; _seeded = true;
+            _jump = state.jumpConsumed;
+            _dash = state.dashConsumed;
+            _seeded = true;
         }
         public void Capture(in CapsuleMotor.MoveState state)
         {
@@ -76,7 +85,7 @@ namespace CapsuleGame
             if (!TryGetKeyboard(out var k)) return input;
             var keys = new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0),
                 (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0));
-            if (!_camera) _camera = Camera.main;
+            if (!_camera) _camera = GameCamera.Main;
             input.move = CapsuleMotor.CameraRelativeInput(keys, _camera ? _camera.transform.rotation : Quaternion.identity);
             input.run = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
             return input;
@@ -92,7 +101,8 @@ namespace CapsuleGame
         }
         bool TryGetTickModule(out NetworkManager network,out TickManager ticks)
         {
-            network=null;ticks=null;
+            network=null;
+            ticks=null;
             if(!_motor||!_motor.predictionManager)return false;
             network=_motor.predictionManager.networkManager;
             ticks=network?network.tickModule:null;
@@ -105,6 +115,12 @@ namespace CapsuleGame
             keyboard=Keyboard.current;
             return keyboard!=null&&Application.isFocused&&!LabUiInput.KeyboardBlocked;
         }
-        public void ResetBinding() { _seeded = false; _camera = null; _captureFrame=_recoveryFrame=_clockFrame=-1; _combat.Reset(); }
+        public void ResetBinding()
+        {
+            _seeded = false;
+            _camera = null;
+            _captureFrame=_recoveryFrame=_clockFrame=-1;
+            _combat.Reset();
+        }
     }
 }
