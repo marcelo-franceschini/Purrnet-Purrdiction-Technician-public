@@ -19,7 +19,8 @@ public static partial class CombatChecks
         void Check(string name,bool pass,string detail="")=>checks.Check(name,pass,detail);
         CombatCommand Command(AbilityId id,uint seq=1,ulong tick=100,TriggerKind trigger=TriggerKind.Press)=>checks.Command(id,seq,tick,trigger);
         CombatInput Input(CombatCommand c)=>checks.Input(c);
-        void Step(ref CombatState s,CombatInput input,ulong tick,bool sample=true,bool jump=false,bool dash=false)=>checks.Step(ref s,input,tick,sample,jump,dash);
+        void Step(ref CombatState s,CombatInput input,ulong tick,bool sample=true,bool jump=false,bool dash=false)
+            =>checks.Step(ref s,input,tick,sample,jump,dash);
         s=CombatState.Initial();
         var channel=Input(Command(AbilityId.Channel));
         channel.channelHeld=true;
@@ -77,7 +78,8 @@ public static partial class CombatChecks
         void Check(string name,bool pass,string detail="")=>checks.Check(name,pass,detail);
         CombatCommand Command(AbilityId id,uint seq=1,ulong tick=100,TriggerKind trigger=TriggerKind.Press)=>checks.Command(id,seq,tick,trigger);
         CombatInput Input(CombatCommand c)=>checks.Input(c);
-        void Step(ref CombatState s,CombatInput input,ulong tick,bool sample=true,bool jump=false,bool dash=false)=>checks.Step(ref s,input,tick,sample,jump,dash);
+        void Step(ref CombatState s,CombatInput input,ulong tick,bool sample=true,bool jump=false,bool dash=false)
+            =>checks.Step(ref s,input,tick,sample,jump,dash);
         var channel=Input(Command(AbilityId.Channel));
         s=CombatState.Initial();
         Step(ref s,channel,100);
