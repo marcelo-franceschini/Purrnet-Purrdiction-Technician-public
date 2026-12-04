@@ -71,3 +71,22 @@ As seções 2 e 4 foram escritas antes de quatro portes. Os comandos existem hoj
 - `sync_delay.py` → `sync-delay` (`sync_delay.py`, `test_sync_delay.py`).
 
 Isso não confirma as correções posteriores do kenzorx nesses portes. Essa conferência continua pendente, caso a caso (seção 1), e o critério está em `Documentation/Backlog.md`.
+
+## 6. Conferência caso a caso das correções (4 de dezembro de 2026)
+
+Desde a base comum `2f12951`, dez commits do `upstream/main` alteraram as 12 ferramentas da seção 1. Cada um foi procurado no Python por palavra-chave e pelo teste correspondente. Isso mostra presença do comportamento, não equivalência de saída.
+
+| Commit | Assunto | Situação no Python |
+| --- | --- | --- |
+| `b71d837` | rejeita evidência incompleta de qualificação; verifica a proveniência do player | presente em `qualification.py`; proveniência em `common.py`, testada em `test_artifacts.py` |
+| `8914249` | evidência do pipeline de entrada limitada; staging de build bloqueado | presente em `analysis/pipeline.py`; cobertura parcial do staging bloqueado, sem teste dedicado |
+| `e283c1c` | orçamentos fixos de capacidade; controles do observador validados | presente em `load/combat.py` (orçamento de memória do observador), `test_capacity.py` e `test_observer.py` |
+| `21d55f7` | logs por execução; journals completos de cliente | presente em `load/reliability.py`; testado em `test_load.py` e `test_pipeline.py` |
+| `72c0e6b` | rejeição local não-loopback obrigatória no verify completo | presente em `authority_smoke.py` e `verification.py`; testado em `test_verification_receipt.py` |
+| `ef9509f` | tentativas da matriz de timing preservadas; procedimentos de qualificação | recibos INCOMPLETE/PASS/FAIL em `input_timing.py`; testados em `test_verification_receipt.py` e `test_timing.py` |
+| `8a66797` | controles IPC completos; qualificação ligada às suas ferramentas | presente; testado em `test_controls.py` e `test_capacity.py` |
+| `6a8b760` | matriz de 39 casos e 42 casts | presente em `smoke.py` (36 pares e 3 sobreposições); `test_smoke_matrix.py` confere os valores com `ModifierSmokeScenario.cs` |
+| `e32668a` | Test-Repository: GUID único, meta órfão e lista de arquivos raiz | presente em `repo_checks.py`; testado em `test_repository.py`. A lista de `AGENTS.md`, `.codex/config.toml` e `.claude/settings.json` não se aplica: o repositório não tem esses arquivos |
+| `99ce82e` | checkouts curtos para o CI Windows (limite de 97 caracteres no caminho) | não aplicável: Windows está fora do escopo do Linux |
+
+Os scripts PowerShell de Windows (`Test-Environment`, `Stop-Process`, `New-VerificationCheckout`) não têm porte. Para `8914249`, a conferência do staging bloqueado é parcial e continua aberta.
