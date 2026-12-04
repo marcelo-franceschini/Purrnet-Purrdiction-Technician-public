@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "date": "2026-11-11",
+  "readiness": "INCOMPLETE",
+  "publicationKind": "review-checkpoint-before-autonomous-functional-acceptance",
+  "candidate": {
+    "baseCommit": "847fb7aa9de92c23bd3cff465222384e617ea28f",
+    "sourceDigest": "17ca184c5c972cf38a2a112045f453da9335cea3fc54fe0f7acc3b52b2ccbd61",
+    "protocol": 12,
+    "content": "ability-examples-26-v3",
+    "definitions": 26,
+    "modifierChoices": 6,
+    "editor": "6000.6.8f1",
+    "platform": "Windows x64 Mono",
+    "networkScope": "loopback laboratory on one physical PC"
+  },
+  "verifiedScopes": {
+    "integratedGate": {"status": "PASS", "runId": "e77397fd3bdf4b6d99c48a2aec659f8d", "checks": 2258, "suites": 11, "buildTargets": 4},
+    "shortMixedWithoutTrace": {"status": "PASS", "accepted": 78, "attempted": 78},
+    "shortMixedWithTrace": {"status": "PASS", "accepted": 75, "attempted": 75},
+    "observerComparison": {"status": "PASS", "meanOverheadPercent": 1.681, "budgetPercent": 5},
+    "shortBurstImpaired": {"status": "PASS", "accepted": 525, "attempted": 525, "latency": 80, "jitter": 20, "loss": 2},
+    "bindInteractions": {"status": "PASS", "cases": 8, "modifierDeliveryByAttackQualified": false},
+    "bindLifetimeReapplyRespawn": {"status": "PASS", "cases": 6, "explicitEffectInjection": true},
+    "blizzardValidCursorAndRelease": {"status": "PASS", "cases": 2, "clientInputContinuous": false},
+    "coneOwner001": {"status": "INCOMPLETE", "runId": "e7bce9ed2eea449e942323f3bd2f666b", "reason": "input-frame-gap"},
+    "coneOwner002": {"originalStatus": "FAIL", "runId": "19f56bb4058c4907b109fbf53c40c1bd", "reanalysisStatus": "INCOMPLETE", "reason": "contact-contaminated recording cannot qualify exact free-flight lifetime"},
+    "offlineConeAnalyserControls": {"status": "PASS", "cases": 9}
+  },
+  "publicationChecks": {
+    "stagedSourceExportDigest": "17ca184c5c972cf38a2a112045f453da9335cea3fc54fe0f7acc3b52b2ccbd61",
+    "stagedSourceMatchesTestedWorkingCandidate": true,
+    "repositorySource": {"status": "PASS", "assetEntries": 155, "assetGuids": 155},
+    "verificationToolControls": {"status": "PASS", "cases": 51, "runId": "2ae9ebeed955409c93d60a65efe19def"},
+    "newUnityExecutionForPublication": false
+  },
+  "archive": {
+    "file": "evidence.zip",
+    "manifest": "manifest.json",
+    "entries": 1774,
+    "bytes": 18686914,
+    "sha256": "30217f5e6c2c88fafb67b8869b1079bb848e1eab5554134be5fba2c3bc6e6902",
+    "allEntriesReopenedAndVerified": true
+  },
+  "remainingFunctionalAcceptance": [
+    "ConeBreath clear-flight/contact-damage scopes",
+    "Blizzard invalid ground/range/cover restrictions",
+    "Grenade preview/flight/impact/occlusion",
+    "weapon presentation and charge-switch cancellation",
+    "owner lifecycle, transient cleanup and observable reconciliation without duplicates"
+  ],
+  "deferredAtEvidenceCapture": ["capacity", "long matrices", "soak"],
+  "nextExecutionAuthorization": "Luna completes functional acceptance autonomously, then may run the planned long qualification if resources permit; preserve all existing budgets, targets and the 768 MiB free-memory floor",
+  "broaderUnqualifiedScopes": ["second physical PC", "ordinary release manual interaction on this candidate", "public service deployment"],
+  "historicalFailuresPreserved": true,
+  "newHarnessVersionsRequireRuntimeValidation": true
+}

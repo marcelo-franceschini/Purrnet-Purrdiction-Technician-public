@@ -11,6 +11,10 @@ namespace CapsuleGame
         public static bool KeyboardBlocked=>KeyboardBlocker?.Invoke()??false;
         public static bool PointerBlocked(Vector2 position)=>PointerBlocker?.Invoke(position)??false;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset(){PointerBlocker=null;KeyboardBlocker=null;}
+        static void Reset()
+        {
+            PointerBlocker=null;
+            KeyboardBlocker=null;
+        }
     }
 }

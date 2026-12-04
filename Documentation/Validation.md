@@ -116,3 +116,24 @@ Rendered layouts were inspected at1280x720,1920x1080 and800x450. HUD observation
 ## V0.2.0.4 passive shield and dummy numbers
 
 103 movement +101 combat +41 equipment/gesture +31 shield cases pass in original/isolated workspaces. Connected actual player damage demonstrates absorption,health overflow,delay restart and6/s refill,with clone/HUD observations. Full input probe passes inertRMB. Verified dark-red15 and24 pooled labels captured above a damaged dummy. Four matching final Mono artifacts pass independent admission/lifecycle/six attacks at baseline and configured100/20/3,plus ordinary/mixed D3D11 presentation/assembly review. No new600s/capacity or production certification implied. Exact scope,failed attempts,archive and source identity are in Shield-QualificationV0.2.0.4.md.
+## Linux backend measurement: Mono and IL2CPP (4 December 2026)
+
+Host: Unity 6000.6.8f1 with the Linux IL2CPP module (`linux-il2cpp`, installed through Unity Hub). The bundled LLVM 15.0.6 toolchain needs `libncurses.so.6` and `libxml2.so.2`, which this host does not provide. They were supplied to the Unity process only, through `LD_LIBRARY_PATH` pointing at a scratch directory with symlinks to `libncursesw.so.6` and `libxml2.so.16`. Nothing was installed system-wide.
+
+`BackendMeasurement.RunBatch` with its default plan, output in `TestResults/backend-measure/20261204185652/summary.txt`:
+
+| Build | Stripping | Result | Wall time | Output bytes | Files |
+| --- | --- | --- | --- | --- | --- |
+| client, Mono2x | Disabled | Succeeded, 0 errors | 25.6 s | 114,186,756 | 212 |
+| client, IL2CPP | Minimal | Succeeded, 0 errors | 265.7 s | 2,357,076,151 | 1059 |
+| server, Mono2x | Disabled | Succeeded, 0 errors | 29.8 s | 104,884,775 | 209 |
+| server, IL2CPP | Minimal | Succeeded, 0 errors | 167.3 s | 2,343,523,629 | 1055 |
+
+The restore check printed `restored: ... matches original: True` (Mono2x, Disabled, subtarget Player).
+
+Caveats:
+
+- The IL2CPP builds ran at Minimal stripping and the Mono builds at Disabled, as the tool printed. The times and sizes are therefore not a like-for-like comparison of backends.
+- The sizes are whole output folders. They include the IL2CPP backup folder, so the shipped player size is not separated here.
+- The run rewrote `ProjectSettings/ProjectSettings.asset` and `Assets/Settings/UniversalRenderPipelineGlobalSettings.asset`. Both were reverted to the committed version after the run.
+- A minimal IL2CPP probe in a scratch project built `GameAssembly.so` (15.5 MB), and its player and libraries resolved on the host.

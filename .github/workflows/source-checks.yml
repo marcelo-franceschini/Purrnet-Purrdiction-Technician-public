@@ -8,16 +8,101 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: source-checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  repository:
+  format-and-lint:
+    name: Format and Lint
     runs-on: ubuntu-latest
     env:
       GIT_LFS_SKIP_SMUDGE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          lfs: false
+          persist-credentials: false
+
+      - name: Check git whitespace errors
+        run: git diff --check
+
+      - name: Check .editorconfig compliance on changed files
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.base_ref }}" ]; then
+            python3 -B Scripts/CI/check_formatting.py --project-path "$GITHUB_WORKSPACE" --base "origin/${{ github.base_ref }}"
+          else
+            python3 -B Scripts/CI/check_formatting.py --project-path "$GITHUB_WORKSPACE" --base "HEAD~1"
+          fi
+
+      - name: Check workflow structure, JSON syntax and that every pinned action SHA exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B Scripts/CI/check_workflows.py "$GITHUB_WORKSPACE" --online
+
+      - name: Check Python script syntax
+        shell: bash
+        run: |
+          shopt -s globstar nullglob
+          for py in Scripts/**/*.py; do
+            python3 -B -c "import ast, sys; ast.parse(open(sys.argv[1], encoding='utf-8').read(), filename=sys.argv[1])" "$py"
+          done
+
+  static-analysis:
+    name: Static Analysis and Verifier Tests
+    runs-on: ubuntu-latest
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           lfs: false
           persist-credentials: false
-      - name: Validate source boundary and metadata
-        shell: pwsh
-        run: ./Scripts/Tools/Test-Repository.ps1 -ProjectPath $env:GITHUB_WORKSPACE
+
+      - name: Validate source boundary, metadata and the Python-only tooling rule
+        run: python3 -B Scripts/capsule.py check --project-path "$GITHUB_WORKSPACE"
+
+      - name: Run offline verification tool tests
+        run: python3 -B -m unittest discover -s Scripts/tests -t Scripts -v
+
+  workflow-and-secret-lint:
+    name: Workflow lint and secret scan
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          lfs: false
+          persist-credentials: false
+
+      - name: Lint workflows with pinned actionlint and shellcheck
+        run: python3 -B Scripts/capsule.py actionlint --project-path "$GITHUB_WORKSPACE"
+
+      - name: Scan the git history for committed secrets with pinned gitleaks
+        run: python3 -B Scripts/capsule.py secrets --project-path "$GITHUB_WORKSPACE"
+
+  python-lint:
+    name: Python lint
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - name: Lint Python with ruff (hash-pinned in Scripts/CI/requirements-dev.txt)
+        run: python3 -B Scripts/capsule.py ruff --project-path "$GITHUB_WORKSPACE"
+
+      - name: Type-check the Python tools with pinned pyright (needs Node.js, preinstalled on the runner)
+        run: python3 -B Scripts/capsule.py pyright --project-path "$GITHUB_WORKSPACE"
+
+      - name: Run the tooling's unit tests under coverage (ratchet, see lint.py)
+        run: python3 -B Scripts/capsule.py python-coverage --project-path "$GITHUB_WORKSPACE"

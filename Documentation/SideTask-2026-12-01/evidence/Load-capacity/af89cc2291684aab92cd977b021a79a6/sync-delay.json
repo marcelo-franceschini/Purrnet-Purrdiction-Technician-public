@@ -1,0 +1,24 @@
+{
+  "client1": {
+    "actor": 9,
+    "fittedDisplayAgeMs": -5,
+    "meanErrorAtFitM": 0.0098,
+    "p95ErrorAtFitM": 0.0417,
+    "maxErrorAtFitM": 0.1238,
+    "clientFrames": 4362,
+    "clientFrameMsP50": 16.67,
+    "clientFrameMsP95": 17.96,
+    "serverTicks": 4700
+  },
+  "client2": {
+    "actor": 9,
+    "fittedDisplayAgeMs": -5,
+    "meanErrorAtFitM": 0.0149,
+    "p95ErrorAtFitM": 0.0437,
+    "maxErrorAtFitM": 0.1458,
+    "clientFrames": 4188,
+    "clientFrameMsP50": 16.67,
+    "clientFrameMsP95": 18.2,
+    "serverTicks": 4700
+  }
+}

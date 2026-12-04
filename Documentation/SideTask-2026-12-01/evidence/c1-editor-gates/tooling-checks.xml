@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<testsuite name="EditorToolingRegression" tests="15" failures="0">
+  <testcase name="unset optional folders do not link the project root" />
+  <testcase name="trailing separator does not create a root entry" />
+  <testcase name="blank optional folders are ignored" />
+  <testcase name="distinct optional folders retain their paths" />
+  <testcase name="combat probe keeps ConeBreath observation at several metres" />
+  <testcase name="combat probe keeps melee observation inside safe range" />
+  <testcase name="combat probe expects zero damage below charge minimum" />
+  <testcase name="combat probe expects ten damage at charge minimum" />
+  <testcase name="combat probe expects partial rather than full damage" />
+  <testcase name="combat probe caps charge damage at maximum" />
+  <testcase name="delayed callback starts one pulse after the old time window" />
+  <testcase name="pulse remains held until capture acknowledges Press" />
+  <testcase name="captured pulse releases once after its duration" />
+  <testcase name="late polling cannot create a second pulse" />
+  <testcase name="missing capture times out rather than reporting a gameplay failure" />
+</testsuite>

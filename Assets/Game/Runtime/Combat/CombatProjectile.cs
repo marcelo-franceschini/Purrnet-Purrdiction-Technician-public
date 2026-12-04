@@ -10,8 +10,9 @@ namespace CapsuleGame.Combat
         public struct Data : IPredictedData<Data>
         {
             public ActorKey source;
-            public uint activation;
+            public uint activation,pulse;
             public AbilityId ability;
+            public AbilityDefinitionId definition;
             public ModifierId modifier;
             public Vector3 direction;
             public int damage,left;
@@ -19,43 +20,89 @@ namespace CapsuleGame.Combat
             public bool initialized,fullCharge;
             public bool stepped;
             public ulong lastStepTick;
+            public byte emission,pass,bounces;
+            public ActorKey target;
+            public bool targetAssigned,hasTarget;
+            public Vector3 velocity;
+            public VictimSet victims;
+            public static Data Create(ActorKey source,uint activation,AbilityId family,AbilityDefinitionId key,
+                ModifierId modifier,Vector3 direction,int damage,byte emission,Vector3 origin,Vector3 aim,uint pulse=0)
+            {
+                var d=AbilityDefinitions.Get(family,key);
+                var data=new Data {source=source,activation=activation,ability=family,definition=key,modifier=modifier,
+                    direction=direction,damage=damage,emission=emission,pulse=pulse,left=d.ProjectileLifetime,initialized=true,
+                    fullCharge=family==AbilityId.Charge&&damage>=d.spec.damage};
+                if(d.projectileMotion==ProjectileMotion.Ballistic)
+                    data.velocity=BallisticVelocity(origin,aim,d.ProjectileLifetime/60f);
+                return data;
+            }
+            public bool BeginReturn()
+            {
+                if(pass!=0)return false;
+                pass=1;
+                victims=default;
+                return true;
+            }
             public bool BeginTick(ulong tick)
             {
                 if(!initialized||stepped&&tick<=lastStepTick)return false;
-                stepped=true;lastStepTick=tick;return true;
+                stepped=true;
+                lastStepTick=tick;
+                return true;
             }
             public void Dispose(){}
         }
         public static readonly List<CombatProjectile> Instances=new List<CombatProjectile>(CombatContract.MaxBolts);
         public Data Snapshot=>currentState;
-        public void Initialize(Data data){if(!shouldSkipReplaySpawnInitialization)currentState=data;}
-        public bool Stepped(PredictionManager m)=>predictionManager==m&&(m.isServer||m.isVerified||isOwner);
-        void OnEnable(){if(!Instances.Contains(this))Instances.Add(this);}
-        void OnDisable()=>Instances.Remove(this);
+        public void Initialize(Data data)
+        {
+            if(!shouldSkipReplaySpawnInitialization)currentState=data;
+            if(isActiveAndEnabled)CombatShotWorld.Bind(this,currentState);
+        }
+        public ICombatNetwork Network => CombatNetwork.For(this);
+        public bool Stepped(ICombatNetwork m)=>Network==m&&(m.IsServer||m.IsVerified||isOwner);
+        void OnEnable()
+        {
+            if(!Instances.Contains(this))Instances.Add(this);
+            CombatShotWorld.Bind(this,currentState);
+        }
+        void OnDisable()
+        {
+            Instances.Remove(this);
+            CombatShotWorld.Unbind(this,ref currentState);
+        }
         protected override void Simulate(ref Data state,float delta){} // Only the world late pass advances shots.
+        public static Vector3 EmissionDirection(Vector3 direction,AbilityDefinition definition,int emission)
+        {
+            float angle=definition.EmissionCount==1?0:(2f*emission/(definition.EmissionCount-1)-1)*definition.spreadDegrees;
+            return Quaternion.AngleAxis(angle,Vector3.up)*direction;
+        }
+        public static Vector3 BallisticVelocity(Vector3 origin,Vector3 target,float seconds)
+        {
+            if(!float.IsFinite(seconds)||seconds<=0||!CombatContract.Finite(origin)||!CombatContract.Finite(target))
+                throw new System.ArgumentOutOfRangeException(nameof(seconds));
+            return (target-origin-Vector3.down*10*seconds*seconds)/seconds;
+        }
+        public static Vector3 BallisticPosition(Vector3 origin,Vector3 velocity,float seconds)
+            =>origin+velocity*seconds+Vector3.down*10*seconds*seconds;
+        // Copy-in, the step over the working copy (CombatBoltRules), copy-out. CombatShotWorld runs this in objectId order.
         public void Step(CombatWorld world,float delta)
         {
-            ref var s=ref currentState;if(!s.BeginTick(predictionManager.localTickInContext))return;
-            var source=world.FindActor(s.source.id);
-            if(!source){s.initialized=false;world.Delete(this);return;}
-            var spec=CombatContract.Get(s.ability);
-            float distance=Mathf.Min(spec.speed*delta,spec.range-s.travelled);
-            if(s.left--<=0||distance<=.000001f){s.initialized=false;world.Delete(this);return;}
-            var shape=CombatShape.Ray(transform.position,transform.position+s.direction*distance,spec.radius);
-            int count=CombatQueries.Query(shape,source,predictionManager,-1,out var failure);
-            if(failure!=CombatFailure.None)
-            {s.initialized=false;world.Trace(source,s.activation,s.ability,shape,default,failure,sourceKey:s.source);world.Delete(this);return;}
-            if(count>0)
+            CombatShotWorld.Load(this,currentState);
+            CombatBoltRules.Step(world,this,delta);
+            CombatShotWorld.Store(this,ref currentState);
+        }
+        public void Abort(CombatWorld world)
+        {
+            if(!CombatShotWorld.IsBound(this))return;
+            CombatShotWorld.Load(this,currentState);
+            ref var s=ref CombatShotWorld.Bolt(this);
+            if(s.initialized)
             {
-                var hit=CombatQueries.Contact(0);
                 s.initialized=false;
-                transform.position=shape.origin+s.direction*Mathf.Clamp(hit.distance,0,distance);
-                world.Trace(source,s.activation,s.ability,shape,hit,CombatFailure.None,sourceKey:s.source);
-                if(hit.actor)world.AddHit(source,s.source,s.activation,s.ability,hit.actor,s.damage,0,0,s.fullCharge?s.direction*CombatContract.KnockSpeed:Vector3.zero,s.modifier);
                 world.Delete(this);
             }
-            else
-            {transform.position=shape.end;s.travelled+=distance;world.Trace(source,s.activation,s.ability,shape,default,CombatFailure.None,sourceKey:s.source);}
+            CombatShotWorld.Store(this,ref currentState);
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]static void ResetRegistry()=>Instances.Clear();
     }

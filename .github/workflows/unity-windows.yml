@@ -2,6 +2,15 @@ name: Unity Windows verification
 
 on:
   workflow_dispatch:
+    inputs:
+      run_capacity:
+        description: Run the sequential capacity matrix and two-hour soak
+        type: boolean
+        default: false
+
+concurrency:
+  group: unity-windows-qualification
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -12,29 +21,99 @@ jobs:
     timeout-minutes: 60
     env:
       GIT_LFS_SKIP_SMUDGE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           lfs: false
           persist-credentials: false
-      - name: Build, inspect and run independent peers
-        shell: powershell
-        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Scripts\CI\Invoke-ControllerVerification.ps1 -ProjectPath $env:GITHUB_WORKSPACE
-      - name: Verify the checkout stayed clean
-        shell: powershell
+
+      - name: Prepare a short independent Unity checkout
+        shell: bash
         run: |
-          $changes = @(git status --porcelain)
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the checkout after verification.' }
-          if ($changes.Count) { throw ('Verification changed source: ' + ($changes -join '; ')) }
-      - name: Preserve verification reports
+          root="$(dirname "$RUNNER_TEMP")/qualified/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-verify"
+          prepared="$(python -B Scripts/capsule.py checkout --source-path "$GITHUB_WORKSPACE" --destination-path "$root" --revision "$GITHUB_SHA")"
+          project="$(python -B -c 'import json,sys; print(json.loads(sys.stdin.read())["projectPath"])' <<< "$prepared")"
+          echo "CAPSULE_PROJECT_PATH=$project" >> "$GITHUB_ENV"
+
+      - name: Build, inspect and run independent peers
+        shell: bash
+        run: |
+          python -B "$CAPSULE_PROJECT_PATH/Scripts/capsule.py" verify --project-path "$CAPSULE_PROJECT_PATH" --target Windows --full
+
+      - name: Package Windows client and server bundles
+        shell: bash
+        run: |
+          python -B "$CAPSULE_PROJECT_PATH/Scripts/capsule.py" package --project-path "$CAPSULE_PROJECT_PATH" --target Windows --output-directory "$CAPSULE_PROJECT_PATH/Dist"
+
+      - name: Run release package executability smoke
+        shell: bash
+        run: |
+          python -B "$CAPSULE_PROJECT_PATH/Scripts/capsule.py" package-smoke --project-path "$CAPSULE_PROJECT_PATH" --target Windows --dist "$CAPSULE_PROJECT_PATH/Dist"
+
+      - name: Verify the checkout stayed clean
+        shell: bash
+        run: |
+          changes="$(git -C "$CAPSULE_PROJECT_PATH" status --porcelain)"
+          if [ -n "$changes" ]; then echo "Verification changed source:"; echo "$changes"; exit 1; fi
+
+      - name: Preserve verification reports and PR-style artifacts
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: windows-verification
           path: |
-            TestResults/*checks.xml
-            TestResults/Release/
-            TestResults/Standalone/
-            TestResults/CombatStandalone/
-            !TestResults/**/*.log
+            ${{ env.CAPSULE_PROJECT_PATH }}/Dist/*.zip
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/*checks.xml
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Release/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Windows/Standalone/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Windows/CombatStandalone/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Windows/AuthorityStandalone/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/InputFix/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Verification/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/VerificationTools/
+            !${{ env.CAPSULE_PROJECT_PATH }}/TestResults/**/*.log
+          retention-days: 30
+
+  capacity:
+    if: ${{ inputs.run_capacity }}
+    needs: verify
+    runs-on: [self-hosted, Windows, X64, unity-6000.6.8f1]
+    timeout-minutes: 360
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - name: Prepare a short independent Unity checkout
+        shell: bash
+        run: |
+          root="$(dirname "$RUNNER_TEMP")/qualified/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-capacity"
+          prepared="$(python -B Scripts/capsule.py checkout --source-path "$GITHUB_WORKSPACE" --destination-path "$root" --revision "$GITHUB_SHA")"
+          project="$(python -B -c 'import json,sys; print(json.loads(sys.stdin.read())["projectPath"])' <<< "$prepared")"
+          echo "CAPSULE_PROJECT_PATH=$project" >> "$GITHUB_ENV"
+
+      - name: Produce this job's verified players
+        shell: bash
+        run: |
+          python -B "$CAPSULE_PROJECT_PATH/Scripts/capsule.py" verify --project-path "$CAPSULE_PROJECT_PATH" --target Windows --full
+
+      - name: Run fixed capacity gates sequentially
+        shell: bash
+        run: |
+          python -B "$CAPSULE_PROJECT_PATH/Scripts/capsule.py" capacity-qualification --project-path "$CAPSULE_PROJECT_PATH" --target Windows
+
+      - name: Preserve every capacity attempt
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: windows-capacity-qualification
+          path: |
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/CapacityQualification/
+            ${{ env.CAPSULE_PROJECT_PATH }}/TestResults/Verification/
+            !${{ env.CAPSULE_PROJECT_PATH }}/TestResults/**/*.log
           retention-days: 30

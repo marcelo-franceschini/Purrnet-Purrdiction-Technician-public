@@ -1,0 +1,33 @@
+[
+ {
+  "utc": "2026-12-01T16:09:24.255431+00:00",
+  "kind": "capacity-stage",
+  "detail": {
+   "players": 2
+  }
+ },
+ {
+  "utc": "2026-12-01T16:09:30.259810+00:00",
+  "kind": "steady-start",
+  "detail": {
+   "clients": 2,
+   "seconds": 60,
+   "mode": "mixed",
+   "fps": 60,
+   "ramp": 5,
+   "sample": 2,
+   "latency": 0,
+   "jitter": 0,
+   "loss": 0,
+   "variant": "capacity",
+   "server_bots": 2,
+   "stages": "2,8,16",
+   "sync_probe": true
+  }
+ },
+ {
+  "utc": "2026-12-01T16:10:36.296934+00:00",
+  "kind": "stopping",
+  "detail": null
+ }
+]

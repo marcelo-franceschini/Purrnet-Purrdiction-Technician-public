@@ -50,7 +50,7 @@ namespace PurrNet.Prediction
             PhysicsEventMask.CollisionEnter | PhysicsEventMask.CollisionExit |
             PhysicsEventMask.TriggerEnter | PhysicsEventMask.TriggerExit;
 
-        public new Rigidbody rigidbody => _rigidbody;
+        public Rigidbody rigidbody => _rigidbody;
 
         public Rigidbody rb => _rigidbody;
 

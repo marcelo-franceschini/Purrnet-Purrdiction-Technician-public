@@ -1,0 +1,41 @@
+PASS fresh join defaults to Bolt
+PASS unequipped attack rejected and consumed
+PASS equip changes only selection
+PASS Shield cannot become primary
+PASS unknown equipment rejected
+PASS equip checks lifetime
+PASS expired equip rejected
+PASS future equip rejected
+PASS ordered same-tick equip then fire
+PASS repeated equip/fire costs once
+PASS later switch invalidates unexecuted primary
+PASS switch preserves committed melee windup
+PASS original melee becomes active after switch
+PASS equip preserves recovery and original cooldown
+PASS selected recovery request can buffer
+PASS switch invalidates old buffered request
+PASS switch back cannot reset cooldown
+PASS switch cancels charge without releasing or paying
+PASS switch cancels channel with existing recovery
+PASS retired Shield cannot be activated
+PASS respawn preserves selected weapon and cooldown
+PASS equipment supports sequence wrap
+PASS equipment state copy independent
+PASS equipment replay reproduces result
+PASS UI press does not attack
+PASS dragging out remains captured
+PASS UI release never releases charge
+PASS fresh world press admitted
+PASS held world action is not repeated press
+PASS world release preserved
+PASS fresh equip and press may share sample
+PASS switch while held cancels gesture
+PASS switch never releases old charge
+PASS focus loss never creates release
+PASS held input after focus needs neutral
+PASS startup held button does not activate
+PASS training excludes player to player
+PASS training retains player to dummy
+PASS dummy to player remains eligible
+PASS overlapping player does not consume projectile contact
+PASS area ignores overlapping other player

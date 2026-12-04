@@ -1326,7 +1326,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CapsuleGame.Combat.CombatWorld
   _predictionPolicySource: 1
   _predictionPolicy: 0
-  catalogue: {fileID: 11400000, guid: be5ea991e6ea04c4dbf027e17da2b363, type: 2}
+  catalogue: {fileID: 11400000, guid: 9ddfaa565128fde49b065f21794a7c37, type: 2}
+  abilityShader: {fileID: 4800000, guid: 27ca00e30071c8d429856b1849c81302, type: 3}
   projectilePrefab: {fileID: 1717114478091686683, guid: 8ee9d7d3939080445b376fe151f07611, type: 3}
   areaPrefab: {fileID: 9101799409111005656, guid: 89e9ca4fba9d494439baaf831006ac49, type: 3}
   diagnosticShader: {fileID: 4800000, guid: 0f2206d7ca772ea45b34d3c091c1a9b1, type: 3}

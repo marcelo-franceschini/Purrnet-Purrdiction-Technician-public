@@ -14,7 +14,10 @@ using CapsuleGame.Combat;
 [InitializeOnLoad]
 public sealed class NetworkProbeScope : IDisposable
 {
-    [Serializable] public sealed class Request { public string id, owner, kind; }
+    [Serializable] public sealed class Request
+    {
+        public string id, owner, kind;
+    }
     [Serializable] public sealed class ServerSample
     {
         public string owner, utc;
@@ -23,13 +26,23 @@ public sealed class NetworkProbeScope : IDisposable
         public bool grounded;
         public float missingTime, speed;
         public uint life,casts,pulses,damageDealt;
+        public uint consumed,rejections;
+        public ulong tick,castStartTick,phaseUntil,cooldownUntil;
+        public int pendingDamage;
+        public CombatFailure lastFailure;
         public int health,mana,shield;
         public CastPhase phase;
         public AbilityId equipped;
+        public AbilityDefinitionId equippedDefinition;
         public ServerTarget[] targets;
     }
     [Serializable] public sealed class ServerTarget
-    {public string name;public uint id,life,received;public int health,shield;public Vector3 position;}
+    {
+        public string name;
+        public uint id,life,received;
+        public int health,shield;
+        public Vector3 position;
+    }
     [Serializable] sealed class Result
     {
         public string id, kind, result, utc, release, configuration;
@@ -39,7 +52,7 @@ public sealed class NetworkProbeScope : IDisposable
     static NetworkProbeScope _active;
     static double _nextRead;
     public static bool Busy => _active != null;
-    static string Root => Path.Combine(ParrelSync.ClonesManager.GetOriginalProjectPath(), "TestResults", "NetworkProbes");
+    static string Root => Path.Combine(ProjectLocation.Root, "TestResults", "NetworkProbes");
     readonly string _basePath;
     readonly Request _request;
     readonly UDPTransport _transport;
@@ -52,18 +65,22 @@ public sealed class NetworkProbeScope : IDisposable
     Mouse _originalMouse,_probeMouse;
     bool _keyboardEnabled,_mouseEnabled;
     public ServerSample Baseline { get; private set; }
+    public string Id => _request.id;
+    public string ResultPath => _basePath + ".result.json";
     public bool OwnsSamePawn => _pawn && _pawn.isOwner && CapsuleMotor.Local == _pawn;
     public void IsolateInputDevices()
     {
         if(_probeKeyboard!=null)return;
-        _originalKeyboard=Keyboard.current;_originalMouse=Mouse.current;
+        _originalKeyboard=Keyboard.current;
+        _originalMouse=Mouse.current;
         _keyboardEnabled=_originalKeyboard!=null&&_originalKeyboard.enabled;
         _mouseEnabled=_originalMouse!=null&&_originalMouse.enabled;
         if(_keyboardEnabled)InputSystem.DisableDevice(_originalKeyboard);
         if(_mouseEnabled)InputSystem.DisableDevice(_originalMouse);
         _probeKeyboard=InputSystem.AddDevice<Keyboard>("CombatProbeKeyboard");
         _probeMouse=InputSystem.AddDevice<Mouse>("CombatProbeMouse");
-        _probeKeyboard.MakeCurrent();_probeMouse.MakeCurrent();
+        _probeKeyboard.MakeCurrent();
+        _probeMouse.MakeCurrent();
     }
     public NetworkProbeScope(string kind)
     {
@@ -78,7 +95,9 @@ public sealed class NetworkProbeScope : IDisposable
         _basePath = Path.Combine(Root, _request.id);
         _previous = EditorWindow.focusedWindow;
         _game = EditorWindow.GetWindow(Type.GetType("UnityEditor.GameView,UnityEditor"));
-        _maximized = _game.maximized;if(!_maximized)_game.maximized = true; _game.Focus();
+        _maximized = _game.maximized;
+        if(!_maximized)_game.maximized = true;
+        _game.Focus();
         File.WriteAllText(_basePath + ".request.json", JsonUtility.ToJson(_request));
         _active = this;
         AssemblyReloadEvents.beforeAssemblyReload += Abort;
@@ -105,8 +124,14 @@ public sealed class NetworkProbeScope : IDisposable
                     utc = DateTime.UtcNow.ToString("O"), jumps = state.jumpActivations, dashes = state.dashActivations,
                     position = pawn.transform.position, grounded = state.grounded, missingTime = state.missingTime, speed = state.velocity.magnitude,
                     life=state.combat.life,casts=state.combat.activations,pulses=state.combat.pulses,damageDealt=state.combat.damageDealt,
+                    consumed=state.combat.consumed,rejections=state.combat.rejections,
+                    tick=pawn.predictionManager.localTick,castStartTick=state.combat.startTick,phaseUntil=state.combat.phaseUntil,
+                    cooldownUntil=state.combat.cooldowns.Get(state.combat.equipped),pendingDamage=state.combat.pendingDamage,lastFailure=state.combat
+                        .lastFailure,
                     health=state.combat.health,mana=state.combat.mana,shield=state.combat.shield,phase=state.combat.phase,equipped=state.combat.equipped,
-                    targets=CombatActor.Actors.Where(a=>a&&a.Manager&&a.State.initialized).Select(a=>new ServerTarget {name=a.name,id=a.ObjectId,life=a.State.life,
+                        equippedDefinition=state.combat.equippedDefinition,
+                    targets=CombatActor.Actors.Where(a=>a&&a.Manager&&a.State.initialized).Select(a=>new ServerTarget {name=a.name,id=a.ObjectId,life=a.State
+                        .life,
                         received=a.State.damageReceived,health=a.State.health,shield=a.State.shield,position=a.transform.position}).ToArray() }));
             }
             catch (Exception e) when (e is IOException || e is ArgumentException) { } // Retry an incomplete peer write.
@@ -123,7 +148,10 @@ public sealed class NetworkProbeScope : IDisposable
             Baseline ??= sample;
             return sample;
         }
-        catch (Exception e) when (e is IOException || e is ArgumentException) { return null; }
+        catch (Exception e) when (e is IOException || e is ArgumentException)
+        {
+            return null;
+        }
     }
     public bool ServerAgrees(uint jumps, uint dashes)
     {
@@ -132,7 +160,10 @@ public sealed class NetworkProbeScope : IDisposable
             Vector3.Distance(sample.position, CapsuleMotor.Local.transform.position) < .05f;
     }
     public void SetSimulation(NetworkSimulation settings) => _transport.networkSimulation = settings;
-    public void RestoreSimulation() { if (_transport) _transport.networkSimulation = _original; }
+    public void RestoreSimulation()
+    {
+        if (_transport) _transport.networkSimulation = _original;
+    }
     public void Finish(string result, float blackoutSeconds = 0)
     {
         if (_disposed) return;
@@ -144,9 +175,15 @@ public sealed class NetworkProbeScope : IDisposable
                 blackoutSeconds = blackoutSeconds, authoritative = ReadServer() }, true));
             File.WriteAllText(_basePath + ".done", result);
         }
-        finally { Dispose(); }
+        finally
+        {
+            Dispose();
+        }
     }
-    void OnPlayState(PlayModeStateChange state) { if (state == PlayModeStateChange.ExitingPlayMode) Abort(); }
+    void OnPlayState(PlayModeStateChange state)
+    {
+        if (state == PlayModeStateChange.ExitingPlayMode) Abort();
+    }
     void Abort() => Finish("FAIL probe interrupted");
     public void Dispose()
     {
@@ -157,8 +194,16 @@ public sealed class NetworkProbeScope : IDisposable
         if(Mouse.current!=null)InputSystem.QueueStateEvent(Mouse.current,new MouseState {position=Mouse.current.position.ReadValue()});
         if(_probeKeyboard!=null)InputSystem.RemoveDevice(_probeKeyboard);
         if(_probeMouse!=null)InputSystem.RemoveDevice(_probeMouse);
-        if(_originalKeyboard!=null){if(_keyboardEnabled)InputSystem.EnableDevice(_originalKeyboard);_originalKeyboard.MakeCurrent();}
-        if(_originalMouse!=null){if(_mouseEnabled)InputSystem.EnableDevice(_originalMouse);_originalMouse.MakeCurrent();}
+        if(_originalKeyboard!=null)
+        {
+            if(_keyboardEnabled)InputSystem.EnableDevice(_originalKeyboard);
+            _originalKeyboard.MakeCurrent();
+        }
+        if(_originalMouse!=null)
+        {
+            if(_mouseEnabled)InputSystem.EnableDevice(_originalMouse);
+            _originalMouse.MakeCurrent();
+        }
         AssemblyReloadEvents.beforeAssemblyReload -= Abort;
         EditorApplication.playModeStateChanged -= OnPlayState;
         if (_game&&_game.maximized!=_maximized) _game.maximized = _maximized;

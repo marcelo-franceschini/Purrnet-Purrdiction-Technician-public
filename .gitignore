@@ -13,11 +13,12 @@
 /Game/GameFolder/[Bb]uild/
 /Game/GameFolder/[Bb]uilds/
 
-# Original UVCS project and its ParrelSync clones are local migration references
+# Original UVCS project is a local migration reference
 /Game/
 /.verification/
 /TestResults/
 /Artifacts/
+/Dist/
 
 # Unity and IDE generated project files
 *.csproj
@@ -34,6 +35,7 @@
 *.VC.db
 .vs/
 .idea/
+.vscode/
 .vsconfig
 
 # Unity Version Control workspace metadata
@@ -44,6 +46,9 @@
 # Local environment and transient files
 .env
 .env.*
+__pycache__/
+*.pyc
+*.pyo
 *.log
 *.tmp
 *.temp

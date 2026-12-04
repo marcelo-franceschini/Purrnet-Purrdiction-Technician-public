@@ -1,0 +1,7 @@
+# Python lint rules for Scripts/ (run: python3 -B Scripts/capsule.py ruff).
+# Lint only: the code keeps its layout, so `ruff format` is not enforced. The line limit matches the C# limit.
+target-version = "py311"
+line-length = 160
+
+[lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]

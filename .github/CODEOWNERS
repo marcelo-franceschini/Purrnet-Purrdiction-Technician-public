@@ -1,0 +1,7 @@
+# Every path needs the maintainer; sensitive areas are listed explicitly so a future team can split them.
+*                          @marcelo-franceschini
+/.github/                  @marcelo-franceschini
+/Scripts/                  @marcelo-franceschini
+/Assets/Game/Runtime/      @marcelo-franceschini
+/ProjectSettings/          @marcelo-franceschini
+/Packages/                 @marcelo-franceschini

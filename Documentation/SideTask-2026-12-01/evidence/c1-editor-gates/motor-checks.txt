@@ -1,0 +1,104 @@
+103/103 checks passed
+PASS malformed input: (0.00, 0.00)
+PASS input magnitude cap: 1.0000
+PASS camera mapping 0 / (0.00, 1.00): (0.000, 1.000)
+PASS camera mapping 0 / (0.00, -1.00): (0.000, -1.000)
+PASS camera mapping 0 / (-1.00, 0.00): (-1.000, 0.000)
+PASS camera mapping 0 / (1.00, 0.00): (1.000, 0.000)
+PASS camera mapping 45 / (0.00, 1.00): (0.707, 0.707)
+PASS camera mapping 45 / (0.00, -1.00): (-0.707, -0.707)
+PASS camera mapping 45 / (-1.00, 0.00): (-0.707, 0.707)
+PASS camera mapping 45 / (1.00, 0.00): (0.707, -0.707)
+PASS camera mapping 90 / (0.00, 1.00): (1.000, 0.000)
+PASS camera mapping 90 / (0.00, -1.00): (-1.000, 0.000)
+PASS camera mapping 90 / (-1.00, 0.00): (0.000, 1.000)
+PASS camera mapping 90 / (1.00, 0.00): (0.000, -1.000)
+PASS camera mapping 180 / (0.00, 1.00): (0.000, -1.000)
+PASS camera mapping 180 / (0.00, -1.00): (0.000, 1.000)
+PASS camera mapping 180 / (-1.00, 0.00): (1.000, 0.000)
+PASS camera mapping 180 / (1.00, 0.00): (-1.000, 0.000)
+PASS camera diagonal speed cap: (1.000, 0.000)
+PASS walk 5 m/s: 5.000
+PASS run 6.5 m/s: 6.500
+PASS diagonal normalized: 5.000
+PASS dash distance 1.5 m: 1.500
+PASS dash spam rejected before 2 s: dash=0.000, cooldown=0.033
+PASS jump apex: 1.199
+PASS landed: (-15.00, 0.04, -12.00)
+PASS dash wall collision: (-4.00, 0.04, -1.54)
+PASS 25 degree ramp climbed: (-7.00, 2.58, 6.34)
+PASS 25 degree crest crossed: (-7.00, 2.58, 7.00)
+PASS 40 degree ramp climbed: (0.00, 3.90, 7.78)
+PASS 40 degree crest crossed: (0.00, 3.90, 8.53)
+PASS ramp descent remains attached: (0.00, 0.04, -0.07)
+PASS 60 degree slope blocks uphill: (7.00, 0.07, 6.15)
+PASS ramp-backed visual stairs: (7.00, 3.05, 3.49)
+PASS stair ramp crest crossed: (7.00, 3.05, 4.07)
+PASS ceiling cancels upward motion: 0.510
+PASS no stair assistance: 0
+PASS nearby floor is not contact: 0.100
+PASS no ground actions before contact: False
+PASS reused jump input admitted once: 1
+PASS reused dash input admitted once after cooldown: 1
+PASS fresh dash accepted after cooldown: 2
+PASS rejected dash is consumed: 0
+PASS sequence wrap accepted once: 0
+PASS stale sequence rejected: 0
+PASS sequence jump rejected: 0
+PASS surface speed 25 / 30 Hz / run=False / dir=-1: 5.000
+PASS surface speed 25 / 30 Hz / run=False / dir=1: 5.000
+PASS surface speed 25 / 30 Hz / run=True / dir=-1: 6.500
+PASS surface speed 25 / 30 Hz / run=True / dir=1: 6.500
+PASS surface speed 40 / 30 Hz / run=False / dir=-1: 5.000
+PASS surface speed 40 / 30 Hz / run=False / dir=1: 5.000
+PASS surface speed 40 / 30 Hz / run=True / dir=-1: 6.500
+PASS surface speed 40 / 30 Hz / run=True / dir=1: 6.500
+PASS surface speed 25 / 60 Hz / run=False / dir=-1: 5.000
+PASS surface speed 25 / 60 Hz / run=False / dir=1: 5.000
+PASS surface speed 25 / 60 Hz / run=True / dir=-1: 6.500
+PASS surface speed 25 / 60 Hz / run=True / dir=1: 6.500
+PASS surface speed 40 / 60 Hz / run=False / dir=-1: 5.000
+PASS surface speed 40 / 60 Hz / run=False / dir=1: 5.000
+PASS surface speed 40 / 60 Hz / run=True / dir=-1: 6.500
+PASS surface speed 40 / 60 Hz / run=True / dir=1: 6.500
+PASS surface speed 25 / 120 Hz / run=False / dir=-1: 5.000
+PASS surface speed 25 / 120 Hz / run=False / dir=1: 5.000
+PASS surface speed 25 / 120 Hz / run=True / dir=-1: 6.500
+PASS surface speed 25 / 120 Hz / run=True / dir=1: 6.500
+PASS surface speed 40 / 120 Hz / run=False / dir=-1: 5.000
+PASS surface speed 40 / 120 Hz / run=False / dir=1: 5.000
+PASS surface speed 40 / 120 Hz / run=True / dir=-1: 6.500
+PASS surface speed 40 / 120 Hz / run=True / dir=1: 6.500
+PASS fall recovery preserves cooldown and consumed input: cooldown=0.983, recovery=1
+PASS fall recovery restores spawn: (-15.00, 0.04, -12.00)
+PASS loopback admission: IPv4 and IPv6
+PASS remote admission denied: remote and unknown
+PASS failure gate throws: True
+PASS actual prefab contract: all settings validated
+PASS nominal prefab copy valid: mutation baseline
+PASS detect real step offset regression: invalid copy rejected
+PASS detect move threshold regression: invalid copy rejected
+PASS detect unsupported scale: invalid copy rejected
+PASS detect unsupported tilt: invalid copy rejected
+PASS detect disabled controller patch: invalid copy rejected
+PASS detect missing graphics: invalid copy rejected
+PASS detect player support mask: invalid copy rejected
+PASS dash partial tick preserves ordered remainder: 1.550
+PASS missing sample cannot wrap actions: default stays inert
+PASS real wrapped jump admitted: one real sample
+PASS real wrapped dash admitted: one real sample
+PASS missing input bounded 30 Hz: 0.433
+PASS missing input bounded 60 Hz: 0.650
+PASS missing input bounded 120 Hz: 0.650
+PASS shift run preserved in air: (6.50, 3.37, 0.00)
+PASS jump wins simultaneous dash: both requests consumed
+PASS coyote within window: accepted
+PASS coyote outside window: expired
+PASS buffered landing jump: 1
+PASS expired jump buffer: no late jump
+PASS pose and state replay: (-13.33, 1.23, -12.00)
+PASS matching application admission: e695ff0d199390328647b25408690f43a2c202d6188bd1f88e4aab1296177ae8
+PASS application protocol mismatch: denied
+PASS movement config mismatch: denied
+PASS content mismatch: denied
+PASS large finite intent normalized: (0.71, 0.71)
